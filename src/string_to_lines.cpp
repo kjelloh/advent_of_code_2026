@@ -1,5 +1,6 @@
-std::vector<std::string_view> string_to_lines(std::string_view sv) {
-    std::vector<std::string_view> result{};
+using lines_view = std::vector<std::string_view>;
+lines_view string_to_lines(std::string_view sv) {
+    lines_view result{};
     size_t lhs = 0;
     auto rhs=lhs;
     while (rhs < sv.size()) {
