@@ -30,15 +30,18 @@ auto in_0 = R"(57
 #include "in_to_string.cpp"
 #include "string_to_lines.cpp"
 
-size_t p2(std::string_view in_str) {
+size_t solve_for(std::istream& in) {
     size_t result{};
+    auto const in_str = in_to_string(in);
     auto ids = string_to_lines(in_str);
+    std::print("\nids:{}",ids);
     std::map<int,size_t> histogram{};
     for (auto id : ids) {
         auto int_id = std::stoi(std::string(id));
-        std::print(" {}",int_id);
         ++histogram[int_id];
     }
+    std::print("\nhistogram:{}",histogram);
+
     std::vector<std::pair<int,size_t>> sorted(histogram.begin(),histogram.end());
     std::sort(
          sorted.begin()
@@ -47,8 +50,12 @@ size_t p2(std::string_view in_str) {
             return (lhs.second < rhs.second);
         }
     );
-    std::print("\n{} {} {}",sorted[0],sorted[1],sorted[2]);
-    result = sorted[0].first * sorted[1].first * sorted[2].first;
+    auto id_count = sorted.size();
+    std::print("\nmost common {} {} {}",sorted[id_count-1],sorted[id_count-2],sorted[id_count-3]);
+    std::print("\nleast common {} {} {}",sorted[0],sorted[1],sorted[2]);
+    auto p1 = sorted[id_count-1].first * sorted[id_count-2].first * sorted[id_count-3].first;
+    auto p2 = sorted[0].first * sorted[1].first * sorted[2].first;
+    std::print("\np1={}\np2={}",p1,p2);
     return result;
 }
 
@@ -59,13 +66,11 @@ int main(int argc,char* argv[]) {
         if (argc > 1) {
             auto file = argv[1];
             std::fstream in{file};
-            auto const in_str = in_to_string(in);
-            result = p2(in_str);
+            result = solve_for(in);
         }
         else {
             std::istringstream in{in_0};
-            auto const in_str = in_to_string(in);
-            result = p2(in_str);
+            result = solve_for(in);
         }
     }
     catch (std::string const& s) {
@@ -74,6 +79,6 @@ int main(int argc,char* argv[]) {
     catch (...) {
         std::print("ERROR: General Exception cought");
     }
-    std::print("\n\nresult:{}",result);
+    std::print("\nBYE!");
     return 0;
 }
