@@ -30,7 +30,7 @@ auto in_0 = R"(57
 #include "in_to_string.cpp"
 #include "string_to_lines.cpp"
 
-size_t p1(std::string_view in_str) {
+size_t p2(std::string_view in_str) {
     size_t result{};
     auto ids = string_to_lines(in_str);
     std::map<int,size_t> histogram{};
@@ -44,7 +44,7 @@ size_t p1(std::string_view in_str) {
          sorted.begin()
         ,sorted.end()
         ,[](auto const& lhs,auto const& rhs){
-            return (lhs.second > rhs.second);
+            return (lhs.second < rhs.second);
         }
     );
     std::print("\n{} {} {}",sorted[0],sorted[1],sorted[2]);
@@ -60,12 +60,12 @@ int main(int argc,char* argv[]) {
             auto file = argv[1];
             std::fstream in{file};
             auto const in_str = in_to_string(in);
-            result = p1(in_str);
+            result = p2(in_str);
         }
         else {
             std::istringstream in{in_0};
             auto const in_str = in_to_string(in);
-            result = p1(in_str);
+            result = p2(in_str);
         }
     }
     catch (std::string const& s) {
