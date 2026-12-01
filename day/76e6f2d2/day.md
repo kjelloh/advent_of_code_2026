@@ -1,9 +1,5 @@
 # --- Day 1: Dusty Shed ---
 
-```#76e6f2d2```
-
-## 20261201
-
 See [Advent of Code 2026 Day 1](https://adventofcode.com/2026/day/1)
 
 Our input is a list of integer identifiers, one per line.
@@ -33,7 +29,7 @@ Then we need the frequency of each identifier. We can calculate this by mapping 
 
 The std::map index operator '[]' will create each instance we refer to. So we map only the identifier values that are actually in the list (potential sparse list/map).
 
-The most direct approach is thyen to sort the mapped identifiers based on their frequency.
+The most direct approach is then to sort the mapped identifiers based on their frequency.
 
 ```cpp
     std::vector<std::pair<int,size_t>> sorted(histogram.begin(),histogram.end());
@@ -48,9 +44,9 @@ The most direct approach is thyen to sort the mapped identifiers based on their 
 
 Here we rely on knowing that an std::map exposes each entry as an std::pair.
 
-So then we can use the specialisation of std::sort that accepts a predicate comparing two such entries where we know that 'second' is our mapped counter. 
+So we can use the specialisation of std::sort that accepts a predicate comparing two such entries where we know that 'second' is our mapped counter. 
 
-Finally for part 1 we use the three most frequent and for part the the three least frequent identifiers.
+Finally for part 1 we use the three most frequent and for part 2 the the three least frequent identifiers.
 
 ```cpp
     auto id_count = sorted.size();
@@ -121,4 +117,25 @@ Come to think abut it, we can use partial sort or nth_element to pich just a sub
 
 ```
 
-But I think this is much less readable and requires more 'talk' to get the thin done?
+But I think this is much less readable and requires more 'talk' to get the thing done?
+
+I added timers to the code to see where time is spent.
+
+* For the full input data I got the following results
+
+    * Histogram computed in:1 130 542 ns
+
+    * For the full sort: p1 and p2 computed in: 115 917 ns
+    * For the partial sort: p1 and p2 computed in: 101 042 ns
+
+* For the example I got the following.
+
+    * Histogram computed in:1 4 417 ns
+
+    * For the full sort: p1 and p2 computed in: 23 958 ns
+    * For the partial sort: p1 and p2 computed in: 24 791 ns
+
+But these are momenatry measurements and inclduing printing.
+
+* So I think they are inconclusive?
+* But it shows that historgram calculation time grows faster than the solution time for larger input?
