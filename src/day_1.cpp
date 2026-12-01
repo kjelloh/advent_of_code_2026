@@ -30,13 +30,7 @@ auto in_0 = R"(57
 76)";
 
 #include "in_to_tokens.cpp"
-
-// Inspired by https://cppreference.com/cpp/chrono#Duration
-class Timer {
-public:
-private:
-
-}; // Timer
+#include "start_timer.cpp"
 
 void solve_for(std::istream& in) {
     size_t result{};
@@ -48,15 +42,14 @@ void solve_for(std::istream& in) {
     {
         std::println("");
 
-        const auto start{std::chrono::steady_clock::now()};
+        auto timer = start_timer();
 
         for (auto id : ids) {
             auto int_id = std::stoi(std::string(id));
             ++histogram[int_id];
         }
 
-        const auto finish{std::chrono::steady_clock::now()};
-        const auto elapsed{finish - start};
+        const auto elapsed{timer.since_started()};
 
         std::print("\nhistogram:{}",histogram);
         std::print("\ncomputed in:{}",elapsed);
@@ -68,7 +61,7 @@ void solve_for(std::istream& in) {
 
         std::println("");
 
-        const auto start{std::chrono::steady_clock::now()};
+        auto timer = start_timer();
 
         std::vector<std::pair<int,size_t>> sorted(histogram.begin(),histogram.end());
         std::sort(
@@ -84,8 +77,7 @@ void solve_for(std::istream& in) {
         auto p1 = sorted[id_count-1].first * sorted[id_count-2].first * sorted[id_count-3].first;
         auto p2 = sorted[0].first * sorted[1].first * sorted[2].first;
 
-        const auto finish{std::chrono::steady_clock::now()};
-        const auto elapsed{finish - start};
+        const auto elapsed{timer.since_started()};
 
         std::print("\np1={}\np2={}",p1,p2);
         std::print("\ncomputed in:{}",elapsed);
@@ -97,7 +89,7 @@ void solve_for(std::istream& in) {
 
         std::println("");
 
-        const auto start{std::chrono::steady_clock::now()};
+        auto timer = start_timer();
 
         // Alternative picking nth element (avoid sorting the whole candiadte list)
         // Also std::accumulate to perform the product
@@ -134,8 +126,7 @@ void solve_for(std::istream& in) {
         });
 
 
-        const auto finish{std::chrono::steady_clock::now()};
-        const auto elapsed{finish - start};
+        const auto elapsed{timer.since_started()};
 
         std::print("\np1={}\np2={}",p1,p2);
         std::print("\ncomputed in:{}",elapsed);
