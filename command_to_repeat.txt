@@ -1,1 +1,1 @@
-c++ -std=c++23 src/day_0.cpp && ./a.out
+c++ -std=c++23 src/day_1.cpp && ./a.out
