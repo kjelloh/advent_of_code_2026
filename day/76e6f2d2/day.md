@@ -79,3 +79,46 @@ But as usual in C++ we have soo many alternatives to accomplish these results.
 * We could probably have iterated with forward and reverse iterators and performed the product over three such iterations.
     * Although this feels suboptimal as we still made the wasteful sort-all operation.
     * And picking three is so simple anyways so iterating for this saves us very little I think.
+
+Come to think abut it, we can use partial sort or nth_element to pich just a subset of three sorted values.
+
+```cpp
+        // Altermative picking nth element (avoid sorting the whole candiadte list)
+        // Also std::accumulate to perform the product
+        // Cumbersome and quite obscure?
+
+        std::vector<std::pair<int,size_t>> selected(histogram.begin(),histogram.end());
+
+        std::nth_element(
+            selected.begin()
+            ,selected.begin() + 3
+            ,selected.end()
+            ,[](auto const& lhs,auto const& rhs){
+                return (lhs.second > rhs.second);
+            }
+        );
+        std::print("\nmost common {} {} {}",selected[0],selected[1],selected[2]);
+        auto p1 = std::accumulate(selected.begin(),selected.begin()+3,size_t{1},[](auto acc,auto entry){
+            acc = acc * entry.first;
+            return acc;
+        });
+
+        std::nth_element(
+            selected.begin()
+            ,selected.begin() + 3
+            ,selected.end()
+            ,[](auto const& lhs,auto const& rhs){
+                return (lhs.second < rhs.second);
+            }
+        );
+        std::print("\nleast common {} {} {}",selected[0],selected[1],selected[2]);
+        auto p2 = std::accumulate(selected.begin(),selected.begin()+3,size_t{1},[](auto acc,auto entry){
+            acc = acc * entry.first;
+            return acc;
+        });
+
+        std::print("\np1={}\np2={}",p1,p2);
+
+```
+
+But I think this is much less readable and requires more 'talk' to get the thin done?
