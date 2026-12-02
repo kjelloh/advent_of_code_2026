@@ -42,11 +42,27 @@ size_t to_distance(std::string const& waypoints,std::string const& path) {
     return result;
 }
 
+size_t to_p2(std::string const& waypoints,std::string const& program) {
+    size_t result{};
+    auto worst_path = program;
+    size_t picked_pos{0};
+    for (size_t lhs=0;lhs<worst_path.size();++lhs) {
+        for (size_t rhs=lhs;rhs<worst_path.size();++rhs) {
+            auto wp_option = worst_path[rhs];
+            auto [pos_option,dist_option] = next(waypoints,picked_pos,wp_option);
+            std::print("\n\tlhs:{},wp_option:{} distance:{}",lhs,wp_option,dist_option);
+        }
+    }
+    return result;
+}
+
 void solve_for(std::istream& in) {
     size_t p1{};
-    auto prog = in_to_string(in);
-    p1 = to_distance(waypoints,prog);
+    auto program = in_to_string(in);
+    p1 = to_distance(waypoints,program);
     std::print("\np1 = {}",p1);
+    auto p2 = to_p2(waypoints,program);
+    std::print("\np2 = {}",p2);
 }
 
 int main(int argc,char* argv[]) {
