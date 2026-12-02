@@ -56,28 +56,68 @@ size_t to_p2(std::string const& waypoints,std::string const& program) {
     return result;
 }
 
-void solve_for(std::istream& in) {
-    size_t p1{};
+void solve_for(int part,std::istream& in) {
     auto program = in_to_string(in);
-    p1 = to_distance(waypoints,program);
-    std::print("\np1 = {}",p1);
-    auto p2 = to_p2(waypoints,program);
-    std::print("\np2 = {}",p2);
+    std::print("\nsolve_for({},{})",part,program);
+    switch (part) {
+        case 1: {
+            auto p1 = to_distance(waypoints,program);
+            std::print("\np1 = {}",p1);
+        }
+        break;
+        case 2: {
+            auto p2 = to_p2(waypoints,program);
+            std::print("\np2 = {}",p2);
+        }
+        break;
+        default:
+            auto p1 = to_distance(waypoints,program);
+            std::print("\np1 = {}",p1);
+            auto p2 = to_p2(waypoints,program);
+            std::print("\np2 = {}",p2);
+            break;
+    }
 }
 
 int main(int argc,char* argv[]) {
     std::print("Hello from day_1");
     try {
-        if (argc > 1) {
-            auto file = argv[1];
-            std::fstream in{file};
-            solve_for(in);
-        }
-        else {
+        if (argc == 1) {
+            // Run p2 and p2 tests
             for (auto p : test_programs) {
                 std::istringstream in{p};
-                solve_for(in);
+                solve_for(1,in);
             }
+            std::istringstream in{"rybryb"};
+            solve_for(2,in);
+        }
+        else if (argc == 2) {
+            // Run required test
+            size_t part = std::stoi(argv[1]);
+            if (part == 1) {
+                for (auto p : test_programs) {
+                    std::istringstream in{p};
+                    solve_for(1,in);
+                }
+            }
+            else if (part == 2) {
+                std::istringstream in{"rybryb"};
+                solve_for(2,in);
+            }
+            else {
+                throw std::format("Please provide valid part + optional file");
+            }
+
+        }
+        else if (argc > 2) {
+            // run required part on proivided file
+            size_t part = std::stoi(argv[1]);
+            auto file = argv[2];
+            std::fstream in{file};
+            solve_for(part,in);
+        }
+        else {
+            throw std::format("Please provide part and input file");
         }
     }
     catch (std::string const& s) {
