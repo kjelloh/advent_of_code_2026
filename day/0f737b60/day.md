@@ -62,3 +62,62 @@ For part 2 I refactored the code so I could ask two questions.
         return result;
     }
     ```
+
+With this and some struggeling with pieceing it all together I got a part 2 solution.
+
+```cpp
+size_t to_p2(std::string const& waypoints,std::string const& program) {
+    size_t result{};
+    auto worst_path = program;
+    const auto PROGRAM_LEN = worst_path.size();
+    size_t pos=0;
+
+    for (size_t lhs=0;lhs<PROGRAM_LEN;++lhs) {
+
+        size_t best{0};
+        std::print("\nat {}",worst_path.substr(0,lhs));
+        std::set<char> seen{};
+
+        for (size_t rhs=lhs;rhs<PROGRAM_LEN;++rhs) {
+
+            auto candidate = worst_path[rhs];
+
+            if (seen.contains(candidate)) continue;
+            seen.insert(candidate);
+
+            auto [pos_option,distance_option] = to_next(waypoints,pos,candidate);
+
+            std::print(
+                "\n\tcandidate:{} distance:{}"
+                ,candidate
+                ,distance_option
+            );
+
+            if (distance_option > best) {
+                best = distance_option;
+                std::swap(worst_path[lhs],worst_path[rhs]); // pick
+
+                std::print(
+                    " -> {}"
+                    ,worst_path.substr(0,lhs+1)
+                );
+
+            }
+        }
+
+    }
+    result = to_distance(waypoints,worst_path);
+    return result;
+}
+```
+
+* It ises two indices into the cerated (re-arranged) worst_path.
+* The lhs (left hand side) is the candidate to optimize.
+* The rhs (right hand side) is the candidate to examine
+* For each rhs waypoint that is further away from where we are I swap rhs and lhs waypoints.
+* In this way we place the best-so-far at lhs and shove the inferior to rhs for later consideration.
+
+All in all not that difficult.
+
+* But BOY did I get lost in the details on the way here!
+* See my struggeling in day 2 [thinking](../../docs/thinking.md)

@@ -44,69 +44,47 @@ size_t to_distance(std::string const& waypoints,std::string const& path) {
     return result;
 }
 
-struct State {
-    std::string worst_path;
-    size_t lhs;
-    size_t picked_rhs;
-    size_t picked_pos;
-    size_t furthest_so_far;
-}; // State
-
-std::string to_string(State const& state) {
-    auto path_so_far = state.worst_path.substr(0,state.lhs);
-    return std::format(
-        "{} {}"
-        ,path_so_far
-        ,state.picked_pos
-    );
-}
-
 size_t to_p2(std::string const& waypoints,std::string const& program) {
     size_t result{};
-    State current{
-         .worst_path = program
-        ,.lhs = 0
-        ,.picked_rhs = 0
-        ,.picked_pos = 0
-        ,.furthest_so_far = 0
-    };
-    for (size_t lhs=0;lhs<current.worst_path.size();++lhs) {
-        std::print("\n{}",to_string(current));
-        State next {
-            .worst_path = current.worst_path
-            ,.lhs = lhs
-            ,.picked_rhs = current.lhs
-            ,.picked_pos = current.picked_pos
-            ,.furthest_so_far = 0
-        };
+    auto worst_path = program;
+    const auto PROGRAM_LEN = worst_path.size();
+    size_t pos=0;
+
+    for (size_t lhs=0;lhs<PROGRAM_LEN;++lhs) {
+
+        size_t best{0};
+        std::print("\nat {}",worst_path.substr(0,lhs));
         std::set<char> seen{};
-        for (size_t rhs=lhs;rhs<next.worst_path.size();++rhs) {
 
-            auto wp_option = next.worst_path[rhs];
-            if (seen.contains(wp_option)) continue;
-            seen.insert(wp_option);
+        for (size_t rhs=lhs;rhs<PROGRAM_LEN;++rhs) {
 
-            auto [pos_option,dist_option] = to_next(waypoints,current.picked_pos,wp_option);
-            if (dist_option > next.furthest_so_far) {
-                next.furthest_so_far = dist_option;
-                next.picked_rhs = rhs;
-                next.picked_pos = pos_option;
-            }
+            auto candidate = worst_path[rhs];
+
+            if (seen.contains(candidate)) continue;
+            seen.insert(candidate);
+
+            auto [pos_option,distance_option] = to_next(waypoints,pos,candidate);
+
             std::print(
-                "\n\twp_option:{} distance:{}"
-                ,wp_option
-                ,dist_option
+                "\n\tcandidate:{} distance:{}"
+                ,candidate
+                ,distance_option
             );
+
+            if (distance_option > best) {
+                best = distance_option;
+                std::swap(worst_path[lhs],worst_path[rhs]); // pick
+
+                std::print(
+                    " -> {}"
+                    ,worst_path.substr(0,lhs+1)
+                );
+
+            }
         }
-        std::print(
-            "\npicked:{} now {}"
-            ,next.worst_path[next.picked_rhs]
-            ,to_string(next));
-        std::swap(next.worst_path[lhs],next.worst_path[next.picked_rhs]); // re-order
-        current = next;
+
     }
-    std::print("\nworst_path:{}",current.worst_path);
-    result = to_distance(waypoints,current.worst_path);
+    result = to_distance(waypoints,worst_path);
     return result;
 }
 

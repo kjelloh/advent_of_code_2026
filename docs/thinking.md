@@ -424,7 +424,53 @@ size_t to_p2(std::string const& waypoints,std::string const& program) {
 
 Still quite clumsy. But is some sense 'better'. What more can we identify to streamline?
 
+F-IT! I rewrote the whole machinery based on first principle (as I now have understood it)
 
+```cpp
+size_t to_p2(std::string const& waypoints,std::string const& program) {
+    size_t result{};
+    auto worst_path = program;
+    const auto PROGRAM_LEN = worst_path.size();
+    size_t pos=0;
+
+    for (size_t lhs=0;lhs<PROGRAM_LEN;++lhs) {
+
+        size_t best{0};
+        std::print("\nat {}",worst_path.substr(0,lhs));
+        std::set<char> seen{};
+
+        for (size_t rhs=lhs;rhs<PROGRAM_LEN;++rhs) {
+
+            auto candidate = worst_path[rhs];
+
+            if (seen.contains(candidate)) continue;
+            seen.insert(candidate);
+
+            auto [pos_option,distance_option] = to_next(waypoints,pos,candidate);
+
+            std::print(
+                "\n\tcandidate:{} distance:{}"
+                ,candidate
+                ,distance_option
+            );
+
+            if (distance_option > best) {
+                best = distance_option;
+                std::swap(worst_path[lhs],worst_path[rhs]); // pick
+
+                std::print(
+                    " -> {}"
+                    ,worst_path.substr(0,lhs+1)
+                );
+
+            }
+        }
+
+    }
+    result = to_distance(waypoints,worst_path);
+    return result;
+}
+```
 
 ## 20261201
 
