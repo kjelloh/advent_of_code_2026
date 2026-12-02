@@ -7,9 +7,33 @@
 #include <numeric>
 #include <chrono>
 
-auto in_0 = R"()";
+#include "in_to_string.cpp"
 
-void solve_for(std::istream& in) {}
+std::string wps = "roygbvroygbvroygbvroygbvroygbvroygbvroygbvroygbv";
+std::vector<std::string> in_0 = {
+     "obbvb"
+    ,"roygbv"
+    ,"vbgyor"
+    ,"vvvvvv"
+};
+
+void solve_for(std::istream& in) {
+    size_t result{};
+    auto prog = in_to_string(in);
+    std::print("\nprog:'{}'",prog);
+    size_t pos{};
+    for (char wp : prog) {
+        pos = (pos+1 < wps.size())?pos+1:0; // next wrapped
+        size_t dist{1};
+        while (wps[pos] != wp) {
+            pos = (pos+1 < wps.size())?pos+1:0; // next wrapped        
+            ++dist;
+        }
+        std::print(" {}",dist);
+        result += dist;
+    }
+    std::print(" = {}",result);
+}
 
 int main(int argc,char* argv[]) {
     std::print("Hello from day_1");
@@ -20,8 +44,10 @@ int main(int argc,char* argv[]) {
             solve_for(in);
         }
         else {
-            std::istringstream in{in_0};
-            solve_for(in);
+            for (auto p : in_0) {
+                std::istringstream in{p};
+                solve_for(in);
+            }
         }
     }
     catch (std::string const& s) {
