@@ -4,6 +4,16 @@ I find 'thinking by writing' is a valuable tool to figure stuff out and get a re
 
 * I aim at only using manual look-up at [cppreference.com](https://cppreference.com)
 
+## 20261202
+
+This day part 2 triggered my shortcomings to deal with details and complexity.
+
+Part one was easy enough. Travel a circular list of waypoints as diereted by a list of waypoints to visit (called a program).
+
+But for part 2 the task was to arrange the waypoints to visit so each travel was the longest possible one from where we currently were.
+
+
+
 ## 20261201
 
 I am GLAD that advent of code seems to be 'back' as a fun exersice for humans?
