@@ -88,7 +88,269 @@ So how do I cahnge the design of my program to take different path for part 1 an
 
 Taking a step back I think the first apporach is perhaps the best one?
 
-* Then I will have my solution always asume input defined by argument?
+* Then I will have my solution always asume input(s) as defined by command line argument(s)?
+
+Again, this cost me quite some brain processing. And I ended up with parsing input arguments for part and optional input file.
+
+```cpp
+        if (argc == 1) {
+            // Run p2 and p2 tests
+            for (auto p : test_programs) {
+                std::istringstream in{p};
+                solve_for(1,in);
+            }
+            std::istringstream in{"rybryb"};
+            solve_for(2,in);
+        }
+        else if (argc == 2) {
+            // Run required test
+            size_t part = std::stoi(argv[1]);
+            if (part == 1) {
+                for (auto p : test_programs) {
+                    std::istringstream in{p};
+                    solve_for(1,in);
+                }
+            }
+            else if (part == 2) {
+                std::istringstream in{"rybryb"};
+                solve_for(2,in);
+            }
+            else {
+                throw std::format("Please provide valid part + optional file");
+            }
+
+        }
+        else if (argc > 2) {
+            // run required part on proivided file
+            size_t part = std::stoi(argv[1]);
+            auto file = argv[2];
+            std::fstream in{file};
+            solve_for(part,in);
+        }
+        else {
+            throw std::format("Please provide part and input file");
+        }
+```
+
+So now we can get back to writing the part 2 solution?
+
+* DARN! I still have no way to run my solution for both part 1 and 2 on the puzzle program!
+
+But I will have to come back to this.
+
+I enhanced the trace so we can see both lhs and rhs when we search for the worsk step.
+
+```text
+solve_for(2,rybryb)
+        lhs:0,rhs: 0 = wp_option:r distance:6
+        lhs:0,rhs: 1 = wp_option:y distance:2
+        lhs:0,rhs: 2 = wp_option:b distance:4
+        lhs:0,rhs: 3 = wp_option:r distance:6
+        lhs:0,rhs: 4 = wp_option:y distance:2
+        lhs:0,rhs: 5 = wp_option:b distance:4
+```
+
+* It finds 'r' the be at distance 6 as first step.
+* And this 'r' is already the first waypoint in out program.
+
+How can we pick 'r' as the 'worst' waypoint as the first pick?
+
+I ended up with a quite convoluted code.
+
+* Where do I go wrong (I seem to need to gather sooo much detailed state)?
+
+```cpp
+size_t to_p2(std::string const& waypoints,std::string const& program) {
+    size_t result{};
+    auto worst_path = program;
+    size_t picked_pos{0};
+    for (size_t lhs=0;lhs<worst_path.size();++lhs) {
+        size_t furthest{0};
+        size_t picked_rhs{lhs};
+        for (size_t rhs=lhs;rhs<worst_path.size();++rhs) {
+            auto wp_option = worst_path[rhs];
+            auto [pos_option,dist_option] = next(waypoints,picked_pos,wp_option);
+            if (dist_option > furthest) {
+                furthest = dist_option;
+                picked_rhs = rhs;
+                picked_pos = pos_option;
+            }
+            std::print(
+                 "\n\tlhs:{},rhs: {} = wp_option:{} distance:{} -> worst so far:{} picked_rhs:{}"
+                ,lhs
+                ,rhs
+                ,wp_option
+                ,dist_option
+                ,furthest
+                ,picked_rhs);
+        }
+        std::print("\nat:{} picked:{}",picked_pos,worst_path[picked_rhs]);
+        std::swap(worst_path[lhs],worst_path[picked_rhs]);
+    }
+    std::print("\nworst_path:{}",worst_path);
+    return result;
+}
+```
+
+I now get a trace of the whole algorithm.
+
+```text
+solve_for(2,rybryb)
+        lhs:0,rhs: 0 = wp_option:r distance:6 -> worst so far:6 picked_rhs:0
+        lhs:0,rhs: 1 = wp_option:y distance:2 -> worst so far:6 picked_rhs:0
+        lhs:0,rhs: 2 = wp_option:b distance:4 -> worst so far:6 picked_rhs:0
+        lhs:0,rhs: 3 = wp_option:r distance:6 -> worst so far:6 picked_rhs:0
+        lhs:0,rhs: 4 = wp_option:y distance:2 -> worst so far:6 picked_rhs:0
+        lhs:0,rhs: 5 = wp_option:b distance:4 -> worst so far:6 picked_rhs:0
+at:6 picked:r
+        lhs:1,rhs: 1 = wp_option:y distance:2 -> worst so far:2 picked_rhs:1
+        lhs:1,rhs: 2 = wp_option:b distance:2 -> worst so far:2 picked_rhs:1
+        lhs:1,rhs: 3 = wp_option:r distance:4 -> worst so far:4 picked_rhs:3
+        lhs:1,rhs: 4 = wp_option:y distance:2 -> worst so far:4 picked_rhs:3
+        lhs:1,rhs: 5 = wp_option:b distance:4 -> worst so far:4 picked_rhs:3
+at:12 picked:r
+        lhs:2,rhs: 2 = wp_option:b distance:4 -> worst so far:4 picked_rhs:2
+        lhs:2,rhs: 3 = wp_option:y distance:4 -> worst so far:4 picked_rhs:2
+        lhs:2,rhs: 4 = wp_option:y distance:4 -> worst so far:4 picked_rhs:2
+        lhs:2,rhs: 5 = wp_option:b distance:6 -> worst so far:6 picked_rhs:5
+at:22 picked:b
+        lhs:3,rhs: 3 = wp_option:y distance:4 -> worst so far:4 picked_rhs:3
+        lhs:3,rhs: 4 = wp_option:y distance:6 -> worst so far:6 picked_rhs:4
+        lhs:3,rhs: 5 = wp_option:b distance:2 -> worst so far:6 picked_rhs:4
+at:32 picked:y
+        lhs:4,rhs: 4 = wp_option:y distance:6 -> worst so far:6 picked_rhs:4
+        lhs:4,rhs: 5 = wp_option:b distance:2 -> worst so far:6 picked_rhs:4
+at:38 picked:y
+        lhs:5,rhs: 5 = wp_option:b distance:2 -> worst so far:2 picked_rhs:5
+at:40 picked:b
+worst_path:rrbyyb
+```
+
+BUT: The puzzle says the worst prgram is 'rrbbyy'.
+
+* So where do we go wrong?
+* The first pick is trivial and complies with the puzzle explanation.
+* But the second pick (although correct 'r') state distance otpions othr than what I get?
+
+    * Puzzle expects r (distance 6) y (distance 2), or b (distance 4)
+    * I get at:6 picked:r y distance:2, b distance:2,r distance:4 ...
+    * WAIT! We get DIFFERENT distance to 'r' for first and second examination?!
+
+There must be something fishy with out next function?
+
+* Let's go throuhg this manually?
+* When we have chosen to go to the first 'r'
+
+```cpp
+ 0         1         2         3         4         5
+ 01234567890123456789012345678901234567890123456789
+"roygbvroygbvroygbvroygbvroygbvroygbvroygbvroygbv";
+       ^
+```
+* There is in fact only two steps to 'y'
+* So why do my code report a distance of four?
+
+So my trace was wrong. I and up at picked_pos, I don't start there.
+
+```text
+solve_for(2,rybryb)
+        lhs:0,rhs: 0 = wp_option:r distance:6 -> worst so far:6 picked_rhs:0
+        lhs:0,rhs: 1 = wp_option:y distance:2 -> worst so far:6 picked_rhs:0
+        lhs:0,rhs: 2 = wp_option:b distance:4 -> worst so far:6 picked_rhs:0
+        lhs:0,rhs: 3 = wp_option:r distance:6 -> worst so far:6 picked_rhs:0
+        lhs:0,rhs: 4 = wp_option:y distance:2 -> worst so far:6 picked_rhs:0
+        lhs:0,rhs: 5 = wp_option:b distance:4 -> worst so far:6 picked_rhs:0
+picked:r now_at:6
+        lhs:1,rhs: 1 = wp_option:y distance:2 -> worst so far:2 picked_rhs:1
+        lhs:1,rhs: 2 = wp_option:b distance:2 -> worst so far:2 picked_rhs:1
+        lhs:1,rhs: 3 = wp_option:r distance:4 -> worst so far:4 picked_rhs:3
+        lhs:1,rhs: 4 = wp_option:y distance:2 -> worst so far:4 picked_rhs:3
+        lhs:1,rhs: 5 = wp_option:b distance:4 -> worst so far:4 picked_rhs:3
+...
+```
+
+DARN! I must examine from a fixed start position!
+
+* For now I start at 'picked position' while also picking a new one as I go!
+
+I fixed the code so I now get the correct result for part 2 example.
+
+```cpp
+size_t to_p2(std::string const& waypoints,std::string const& program) {
+    size_t result{};
+    auto worst_path = program;
+    size_t current_pos{0};
+    for (size_t lhs=0;lhs<worst_path.size();++lhs) {
+        size_t furthest_so_far{0};
+        size_t picked_rhs{lhs};
+        auto next_pos{current_pos};
+        for (size_t rhs=lhs;rhs<worst_path.size();++rhs) {
+            auto wp_option = worst_path[rhs];
+            auto [pos_option,dist_option] = next(waypoints,current_pos,wp_option);
+            if (dist_option > furthest_so_far) {
+                furthest_so_far = dist_option;
+                picked_rhs = rhs;
+                next_pos = pos_option;
+            }
+            std::print(
+                 "\n\tlhs:{},rhs: {} = wp_option:{} distance:{} -> worst so far:{} picked_rhs:{}"
+                ,lhs
+                ,rhs
+                ,wp_option
+                ,dist_option
+                ,furthest_so_far
+                ,picked_rhs);
+        }
+        std::print(
+             "\nat: {} picked:{} now_at:{}"
+            ,current_pos
+            ,worst_path[picked_rhs]
+            ,next_pos
+        );
+        std::swap(worst_path[lhs],worst_path[picked_rhs]);
+        current_pos = next_pos;
+    }
+    std::print("\nworst_path:{}",worst_path);
+    return result;
+}
+```
+
+And I get a better trace.
+
+```text
+solve_for(2,rybryb)
+        lhs:0,rhs: 0 = wp_option:r distance:6 -> worst so far:6 picked_rhs:0
+        lhs:0,rhs: 1 = wp_option:y distance:2 -> worst so far:6 picked_rhs:0
+        lhs:0,rhs: 2 = wp_option:b distance:4 -> worst so far:6 picked_rhs:0
+        lhs:0,rhs: 3 = wp_option:r distance:6 -> worst so far:6 picked_rhs:0
+        lhs:0,rhs: 4 = wp_option:y distance:2 -> worst so far:6 picked_rhs:0
+        lhs:0,rhs: 5 = wp_option:b distance:4 -> worst so far:6 picked_rhs:0
+at: 0 picked:r now_at:6
+        lhs:1,rhs: 1 = wp_option:y distance:2 -> worst so far:2 picked_rhs:1
+        lhs:1,rhs: 2 = wp_option:b distance:4 -> worst so far:4 picked_rhs:2
+        lhs:1,rhs: 3 = wp_option:r distance:6 -> worst so far:6 picked_rhs:3
+        lhs:1,rhs: 4 = wp_option:y distance:2 -> worst so far:6 picked_rhs:3
+        lhs:1,rhs: 5 = wp_option:b distance:4 -> worst so far:6 picked_rhs:3
+at: 6 picked:r now_at:12
+        lhs:2,rhs: 2 = wp_option:b distance:4 -> worst so far:4 picked_rhs:2
+        lhs:2,rhs: 3 = wp_option:y distance:2 -> worst so far:4 picked_rhs:2
+        lhs:2,rhs: 4 = wp_option:y distance:2 -> worst so far:4 picked_rhs:2
+        lhs:2,rhs: 5 = wp_option:b distance:4 -> worst so far:4 picked_rhs:2
+at: 12 picked:b now_at:16
+        lhs:3,rhs: 3 = wp_option:y distance:4 -> worst so far:4 picked_rhs:3
+        lhs:3,rhs: 4 = wp_option:y distance:4 -> worst so far:4 picked_rhs:3
+        lhs:3,rhs: 5 = wp_option:b distance:6 -> worst so far:6 picked_rhs:5
+at: 16 picked:b now_at:22
+        lhs:4,rhs: 4 = wp_option:y distance:4 -> worst so far:4 picked_rhs:4
+        lhs:4,rhs: 5 = wp_option:y distance:4 -> worst so far:4 picked_rhs:4
+at: 22 picked:y now_at:26
+        lhs:5,rhs: 5 = wp_option:y distance:6 -> worst so far:6 picked_rhs:5
+at: 26 picked:y now_at:32
+worst_path:rrbbyy
+```
+
+Now we still need to actually cacluate the distance travelled for the worst path.
+
 
 
 ## 20261201

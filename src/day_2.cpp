@@ -9,6 +9,8 @@
 
 #include "in_to_string.cpp"
 
+//                             0         1         2         3         4         5
+//                             01234567890123456789012345678901234567890123456789
 const std::string waypoints = "roygbvroygbvroygbvroygbvroygbvroygbvroygbvroygbv";
 
 std::vector<std::string> test_programs = {
@@ -45,14 +47,39 @@ size_t to_distance(std::string const& waypoints,std::string const& path) {
 size_t to_p2(std::string const& waypoints,std::string const& program) {
     size_t result{};
     auto worst_path = program;
-    size_t picked_pos{0};
+    size_t current_pos{0};
     for (size_t lhs=0;lhs<worst_path.size();++lhs) {
+        size_t furthest_so_far{0};
+        size_t picked_rhs{lhs};
+        auto next_pos{current_pos};
         for (size_t rhs=lhs;rhs<worst_path.size();++rhs) {
             auto wp_option = worst_path[rhs];
-            auto [pos_option,dist_option] = next(waypoints,picked_pos,wp_option);
-            std::print("\n\tlhs:{},wp_option:{} distance:{}",lhs,wp_option,dist_option);
+            auto [pos_option,dist_option] = next(waypoints,current_pos,wp_option);
+            if (dist_option > furthest_so_far) {
+                furthest_so_far = dist_option;
+                picked_rhs = rhs;
+                next_pos = pos_option;
+            }
+            std::print(
+                 "\n\tlhs:{},rhs: {} = wp_option:{} distance:{} -> worst so far:{} picked_rhs:{}"
+                ,lhs
+                ,rhs
+                ,wp_option
+                ,dist_option
+                ,furthest_so_far
+                ,picked_rhs);
         }
+        std::print(
+             "\nat: {} picked:{} now_at:{}"
+            ,current_pos
+            ,worst_path[picked_rhs]
+            ,next_pos
+        );
+        std::swap(worst_path[lhs],worst_path[picked_rhs]);
+        current_pos = next_pos;
     }
+    std::print("\nworst_path:{}",worst_path);
+    result = to_distance(waypoints,worst_path);
     return result;
 }
 
