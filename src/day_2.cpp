@@ -20,11 +20,11 @@ std::vector<std::string> test_programs = {
     ,"vvvvvv"
 };
 
-std::pair<size_t,size_t> next(std::string const& waypoints,size_t pos,char wp) {
-    pos = (pos+1 < waypoints.size())?pos+1:0; // next wrapped
+std::pair<size_t,size_t> to_next(std::string const& waypoints,size_t pos,char wp) {
+    pos = (pos+1 < waypoints.size())?pos+1:0; // to_next wrapped
     size_t dist{1};
     while (waypoints[pos] != wp) {
-        pos = (pos+1 < waypoints.size())?pos+1:0; // next wrapped        
+        pos = (pos+1 < waypoints.size())?pos+1:0; // to_next wrapped        
         ++dist;
     }
     return std::make_pair(pos,dist);
@@ -36,7 +36,7 @@ size_t to_distance(std::string const& waypoints,std::string const& path) {
     size_t pos{};
     for (char wp : path) {
         size_t dist{};
-        std::tie(pos,dist) = next(waypoints,pos,wp);
+        std::tie(pos,dist) = to_next(waypoints,pos,wp);
         std::print(" {}",dist);
         result += dist;
     }
@@ -44,21 +44,39 @@ size_t to_distance(std::string const& waypoints,std::string const& path) {
     return result;
 }
 
+struct State {
+    std::string worst_path;
+    size_t lhs;
+    size_t picked_rhs;
+    size_t next_pos;
+    size_t furthest_so_far;
+}; // State
+
 size_t to_p2(std::string const& waypoints,std::string const& program) {
     size_t result{};
-    auto worst_path = program;
+    State current{
+         .worst_path = program
+        ,.lhs = 0
+        ,.picked_rhs = 0
+        ,.next_pos = 0
+        ,.furthest_so_far = 0
+    };
     size_t current_pos{0};
-    for (size_t lhs=0;lhs<worst_path.size();++lhs) {
-        size_t furthest_so_far{0};
-        size_t picked_rhs{lhs};
-        auto next_pos{current_pos};
-        for (size_t rhs=lhs;rhs<worst_path.size();++rhs) {
-            auto wp_option = worst_path[rhs];
-            auto [pos_option,dist_option] = next(waypoints,current_pos,wp_option);
-            if (dist_option > furthest_so_far) {
-                furthest_so_far = dist_option;
-                picked_rhs = rhs;
-                next_pos = pos_option;
+    for (size_t lhs=0;lhs<current.worst_path.size();++lhs) {
+        State next {
+            .worst_path = current.worst_path
+            ,.lhs = lhs
+            ,.picked_rhs = current.lhs
+            ,.next_pos = current.next_pos
+            ,.furthest_so_far = 0
+        };
+        for (size_t rhs=lhs;rhs<current.worst_path.size();++rhs) {
+            auto wp_option = current.worst_path[rhs];
+            auto [pos_option,dist_option] = to_next(waypoints,current_pos,wp_option);
+            if (dist_option > next.furthest_so_far) {
+                next.furthest_so_far = dist_option;
+                next.picked_rhs = rhs;
+                next.next_pos = pos_option;
             }
             std::print(
                  "\n\tlhs:{},rhs: {} = wp_option:{} distance:{} -> worst so far:{} picked_rhs:{}"
@@ -66,20 +84,20 @@ size_t to_p2(std::string const& waypoints,std::string const& program) {
                 ,rhs
                 ,wp_option
                 ,dist_option
-                ,furthest_so_far
-                ,picked_rhs);
+                ,next.furthest_so_far
+                ,next.picked_rhs);
         }
         std::print(
              "\nat: {} picked:{} now_at:{}"
             ,current_pos
-            ,worst_path[picked_rhs]
-            ,next_pos
+            ,next.worst_path[next.picked_rhs]
+            ,next.next_pos
         );
-        std::swap(worst_path[lhs],worst_path[picked_rhs]);
-        current_pos = next_pos;
+        std::swap(next.worst_path[lhs],next.worst_path[next.picked_rhs]); // re-order
+        current = next;
     }
-    std::print("\nworst_path:{}",worst_path);
-    result = to_distance(waypoints,worst_path);
+    std::print("\nworst_path:{}",current.worst_path);
+    result = to_distance(waypoints,current.worst_path);
     return result;
 }
 
