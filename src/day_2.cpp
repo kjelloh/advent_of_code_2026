@@ -142,7 +142,7 @@ int main(int argc,char* argv[]) {
 
         }
         else if (argc > 2) {
-            // run required part on proivided file
+            // run required part on provided file
             size_t part = std::stoi(argv[1]);
             auto file = argv[2];
             std::fstream in{file};
@@ -156,7 +156,7 @@ int main(int argc,char* argv[]) {
         std::print("\n{}",s);
     }
     catch (...) {
-        std::print("ERROR: General Exception cought");
+        std::print("ERROR: General Exception caught");
     }
     std::print("\nBYE!");
     return 0;

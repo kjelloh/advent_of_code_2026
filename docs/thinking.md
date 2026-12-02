@@ -8,17 +8,17 @@ I find 'thinking by writing' is a valuable tool to figure stuff out and get a re
 
 This day part 2 triggered my shortcomings to deal with details and complexity.
 
-Part one was easy enough. Travel a circular list of waypoints as diereted by a list of waypoints to visit (called a program).
+Part one was easy enough. Travel a circular list of waypoints as directed by a list of waypoints to visit (called a program).
 
 But for part 2 the task was to arrange the waypoints to visit so each travel was the longest possible one from where we currently were.
 
 * So we need keep track of where we are (as in part 1)
-* But we need to also keep track of waht waypoints we have alreadu visited.
+* But we need to also keep track of what waypoints we have already visited.
 * And then, given where we have traveled, pick the next waypoint to visit that is furthest away.
 
 At first I tried to implement this on-the-fly based on the code I used for part 1.
 
-* But for me it just fell apart in that the different aspects of the complexity refused to come together into something that accomplisehd the re1quired result.
+* But for me it just fell apart in that the different aspects of the complexity refused to come together into something that accomplished the re1quired result.
 
 So I started to 'chew the elephant'.
 
@@ -34,7 +34,7 @@ Here I struggled a while.
 * Should I pick waypoints from note-yet-picked to a picked 'set'?
 * Or should I re-arrange an existing program?
 
-As I said I tried the first approach first and found that I failed to find a good way to search, pick and move a picked waypoint. I tried an std::set but then I could not iterate over the members. I also later realised that a set was the wrong approach as it did also not preserve multiple occuernce of the same waypoint.
+As I said I tried the first approach first and found that I failed to find a good way to search, pick and move a picked waypoint. I tried an std::set but then I could not iterate over the members. I also later realized that a set was the wrong approach as it did also not preserve multiple occurrence of the same waypoint.
 
 So I went with the second approach.
 
@@ -76,7 +76,7 @@ But now I stumbled on another complexity!
 * The example programs for part 1 does NOT apply for part 2!
 * And for part 2 I have only one example program!
 
-So how do I cahnge the design of my program to take different path for part 1 and 2?
+So how do I change the design of my program to take different path for part 1 and 2?
 
 * I could  make all data to be taken by argument?
 
@@ -86,9 +86,9 @@ So how do I cahnge the design of my program to take different path for part 1 an
 
 * Or I could try to continue to have the app apply hard coded programs for test if no input file is provided?
 
-Taking a step back I think the first apporach is perhaps the best one?
+Taking a step back I think the first approach is perhaps the best one?
 
-* Then I will have my solution always asume input(s) as defined by command line argument(s)?
+* Then I will have my solution always assume input(s) as defined by command line argument(s)?
 
 Again, this cost me quite some brain processing. And I ended up with parsing input arguments for part and optional input file.
 
@@ -121,7 +121,7 @@ Again, this cost me quite some brain processing. And I ended up with parsing inp
 
         }
         else if (argc > 2) {
-            // run required part on proivided file
+            // run required part on provided file
             size_t part = std::stoi(argv[1]);
             auto file = argv[2];
             std::fstream in{file};
@@ -138,7 +138,7 @@ So now we can get back to writing the part 2 solution?
 
 But I will have to come back to this.
 
-I enhanced the trace so we can see both lhs and rhs when we search for the worsk step.
+I enhanced the trace so we can see both lhs and rhs when we search for the worst step.
 
 ```text
 solve_for(2,rybryb)
@@ -226,11 +226,11 @@ at:40 picked:b
 worst_path:rrbyyb
 ```
 
-BUT: The puzzle says the worst prgram is 'rrbbyy'.
+BUT: The puzzle says the worst program is 'rrbbyy'.
 
 * So where do we go wrong?
 * The first pick is trivial and complies with the puzzle explanation.
-* But the second pick (although correct 'r') state distance otpions othr than what I get?
+* But the second pick (although correct 'r') state distance options other than what I get?
 
     * Puzzle expects r (distance 6) y (distance 2), or b (distance 4)
     * I get at:6 picked:r y distance:2, b distance:2,r distance:4 ...
@@ -238,7 +238,7 @@ BUT: The puzzle says the worst prgram is 'rrbbyy'.
 
 There must be something fishy with out next function?
 
-* Let's go throuhg this manually?
+* Let's go through this manually?
 * When we have chosen to go to the first 'r'
 
 ```cpp
@@ -349,13 +349,13 @@ at: 26 picked:y now_at:32
 worst_path:rrbbyy
 ```
 
-Now we still need to actually cacluate the distance travelled for the worst path.
+Now we still need to actually calculate the distance traveled for the worst path.
 
 IT WORKS! I got the correct result for part 2 on the full input.
 
-* BUT OH MY - This is an agly and convoluted solution!
+* BUT OH MY - This is an ugly and convoluted solution!
 * It examines the same option over and over!
-* The mechanism just FEELS so sub-optiomal!
+* The mechanism just FEELS so sub-optional!
 
 Surely there must be a cleaner way of keeping track of everything as we pick the next worst waypoint to travel to?
 
@@ -472,11 +472,25 @@ size_t to_p2(std::string const& waypoints,std::string const& program) {
 }
 ```
 
+As a final touch I touched up the code to use actual modular arithmetic and a do-while loop to better express that we always search from the position next after where we are.
+
+```cpp
+std::pair<size_t,size_t> to_next(std::string const& waypoints,size_t pos,char wp) {
+    auto const WAYPOINTS_COUNT = waypoints.size();
+    size_t dist{0};
+    do {
+        pos = (++pos) % WAYPOINTS_COUNT;
+        ++dist;
+    } while (waypoints[pos] != wp);
+    return std::make_pair(pos,dist);
+}
+```
+
 ## 20261201
 
-I am GLAD that advent of code seems to be 'back' as a fun exersice for humans?
+I am GLAD that advent of code seems to be 'back' as a fun exercise for humans?
 
-I found todays puzzle a nice apetizer to get going this year. And I did not feel there was any attempts in the problem formulation to try and hamper any AI solution attempts. We know AI can solve these problems. But the fun is to be able to figure out how I want to tell the computer how the solution should be computed.
+I found todays puzzle a nice appetizer to get going this year. And I did not feel there was any attempts in the problem formulation to try and hamper any AI solution attempts. We know AI can solve these problems. But the fun is to be able to figure out how I want to tell the computer how the solution should be computed.
 
 REFRESHING!
 
