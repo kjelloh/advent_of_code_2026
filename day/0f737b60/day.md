@@ -8,7 +8,7 @@ And calculate the total distance travelled.
 
 So we have will have to handle 'wrap around' of the list and still get the distance correct.
 
-A straight forward way of doing this is to increment a *current position* and 'distance counter' step-by-step.
+A straight forward way of doing this is to increment a *current position* and *distance counter* step-by-step.
 
 ```cpp
     size_t pos{};
@@ -111,10 +111,10 @@ size_t to_p2(std::string const& waypoints,std::string const& program) {
 }
 ```
 
-* It ises two indices into the cerated (re-arranged) worst_path.
+* It uses two indices into the created (re-arranged) worst_path.
 * The lhs (left hand side) is the candidate to optimize.
 * The rhs (right hand side) is the candidate to examine
-* For each rhs waypoint that is further away from where we are I swap rhs and lhs waypoints.
+* For each rhs waypoint that is further away from where we are we swap rhs and lhs waypoints.
 * In this way we place the best-so-far at lhs and shove the inferior to rhs for later consideration.
 
 All in all not that difficult.
