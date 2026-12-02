@@ -351,7 +351,13 @@ worst_path:rrbbyy
 
 Now we still need to actually cacluate the distance travelled for the worst path.
 
+IT WORKS! I got the correct result for part 2 on the full input.
 
+* BUT OH MY - This is an agly and convoluted solution!
+* It examines the same option over and over!
+* The mechanism just FEELS so sub-optiomal!
+
+Surely there must be a cleaner way of keeping track of everything as we pick the next worst waypoint to travel to?
 
 ## 20261201
 
