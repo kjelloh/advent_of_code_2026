@@ -22,12 +22,11 @@ std::vector<std::string> test_programs = {
 
 std::pair<size_t,size_t> to_next(std::string const& waypoints,size_t pos,char wp) {
     auto const WAYPOINTS_COUNT = waypoints.size();
-    pos = (++pos) % WAYPOINTS_COUNT;
-    size_t dist{1};
-    while (waypoints[pos] != wp) {
+    size_t dist{0};
+    do {
         pos = (++pos) % WAYPOINTS_COUNT;
         ++dist;
-    }
+    } while (waypoints[pos] != wp);
     return std::make_pair(pos,dist);
 }
 
