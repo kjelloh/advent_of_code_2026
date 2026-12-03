@@ -4,6 +4,11 @@ I find 'thinking by writing' is a valuable tool to figure stuff out and get a re
 
 * I aim at only using manual look-up at [cppreference.com](https://cppreference.com)
 
+## 20261203
+
+So today we are to count possible squares.
+
+
 ## 20261202
 
 This day part 2 triggered my shortcomings to deal with details and complexity.

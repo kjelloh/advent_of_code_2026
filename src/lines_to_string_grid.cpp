@@ -19,7 +19,7 @@ public:
             ,m_col_count);
         m_grid.push_back(s);
         m_row_count = static_cast<int64_t>(m_grid.size());
-        std::print(
+        if (false) std::print(
             "\nappend:'{}', rows:{} cols:{}"
             ,s
             ,m_row_count
