@@ -72,9 +72,17 @@ R"(#.#.#
 #.#.#)"
 };
 
+std::vector<std::string> test_count_30 = {
+R"(#####
+#####
+#####
+#####
+#####)"
+};
 
-bool is_upper_left_corner(Grid const& grid,Vec pos) {
-    bool result{false};
+
+size_t upper_left_corner_square_count(Grid const& grid,Vec pos) {
+    size_t result{0};
     // std::print("\nis_upper_left_corner(){}?",pos.to_string());
     Vec dc{0,1};
     Vec dr{1,0};
@@ -89,12 +97,16 @@ bool is_upper_left_corner(Grid const& grid,Vec pos) {
             };
             if (grid.at(lower_right_corner_candidate) == '#') {
                 // std::print("\n\tlower right {}",lower_right_corner_candidate.to_string());
-                return true;
+                ++result;
             }
         }
         lower_left_corner_candidate = lower_left_corner_candidate+dr;
         upper_right_corner_candidate = upper_right_corner_candidate+dc;
     }
+    if (result > 0) {
+        std::print("\nupper_left_corner_square_count({}) = {}",pos.to_string(),result);
+    }
+
     return result;
 }
 
@@ -108,9 +120,12 @@ void solve_for(int part,std::istream& in) {
     for (int64_t r=0;r<grid.row_count();++r) {
         for (int64_t c=0;c<grid.col_count();++c) {
             Vec pos{.row=r,.col=c};
-            if (grid.at(pos) == '#' and is_upper_left_corner(grid,pos)) {
-                ++result;
-                std::print("\nIs upper left corner {} count:{}",pos.to_string(),result);
+            if (grid.at(pos) == '#') {
+                auto candidate_count = upper_left_corner_square_count(grid,pos);
+                if (candidate_count>0) {
+                    result += candidate_count;
+                    std::print(" acc:{}",result);
+                }
             }
         }
     }
@@ -121,7 +136,7 @@ int main(int argc,char* argv[]) {
     std::print("Hello from day_3");
     try {
         if (argc == 1) {
-            for (auto p : test_count_5) {
+            for (auto p : test_count_30) {
                 std::istringstream in{p};
                 solve_for(1,in);
             }

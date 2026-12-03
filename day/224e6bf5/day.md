@@ -11,9 +11,8 @@ And we are to count all occurrences where four trees are located in the corner o
 I went for counting trees that are located att the upper left corner of such a square.
 
 ```cpp
-bool is_upper_left_corner(Grid const& grid,Vec pos) {
-    bool result{false};
-    // std::print("\nis_upper_left_corner(){}?",pos.to_string());
+size_t upper_left_corner_square_count(Grid const& grid,Vec pos) {
+    size_t result{0};
     Vec dc{0,1};
     Vec dr{1,0};
     auto lower_left_corner_candidate = pos+dr;
@@ -26,19 +25,43 @@ bool is_upper_left_corner(Grid const& grid,Vec pos) {
                 ,.col = upper_right_corner_candidate.col
             };
             if (grid.at(lower_right_corner_candidate) == '#') {
-                // std::print("\n\tlower right {}",lower_right_corner_candidate.to_string());
-                return true;
+                ++result;
             }
         }
         lower_left_corner_candidate = lower_left_corner_candidate+dr;
         upper_right_corner_candidate = upper_right_corner_candidate+dc;
     }
+    if (result > 0) {
+        std::print("\nupper_left_corner_square_count({}) = {}",pos.to_string(),result);
+    }
+
     return result;
 }
+
 ```
 
-* It walks to the right and down from a tree position.
-* We walk until both those scanned positions also contains a tree.
-* Then if the fourth corner is also a tree we have found a square.
+With the main engine locating candidates and ask for potential square counts.
 
-This works until we get to upper left corners that is shared by several squares!
+```cpp
+void solve_for(int part,std::istream& in) {
+    auto in_str = in_to_string(in);
+    std::print("\nsolve_for p{}\n{}",part,in_str);
+    auto lines = string_to_lines(in_str);
+    auto grid = lines_to_string_grid(lines);
+
+    size_t result{};
+    for (int64_t r=0;r<grid.row_count();++r) {
+        for (int64_t c=0;c<grid.col_count();++c) {
+            Vec pos{.row=r,.col=c};
+            if (grid.at(pos) == '#') {
+                auto candidate_count = upper_left_corner_square_count(grid,pos);
+                if (candidate_count>0) {
+                    result += candidate_count;
+                    std::print(" acc:{}",result);
+                }
+            }
+        }
+    }
+
+}
+```
