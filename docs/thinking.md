@@ -471,6 +471,98 @@ OK, I have two test cases I have actually not tried!
 
 But now my code PASS for 'five rotated' and '196 rotated' also!
 
+A side note. My permutation attempt was not correct. Better use std::next_permutation
+
+```cpp
+    std::vector<Vec> corners{candidate.begin(), candidate.end()};
+    // std::next_permutation requires start permutation to be sorted
+    // NOTE: We clone from Square being an std::set so it 'should?' be sorted already?
+    std::sort(corners.begin(), corners.end()); 
+
+    std::vector<Square> same_square_candidates{};
+
+    do {
+        same_square_candidates.push_back(Square{
+             corners[0]
+            ,corners[1]
+            ,corners[2]
+            ,corners[3]
+        });
+    } while (std::next_permutation(corners.begin(), corners.end()));
+```
+
+It STILL works though (No error triggered for this one either).
+
+Where do I get too many squares from?
+
+* NOTE: All my squares have only two edge sizes.
+* Do I miss something?
+* Do I also have to check I actually have exactly four sides the same length?
+
+```cpp
+    std::vector<Vec> corners{candidate.begin(),candidate.end()};
+    std::map<int64_t,int> manhattan_lengths{};
+    std::map<float,int> arithmetic_lengths{};
+    for (int lhs = 0;lhs<corners.size();++lhs) {
+        for (int rhs = lhs+1;rhs<corners.size();++rhs) {
+            auto edge = corners[lhs] - corners[rhs];
+            ++manhattan_lengths[edge.manhattan_length()];
+            ++arithmetic_lengths[edge.arithmetic_length()];
+        }
+    }
+
+    for (auto const& entry : manhattan_lengths) {
+        std::print("\n\ttmanhattan_lengths[{}]",entry);
+    }
+    for (auto const& entry : arithmetic_lengths) {
+        std::print("\n\tarithmetic_lengths[{}]",entry);
+    }
+```
+
+WAIT! Could it be we require (accept) only squares with an integer side length?
+
+NO. Now my answer got reduced to 333 which is too low.
+
+WAIT! I have fooled myself!
+
+* I actually HAVE a reduced count now!
+* I trigger errors!
+
+```text
+is_REALLY_a_valid_square( [22,102] [56,68] [56,136] [90,102])?
+	tmanhattan_lengths[(68, 6)]
+	arithmetic_lengths[(48.08326, 4)]
+	arithmetic_lengths[(68, 2)]
+ERROR: manhattan_lengths:1
+ERROR: Four edges of equal sides required
+	==> false
+```
+
+* DARN! My TEST for 196 ALSO fails now!
+* And the log makes no sense?
+
+    * Square ```[22,102] [56,68] [56,136] [90,102]```
+    * How can ALL manhattan length be the same (68)?
+    * [22,102] - [56,68] = 34,-34
+    * [22,102] - [56,136] = 34,34
+    * [22,102]  [90,102] = 68,0
+
+    * [56,68] - [56,136] = 0,68
+    * [56,68] - [90,102] = 34,34
+
+    * [56,136] - [90,102] = 34,-34
+
+    * Yep. All have manhattan distance 68!
+
+    * So this square is rotated 45 degrees (a diamond)
+    * So it makes actually sense that the diagonals have the same manhattan distance as the sides!
+    * It is just as far from the center to the right, left and down!
+    * And thus the manhattan distances becomes the same!
+
+So the check we need to m ake is to filter out squares where the arithmetic length are the same for four sides!
+
+TOO BAD. This was a red herring! I am back at 1484 (too high).
+
 ## 20261202
 
 This day part 2 triggered my shortcomings to deal with details and complexity.

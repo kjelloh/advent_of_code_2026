@@ -4,6 +4,7 @@
 #include <fstream>
 #include <algorithm>
 #include <set>
+#include <map>
 #include <numeric>
 #include <chrono>
 
@@ -241,27 +242,35 @@ size_t upper_left_corner_square_count(Grid const& grid,Vec pos) {
 
 bool the_seen_mechanism_REALLY_works(Square candidate) {
     bool result{true};
-    std::vector<Vec> corners{candidate.begin(),candidate.end()};
-    std::vector<Square> same_square_candidates{};
-    for (int lhs = 0;lhs<corners.size();++lhs) {
-        for (int rhs = lhs+1;rhs<corners.size();++rhs) {
-            same_square_candidates.push_back(Square{
-                 corners[0]
-                ,corners[1]
-                ,corners[2]
-                ,corners[3]
-            });
-            std::swap(corners[lhs],corners[rhs]); // permutate
-        }
+    std::string caption{};
+    for (auto corner: candidate) {
+        caption += std::format(" {}",corner.to_string());
     }
-    std::print("\n\tsame_square_candidates:{}",same_square_candidates.size());
+    std::print("\nthe_seen_mechanism_REALLY_works({})",caption);
 
+    std::vector<Vec> corners{candidate.begin(), candidate.end()};
+    // std::next_permutation requires start permutation to be sorted
+    // NOTE: We clone from Square being an std::set so it 'should?' be sorted already?
+    std::sort(corners.begin(), corners.end()); 
+
+    std::vector<Square> same_square_candidates{};
+
+    do {
+        same_square_candidates.push_back(Square{
+             corners[0]
+            ,corners[1]
+            ,corners[2]
+            ,corners[3]
+        });
+    } while (std::next_permutation(corners.begin(), corners.end()));
+
+    std::print("\n\tsame_square_candidates:{}", same_square_candidates.size());    
     std::set<Square> seen{};
     for (auto candidate : same_square_candidates) {
         seen.insert(candidate);
     }
-    std::print("\n\tseen:{}",seen.size());
-    if (not seen.size() == 1) {
+    std::print("\n\tseen as {}",seen.size());
+    if (not (seen.size() == 1)) {
         std::print("\n\tERROR: seen is not 1");
         result = false;
     }
@@ -274,32 +283,50 @@ bool is_REALLY_a_valid_square(Grid const& grid,Square candidate) {
     for (auto corner: candidate) {
         caption += std::format(" {}",corner.to_string());
     }
-    std::print("\nis_REALLY_a_square({})?",caption);
+    std::print("\nis_REALLY_a_valid_square({})?",caption);
 
     bool result{true};
 
     std::vector<Vec> corners{candidate.begin(),candidate.end()};
-    std::set<int64_t> manhattan_lengths{};
-    std::set<float> arithmetic_lengths{};
+    std::map<int64_t,int> manhattan_lengths{};
+    std::map<float,int> arithmetic_lengths{};
     for (int lhs = 0;lhs<corners.size();++lhs) {
         for (int rhs = lhs+1;rhs<corners.size();++rhs) {
             auto edge = corners[lhs] - corners[rhs];
-            manhattan_lengths.insert(edge.manhattan_length());
-            arithmetic_lengths.insert(edge.arithmetic_length());
+            ++manhattan_lengths[edge.manhattan_length()];
+            ++arithmetic_lengths[edge.arithmetic_length()];
         }
     }
 
-    std::print("\n\tmanhattan_lengths:{}",manhattan_lengths.size());
-    std::print("\n\tarithmetic_lengths:{}",arithmetic_lengths.size());
-
-    if (manhattan_lengths.size()!=2) {
-        std::print("\nERROR: manhattan_lengths:{}",manhattan_lengths.size());
-        result = false;
+    for (auto const& entry : manhattan_lengths) {
+        std::print("\n\ttmanhattan_lengths[{}]",entry);
     }
+    for (auto const& entry : arithmetic_lengths) {
+        std::print("\n\tarithmetic_lengths[{}]",entry);
+    }
+
+    // NO! For a 45 degree rotated square the diagonals AND the sides gets the SAME manhattan lengths!
+    // if (manhattan_lengths.size()!=2) {
+    //     std::print("\nERROR: manhattan_lengths:{}",manhattan_lengths.size());
+    //     result = false;
+    // }
+    // if (manhattan_lengths.begin()->second != 4) {
+    //     std::print("\nERROR: Four edges of equal sides required");
+    //     result = false;
+    // }
     if (arithmetic_lengths.size()!=2) {
         std::print("\nERROR: arithmetic_lengths:{}",arithmetic_lengths.size());
         result = false;
     }
+    if (arithmetic_lengths.begin()->second != 4) {
+        std::print("\nERROR: Four edges of equal sides required");
+        result = false;
+    }
+
+    // if (arithmetic_lengths.begin()->first != std::round(arithmetic_lengths.begin()->first)) {
+    //     std::print("\nERROR: Require integer side lengths");
+    //     result = false;
+    // }
 
     for (auto corner: corners) {
         if (grid.at(corner) != '#') {
@@ -358,10 +385,12 @@ void solve_for(int part,std::istream& in) {
             }
         }
     }
-    std::print("\nresult:{}",result);
+
     std::print("\nin seen:{}",seen.size());
 
+    std::print("\nresult:{}",result);
     // part 2 - Too high 1484
+    // part 2 - Too low 333 (filtered out non integer side lengths)
 
 }
 
