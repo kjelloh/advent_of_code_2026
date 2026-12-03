@@ -130,81 +130,64 @@ R"(#..#..#
 
 using Square = std::set<Vec>;
 
-size_t upper_left_corner_rotated_square_count(Grid const& grid,Vec pos) {
-    size_t result{0};
+std::vector<Square> upper_left_corner_rotated_squares(Grid const& grid,Vec pos) {
+    std::vector<Square> result{};
     int64_t manhattan_distance{1};
     std::set<Square> seen{};
     while (manhattan_distance<(grid.row_count()+grid.col_count())) {
         // std::print("\ndistance:{}",manhattan_distance);
+
+        // Try all permutations of dr,dc : dr+dc = manhattan_distance
         for (int64_t dr=0;dr<=manhattan_distance;++dr) {            
-            for (int64_t dc=manhattan_distance-dr;dc>=0;--dc) {
+            auto dc = manhattan_distance-dr;
 
-                Vec down_leaning{.row=dc,.col=-dr};
-                Vec right_leaning{.row=dr,.col=dc};
+            Vec down_leaning{.row=dc,.col=-dr};
+            Vec right_leaning{.row=dr,.col=dc};
 
-                if (down_leaning.row == 0 and down_leaning.col < 0) break; // ignore full left-leaning
+            if (down_leaning.row == 0 and down_leaning.col < 0) break; // ignore full 90 degree
 
-                auto lower_left_corner_candidate = pos+down_leaning;
-                auto upper_right_corner_candidate = pos+right_leaning;
-                auto fourth_corner_candidate = pos+down_leaning+right_leaning;
+            auto lower_left_corner_candidate = pos+down_leaning;
+            auto upper_right_corner_candidate = pos+right_leaning;
+            auto fourth_corner_candidate = pos+down_leaning+right_leaning;
 
-                if (false) {
-                    std::print(
-                        "\n\tat: {} scan:{} {} {}"
-                        ,pos.to_string()
-                        ,lower_left_corner_candidate.to_string()
-                        ,upper_right_corner_candidate.to_string()
-                        ,fourth_corner_candidate.to_string()
-                    );
-                }
-
-                if (not grid.on_grid(lower_left_corner_candidate)) break;
-                if (grid.at(lower_left_corner_candidate) != '#') break;            
-
-                if (not grid.on_grid(upper_right_corner_candidate)) break;
-                if (grid.at(upper_right_corner_candidate) != '#') break;
-                
-                if (not grid.on_grid(fourth_corner_candidate)) break;
-                if (grid.at(fourth_corner_candidate) != '#') break;
-
-                Square square{
-                     pos
-                    ,lower_left_corner_candidate
-                    ,upper_right_corner_candidate
-                    ,fourth_corner_candidate
-                };
-
-                if (seen.contains(square)) {
-                    std::print(
-                        "\nseen {} {} {} {} down:{} right:{}"
-                        ,pos.to_string()
-                        ,lower_left_corner_candidate.to_string()
-                        ,upper_right_corner_candidate.to_string()
-                        ,fourth_corner_candidate.to_string()
-                        ,down_leaning.to_string()
-                        ,right_leaning.to_string()
-                    );
-                    break;
-                }
-                seen.insert(square);
-
+            if (false) {
                 std::print(
-                    "\nnot seen square {} {} {} {} down:{} right:{}"
+                    "\n\tat: {} scan:{} {}"
                     ,pos.to_string()
-                    ,lower_left_corner_candidate.to_string()
-                    ,upper_right_corner_candidate.to_string()
-                    ,fourth_corner_candidate.to_string()
                     ,down_leaning.to_string()
                     ,right_leaning.to_string()
                 );
-                ++result;
-
             }
+
+            if (not grid.on_grid(lower_left_corner_candidate)) continue;
+            if (grid.at(lower_left_corner_candidate) != '#') continue;            
+
+            if (not grid.on_grid(upper_right_corner_candidate)) continue;
+            if (grid.at(upper_right_corner_candidate) != '#') continue;
+            
+            if (not grid.on_grid(fourth_corner_candidate)) continue;
+            if (grid.at(fourth_corner_candidate) != '#') continue;
+
+            Square square{
+                    pos
+                ,lower_left_corner_candidate
+                ,upper_right_corner_candidate
+                ,fourth_corner_candidate
+            };
+
+            std::print(
+                "\nsquare {} {} {} {}"
+                ,pos.to_string()
+                ,lower_left_corner_candidate.to_string()
+                ,upper_right_corner_candidate.to_string()
+                ,fourth_corner_candidate.to_string()
+            );
+            result.push_back(square);
+
         }
         ++manhattan_distance;
     }
     return result;
-    // Too high 1484
 }
 
 
@@ -244,6 +227,7 @@ void solve_for(int part,std::istream& in) {
     auto grid = lines_to_string_grid(lines);
 
     size_t result{};
+    std::set<Square> seen{};
     for (int64_t r=0;r<grid.row_count();++r) {
         for (int64_t c=0;c<grid.col_count();++c) {
             Vec pos{.row=r,.col=c};
@@ -256,10 +240,16 @@ void solve_for(int part,std::istream& in) {
                         std::print(" acc:{}",result);
                     }
                 }
-                else if (part == 2) {
-                    auto candidate_count = upper_left_corner_rotated_square_count(grid,pos);
-                    if (candidate_count>0) {
-                        result += candidate_count;
+                else if (part == 2) {                    
+                    auto candidates = upper_left_corner_rotated_squares(grid,pos);
+                    for (auto candidate : candidates) {
+                        if (seen.contains(candidate)) {
+                            std::print(" ONE SEEN");
+                            continue;
+                        }
+                        seen.insert(candidate);
+
+                        ++result;                        
                         std::print(" acc:{}",result);
                     }
                 }
@@ -267,6 +257,8 @@ void solve_for(int part,std::istream& in) {
         }
     }
     std::print("\nresult:{}",result);
+    // part 2 - Too high 1484
+
 }
 
 int main(int argc,char* argv[]) {

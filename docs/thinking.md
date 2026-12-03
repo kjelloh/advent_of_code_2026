@@ -167,6 +167,155 @@ size_t upper_left_corner_rotated_square_count(Grid const& grid,Vec pos) {
 * It iterates over all possible right and down leaning vectors of a manhattan distance.
 * The final touch was to filter out the candidate where down actually was oriented left (full 90 degrees rotated)
 
+I applied my algorithm to the real input but found too many squares.
+
+* I imagined I somehow found the same square many times?
+* So I added a seen-mechanism.
+* I also corrected how to permutate the scan vectors for a distance.
+
+    * My initial approach was of course correct.
+    * We need only to iterate dr and then dc is determined
+
+    ```cpp
+        // Try all permutations of dr,dc : dr+dc = manhattan_distance
+        for (int64_t dr=0;dr<=manhattan_distance;++dr) {            
+            auto dc = manhattan_distance-dr;
+            // ...
+    ```
+
+    * But I then also had to fix the other hidden bug of breaking instead of skipping.
+    * For scans outside the grid or not being a tree we shall continue (not break)
+
+    ```cpp
+            if (not grid.on_grid(lower_left_corner_candidate)) continue;
+            if (grid.at(lower_left_corner_candidate) != '#') continue;
+            //...
+    ```
+
+So I now had a somewhat working upper_left_corner_rotated_square_count.
+
+```cpp
+size_t upper_left_corner_rotated_square_count(Grid const& grid,Vec pos) {
+    size_t result{0};
+    int64_t manhattan_distance{1};
+    std::set<Square> seen{};
+    while (manhattan_distance<(grid.row_count()+grid.col_count())) {
+        // std::print("\ndistance:{}",manhattan_distance);
+
+        // Try all permutations of dr,dc : dr+dc = manhattan_distance
+        for (int64_t dr=0;dr<=manhattan_distance;++dr) {            
+            auto dc = manhattan_distance-dr;
+
+            Vec down_leaning{.row=dc,.col=-dr};
+            Vec right_leaning{.row=dr,.col=dc};
+
+            if (down_leaning.row == 0 and down_leaning.col < 0) break; // ignore full 90 degree
+
+            auto lower_left_corner_candidate = pos+down_leaning;
+            auto upper_right_corner_candidate = pos+right_leaning;
+            auto fourth_corner_candidate = pos+down_leaning+right_leaning;
+
+            if (false) {
+                std::print(
+                    "\n\tat: {} scan:{} {}"
+                    ,pos.to_string()
+                    ,down_leaning.to_string()
+                    ,right_leaning.to_string()
+                );
+            }
+
+            if (not grid.on_grid(lower_left_corner_candidate)) continue;
+            if (grid.at(lower_left_corner_candidate) != '#') continue;            
+
+            if (not grid.on_grid(upper_right_corner_candidate)) continue;
+            if (grid.at(upper_right_corner_candidate) != '#') continue;
+            
+            if (not grid.on_grid(fourth_corner_candidate)) continue;
+            if (grid.at(fourth_corner_candidate) != '#') continue;
+
+            Square square{
+                    pos
+                ,lower_left_corner_candidate
+                ,upper_right_corner_candidate
+                ,fourth_corner_candidate
+            };
+
+            if (seen.contains(square)) {
+                std::print(
+                    "\nseen {} {} {} {} down:{} right:{}"
+                    ,pos.to_string()
+                    ,lower_left_corner_candidate.to_string()
+                    ,upper_right_corner_candidate.to_string()
+                    ,fourth_corner_candidate.to_string()
+                    ,down_leaning.to_string()
+                    ,right_leaning.to_string()
+                );
+                break;
+            }
+            seen.insert(square);
+
+            std::print(
+                "\nnot seen square {} {} {} {} down:{} right:{}"
+                ,pos.to_string()
+                ,lower_left_corner_candidate.to_string()
+                ,upper_right_corner_candidate.to_string()
+                ,fourth_corner_candidate.to_string()
+                ,down_leaning.to_string()
+                ,right_leaning.to_string()
+            );
+            ++result;
+
+        }
+        ++manhattan_distance;
+    }
+    return result;
+    // Too high 1484
+}
+```
+
+I now realized how I can still find the same square several times!
+
+* My seen mechanism is just inside a single 'top' corner!
+* But I may of course be able to find the same square from another top corner!
+
+So I need to gather seen squares from ALL corner candidates!
+
+* I made my function return the squares I found
+* Then applied the seen mechanism on the returned squares.
+
+```cpp
+void solve_for(int part,std::istream& in) {
+    // ...
+    std::set<Square> seen{};
+    for (int64_t r=0;r<grid.row_count();++r) {
+        for (int64_t c=0;c<grid.col_count();++c) {
+            Vec pos{.row=r,.col=c};
+            if (grid.at(pos) == '#') {
+                // ...
+                else if (part == 2) {                    
+                    auto candidates = upper_left_corner_rotated_squares(grid,pos);
+                    for (auto candidate : candidates) {
+                        if (seen.contains(candidate)) {
+                            std::print(" ONE SEEN");
+                            continue;
+                        }
+                        seen.insert(candidate);
+
+                        ++result;                        
+                        std::print(" acc:{}",result);
+                    }
+                }
+            }
+        }
+    }
+    std::print("\nresult:{}",result);
+    // part 2 - Too high 1484
+}
+
+```
+
+STILL to many squares found?!!
+
 ## 20261202
 
 This day part 2 triggered my shortcomings to deal with details and complexity.
