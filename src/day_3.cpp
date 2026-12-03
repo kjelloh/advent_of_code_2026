@@ -128,6 +128,25 @@ R"(#..#..#
 ....#..)"
 };
 
+std::vector<std::string> test_count_5_rotated = {
+R"(#.###
+.##.#
+##.##
+.#.#.
+.##.#)"
+};
+
+std::vector<std::string> test_count_196_rotated = {
+R"(#######
+#######
+#######
+#######
+#######
+#######
+#######)"
+};
+
+
 using Square = std::set<Vec>;
 
 std::vector<Square> upper_left_corner_rotated_squares(Grid const& grid,Vec pos) {
@@ -365,7 +384,7 @@ int main(int argc,char* argv[]) {
             else if (part==2) {
                 // std::istringstream in{test_count_1_rotated[3]};
                 // solve_for(part,in);
-                for (auto p : test_count_6_rotated) {
+                for (auto p : test_count_196_rotated) {
                     std::istringstream in{p};
                     solve_for(part,in);
                 }

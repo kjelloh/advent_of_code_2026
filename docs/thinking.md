@@ -465,6 +465,12 @@ What the heck am I missing?!!
 * I find TOO MANY squares!
 * But all the squares I find seems valid AND unique?!!
 
+WAIT! Is there a thing in the problem description I am missing?
+
+OK, I have two test cases I have actually not tried!
+
+But now my code PASS for 'five rotated' and '196 rotated' also!
+
 ## 20261202
 
 This day part 2 triggered my shortcomings to deal with details and complexity.
