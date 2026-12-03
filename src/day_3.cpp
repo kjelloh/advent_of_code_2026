@@ -363,6 +363,11 @@ void solve_for(int part,std::istream& in) {
                 else if (part == 2) {                    
                     auto candidates = upper_left_corner_rotated_squares(grid,pos);
                     for (auto candidate : candidates) {
+                        if (not is_REALLY_a_valid_square(grid,candidate)) {
+                            std::print("\nERROR: Not really a square in candidates!");
+                            continue;
+                        }
+
                         if (!the_seen_mechanism_REALLY_works(candidate)) {
                             std::print("\nERROR: The seen mechanism failed");
                             return;
@@ -372,11 +377,6 @@ void solve_for(int part,std::istream& in) {
                             continue;
                         }
                         seen.insert(candidate);
-
-                        if (not is_REALLY_a_valid_square(grid,candidate)) {
-                            std::print("\nERROR: Not really a square in candidates!");
-                            continue;
-                        }
 
                         ++result;                        
                         std::print("\n==> acc:{}",result);
