@@ -109,6 +109,25 @@ R"(#...#
 ..#....)"
 };
 
+std::vector<std::string> test_count_6_rotated = {
+
+R"(#..#..#
+.......
+.......
+#..#..#
+.......
+.......
+#..#..#)"
+
+,R"(..#....
+....#..
+.#....#
+...#...
+#....#.
+..#....
+....#..)"
+};
+
 size_t upper_left_corner_rotated_square_count(Grid const& grid,Vec pos) {
     size_t result{0};
     int64_t manhattan_distance{1};
@@ -161,6 +180,7 @@ size_t upper_left_corner_rotated_square_count(Grid const& grid,Vec pos) {
         ++manhattan_distance;
     }
     return result;
+    // Too high 1484
 }
 
 
@@ -244,7 +264,7 @@ int main(int argc,char* argv[]) {
             else if (part==2) {
                 // std::istringstream in{test_count_1_rotated[3]};
                 // solve_for(part,in);
-                for (auto p : test_count_1_rotated) {
+                for (auto p : test_count_6_rotated) {
                     std::istringstream in{p};
                     solve_for(part,in);
                 }
