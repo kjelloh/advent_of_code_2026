@@ -128,9 +128,12 @@ R"(#..#..#
 ....#..)"
 };
 
+using Square = std::set<Vec>;
+
 size_t upper_left_corner_rotated_square_count(Grid const& grid,Vec pos) {
     size_t result{0};
     int64_t manhattan_distance{1};
+    std::set<Square> seen{};
     while (manhattan_distance<(grid.row_count()+grid.col_count())) {
         // std::print("\ndistance:{}",manhattan_distance);
         for (int64_t dr=0;dr<=manhattan_distance;++dr) {            
@@ -164,8 +167,29 @@ size_t upper_left_corner_rotated_square_count(Grid const& grid,Vec pos) {
                 if (not grid.on_grid(fourth_corner_candidate)) break;
                 if (grid.at(fourth_corner_candidate) != '#') break;
 
+                Square square{
+                     pos
+                    ,lower_left_corner_candidate
+                    ,upper_right_corner_candidate
+                    ,fourth_corner_candidate
+                };
+
+                if (seen.contains(square)) {
+                    std::print(
+                        "\nseen {} {} {} {} down:{} right:{}"
+                        ,pos.to_string()
+                        ,lower_left_corner_candidate.to_string()
+                        ,upper_right_corner_candidate.to_string()
+                        ,fourth_corner_candidate.to_string()
+                        ,down_leaning.to_string()
+                        ,right_leaning.to_string()
+                    );
+                    break;
+                }
+                seen.insert(square);
+
                 std::print(
-                    "\nsquare {} {} {} {} down:{} right:{}"
+                    "\nnot seen square {} {} {} {} down:{} right:{}"
                     ,pos.to_string()
                     ,lower_left_corner_candidate.to_string()
                     ,upper_right_corner_candidate.to_string()
