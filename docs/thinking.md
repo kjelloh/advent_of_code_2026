@@ -78,6 +78,95 @@ size_t upper_left_corner_square_count(Grid const& grid,Vec pos) {
 }
 ```
 
+In part 2 we are to look also for rotated squares!
+
+I think we can do this by looking for corners at any manhattan distance from a 'top corner'.
+
+* The manhattan distance is the sum of the 'row distance' + 'the column distance'.
+* Let's look at an example. 
+
+```text
+.#...
+....#
+.....
+#....
+...#.
+```
+
+* From the 'top' corner there is (3,-1) and (1,3) distance to its neighbor corners.
+* This is a manhattan distance of 3+1 = 4.
+* And we can find the fourth corner based on where the neighbor corners are.
+
+Here is how we can do it.
+
+* For a top corner candidate position pos.
+* Iterate over manhattan distances 1..N
+* For each manhattan distance, iterate over all down leaning and right leaning vector of that 'length'
+* Break if both corners at manhattan distance is outside the grid
+* Check if there is a tree also at pos + down leaning and pos + right leaning corners.
+* If there is, also confirm the fourth corner is at pos + down leaning + right leaning vectors.
+
+After a while I ended up with an algorithm that worked for rotated single squares.
+
+```cpp
+size_t upper_left_corner_rotated_square_count(Grid const& grid,Vec pos) {
+    size_t result{0};
+    int64_t manhattan_distance{1};
+    while (manhattan_distance<(grid.row_count()+grid.col_count())) {
+        // std::print("\ndistance:{}",manhattan_distance);
+        for (int64_t dr=0;dr<=manhattan_distance;++dr) {            
+            for (int64_t dc=manhattan_distance-dr;dc>=0;--dc) {
+
+                Vec down_leaning{.row=dc,.col=-dr};
+                Vec right_leaning{.row=dr,.col=dc};
+
+                if (down_leaning.row == 0 and down_leaning.col < 0) break; // ignore full left-leaning
+
+                auto lower_left_corner_candidate = pos+down_leaning;
+                auto upper_right_corner_candidate = pos+right_leaning;
+                auto fourth_corner_candidate = pos+down_leaning+right_leaning;
+
+                if (false) {
+                    std::print(
+                        "\n\tat: {} scan:{} {} {}"
+                        ,pos.to_string()
+                        ,lower_left_corner_candidate.to_string()
+                        ,upper_right_corner_candidate.to_string()
+                        ,fourth_corner_candidate.to_string()
+                    );
+                }
+
+                if (not grid.on_grid(lower_left_corner_candidate)) break;
+                if (grid.at(lower_left_corner_candidate) != '#') break;            
+
+                if (not grid.on_grid(upper_right_corner_candidate)) break;
+                if (grid.at(upper_right_corner_candidate) != '#') break;
+                
+                if (not grid.on_grid(fourth_corner_candidate)) break;
+                if (grid.at(fourth_corner_candidate) != '#') break;
+
+                std::print(
+                    "\nsquare {} {} {} {} down:{} right:{}"
+                    ,pos.to_string()
+                    ,lower_left_corner_candidate.to_string()
+                    ,upper_right_corner_candidate.to_string()
+                    ,fourth_corner_candidate.to_string()
+                    ,down_leaning.to_string()
+                    ,right_leaning.to_string()
+                );
+                ++result;
+
+            }
+        }
+        ++manhattan_distance;
+    }
+    return result;
+}
+```
+
+* It iterates over all possible right and down leaning vectors of a manhattan distance.
+* The final touch was to filter out the candidate where down actually was oriented left (full 90 degrees rotated)
+
 ## 20261202
 
 This day part 2 triggered my shortcomings to deal with details and complexity.

@@ -65,3 +65,64 @@ void solve_for(int part,std::istream& in) {
 
 }
 ```
+
+In part 2 we are to look also for rotated squares!
+
+I think we can do this by looking for corners at any manhattan distance from a 'top corner'.
+
+```cpp
+size_t upper_left_corner_rotated_square_count(Grid const& grid,Vec pos) {
+    size_t result{0};
+    int64_t manhattan_distance{1};
+    while (manhattan_distance<(grid.row_count()+grid.col_count())) {
+        // std::print("\ndistance:{}",manhattan_distance);
+        for (int64_t dr=0;dr<=manhattan_distance;++dr) {            
+            for (int64_t dc=manhattan_distance-dr;dc>=0;--dc) {
+
+                Vec down_leaning{.row=dc,.col=-dr};
+                Vec right_leaning{.row=dr,.col=dc};
+
+                if (down_leaning.row == 0 and down_leaning.col < 0) break; // ignore full left-leaning
+
+                auto lower_left_corner_candidate = pos+down_leaning;
+                auto upper_right_corner_candidate = pos+right_leaning;
+                auto fourth_corner_candidate = pos+down_leaning+right_leaning;
+
+                if (false) {
+                    std::print(
+                        "\n\tat: {} scan:{} {} {}"
+                        ,pos.to_string()
+                        ,lower_left_corner_candidate.to_string()
+                        ,upper_right_corner_candidate.to_string()
+                        ,fourth_corner_candidate.to_string()
+                    );
+                }
+
+                if (not grid.on_grid(lower_left_corner_candidate)) break;
+                if (grid.at(lower_left_corner_candidate) != '#') break;            
+
+                if (not grid.on_grid(upper_right_corner_candidate)) break;
+                if (grid.at(upper_right_corner_candidate) != '#') break;
+                
+                if (not grid.on_grid(fourth_corner_candidate)) break;
+                if (grid.at(fourth_corner_candidate) != '#') break;
+
+                std::print(
+                    "\nsquare {} {} {} {} down:{} right:{}"
+                    ,pos.to_string()
+                    ,lower_left_corner_candidate.to_string()
+                    ,upper_right_corner_candidate.to_string()
+                    ,fourth_corner_candidate.to_string()
+                    ,down_leaning.to_string()
+                    ,right_leaning.to_string()
+                );
+                ++result;
+
+            }
+        }
+        ++manhattan_distance;
+    }
+    return result;
+}
+```
+

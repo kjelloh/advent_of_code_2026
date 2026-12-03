@@ -80,6 +80,89 @@ R"(#####
 #####)"
 };
 
+std::vector<std::string> test_count_1_rotated = {
+
+R"(#...#
+.....
+.....
+.....
+#...#)"
+
+,R"(.#...
+....#
+.....
+#....
+...#.)"
+
+,R"(..#..
+.....
+#...#
+.....
+..#..)"
+
+,R"(....#..
+.......
+#......
+.......
+......#
+.......
+..#....)"
+};
+
+size_t upper_left_corner_rotated_square_count(Grid const& grid,Vec pos) {
+    size_t result{0};
+    int64_t manhattan_distance{1};
+    while (manhattan_distance<(grid.row_count()+grid.col_count())) {
+        // std::print("\ndistance:{}",manhattan_distance);
+        for (int64_t dr=0;dr<=manhattan_distance;++dr) {            
+            for (int64_t dc=manhattan_distance-dr;dc>=0;--dc) {
+
+                Vec down_leaning{.row=dc,.col=-dr};
+                Vec right_leaning{.row=dr,.col=dc};
+
+                if (down_leaning.row == 0 and down_leaning.col < 0) break; // ignore full left-leaning
+
+                auto lower_left_corner_candidate = pos+down_leaning;
+                auto upper_right_corner_candidate = pos+right_leaning;
+                auto fourth_corner_candidate = pos+down_leaning+right_leaning;
+
+                if (false) {
+                    std::print(
+                        "\n\tat: {} scan:{} {} {}"
+                        ,pos.to_string()
+                        ,lower_left_corner_candidate.to_string()
+                        ,upper_right_corner_candidate.to_string()
+                        ,fourth_corner_candidate.to_string()
+                    );
+                }
+
+                if (not grid.on_grid(lower_left_corner_candidate)) break;
+                if (grid.at(lower_left_corner_candidate) != '#') break;            
+
+                if (not grid.on_grid(upper_right_corner_candidate)) break;
+                if (grid.at(upper_right_corner_candidate) != '#') break;
+                
+                if (not grid.on_grid(fourth_corner_candidate)) break;
+                if (grid.at(fourth_corner_candidate) != '#') break;
+
+                std::print(
+                    "\nsquare {} {} {} {} down:{} right:{}"
+                    ,pos.to_string()
+                    ,lower_left_corner_candidate.to_string()
+                    ,upper_right_corner_candidate.to_string()
+                    ,fourth_corner_candidate.to_string()
+                    ,down_leaning.to_string()
+                    ,right_leaning.to_string()
+                );
+                ++result;
+
+            }
+        }
+        ++manhattan_distance;
+    }
+    return result;
+}
+
 
 size_t upper_left_corner_square_count(Grid const& grid,Vec pos) {
     size_t result{0};
@@ -121,15 +204,25 @@ void solve_for(int part,std::istream& in) {
         for (int64_t c=0;c<grid.col_count();++c) {
             Vec pos{.row=r,.col=c};
             if (grid.at(pos) == '#') {
-                auto candidate_count = upper_left_corner_square_count(grid,pos);
-                if (candidate_count>0) {
-                    result += candidate_count;
-                    std::print(" acc:{}",result);
+
+                if (part==1) {
+                    auto candidate_count = upper_left_corner_square_count(grid,pos);
+                    if (candidate_count>0) {
+                        result += candidate_count;
+                        std::print(" acc:{}",result);
+                    }
+                }
+                else if (part == 2) {
+                    auto candidate_count = upper_left_corner_rotated_square_count(grid,pos);
+                    if (candidate_count>0) {
+                        result += candidate_count;
+                        std::print(" acc:{}",result);
+                    }
                 }
             }
         }
     }
-
+    std::print("\nresult:{}",result);
 }
 
 int main(int argc,char* argv[]) {
@@ -144,10 +237,18 @@ int main(int argc,char* argv[]) {
         else if (argc == 2) {
             // Run required test
             size_t part = std::stoi(argv[1]);
-            for (auto p : test_count_1) {
+            if (part==1) for (auto p : test_count_1) {
                 std::istringstream in{p};
                 solve_for(part,in);
             }
+            else if (part==2) {
+                // std::istringstream in{test_count_1_rotated[3]};
+                // solve_for(part,in);
+                for (auto p : test_count_1_rotated) {
+                    std::istringstream in{p};
+                    solve_for(part,in);
+                }
+            } 
         }
         else if (argc > 2) {
             // run required part on provided file
