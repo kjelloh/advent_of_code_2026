@@ -316,6 +316,155 @@ void solve_for(int part,std::istream& in) {
 
 STILL to many squares found?!!
 
+Could it be I somehow identifies squares that are NOT squares?
+
+OK, I have taken some time off, eaten and had some thought. How many ways can I imagine I can get the number of squares wrong?
+
+* I have counted a square that is in fact NOT a square?
+    * Its sides are NOT 90 degrees?
+    * It actually does NOT have trees in the corners?
+* I have counted the same square more than once?
+    * My seen-mechanism does not work?
+
+So I created a back-up check function to verify valid squares.
+
+```cpp
+bool is_REALLY_a_valid_square(Grid const& grid,Square candidate) {
+    bool result{true};
+    std::vector<Vec> corners{candidate.begin(),candidate.end()};
+
+    std::vector<Vec> edges{
+         corners[0] - corners[3]
+        ,corners[1] - corners[0]
+        ,corners[2] - corners[1]
+        ,corners[3] - corners[2]
+    };
+
+    for (auto e : edges) {
+        std::print("\n\te:{} len:{}",e.to_string(),std::abs(e.row)+std::abs(e.col));
+
+    }
+
+    std::string caption{};
+    for (auto corner: candidate) {
+        caption += std::format(" {}",corner.to_string());
+    }
+    std::print("\nis_REALLY_a_square({}) = {}",caption,result);
+    return result;
+}
+```
+
+The problem here is that I do NOT know the ordering of the corners!
+
+* But my edges calculation is off.
+    * It requires corners to be ordered clockwise or inti-clockwise.
+    * But they are ordered row then column. 
+
+I suppose maybe I can calculate ALL possible edges?
+
+* Then a square should have four edges of the same length?
+
+But lets try and order my suspects in some order?
+
+1. The sides are NOT 90 degrees (the sides are of different lengths)?
+2. The corners does NOT have trees?
+3. I have counted the same square more than once?
+
+I should me able to check for all sides to be of equal length even if I don't arrange the corners in sequence?
+
+* Calculate all edges between corners (4*3 = 12 directional edges)
+* I get 6 normalized edges (four sides plus two inside crossings)
+* All sides should be the same length and both crossings are the same length
+
+Let's check for this.
+
+```cpp
+    std::vector<Vec> corners{candidate.begin(),candidate.end()};
+    std::set<int64_t> manhattan_lengths{};
+    std::set<float> arithmetic_lengths{};
+    for (int lhs = 0;lhs<corners.size();++lhs) {
+        for (int rhs = lhs+1;rhs<corners.size();++rhs) {
+            auto edge = corners[lhs] - corners[rhs];
+            manhattan_lengths.insert(edge.manhattan_length());
+            arithmetic_lengths.insert(edge.arithmetic_length());
+        }
+    }
+
+    std::print("\n\tmanhattan_lengths:{}",manhattan_lengths.size());
+    std::print("\n\tarithmetic_lengths:{}",arithmetic_lengths.size());
+
+    if (manhattan_lengths.size()!=2) {
+        std::print("\nERROR: manhattan_lengths:{}",manhattan_lengths.size());
+        result = false;
+    }
+    if (arithmetic_lengths.size()!=2) {
+        std::print("\nERROR: arithmetic_lengths:{}",arithmetic_lengths.size());
+        result = false;
+    }
+
+```
+
+BUT: This did nothing. No ERRORS triggered on real input.
+
+So next is to check we actually have trees at the corners.
+
+```cpp
+    for (auto corner: corners) {
+        if (grid.at(corner) != '#') {
+            std::print("\nERROR: No tree at {}",corner.to_string());
+            result = false;
+            break;
+        }
+    }
+```
+
+This also DID NOTHING (No errors triggered on real input).
+
+Does this mean I count the same square more than once?
+
+* This mean I also have a bug in my seen-mechanism!
+
+I could check that it detects all squares I get by permutate of the same square corners?
+
+```cpp
+bool the_seen_mechanism_REALLY_works(Square candidate) {
+    bool result{true};
+    std::vector<Vec> corners{candidate.begin(),candidate.end()};
+    std::vector<Square> same_square_candidates{};
+    for (int lhs = 0;lhs<corners.size();++lhs) {
+        for (int rhs = lhs+1;rhs<corners.size();++rhs) {
+            same_square_candidates.push_back(Square{
+                 corners[0]
+                ,corners[1]
+                ,corners[2]
+                ,corners[3]
+            });
+            std::swap(corners[lhs],corners[rhs]); // permutate
+        }
+    }
+    std::print("\n\tsame_square_candidates:{}",same_square_candidates.size());
+
+    std::set<Square> seen{};
+    for (auto candidate : same_square_candidates) {
+        seen.insert(candidate);
+    }
+    std::print("\n\tseen:{}",seen.size());
+    if (not seen.size() == 1) {
+        std::print("\n\tERROR: seen is not 1");
+        result = false;
+    }
+
+    return result;
+}
+```
+
+BUT: This also did NOTHING to the result on the real input (STILL no errors triggered)!
+
+What the heck am I missing?!!
+
+* I find TOO MANY squares!
+* But all the squares I find seems valid AND unique?!!
+
 ## 20261202
 
 This day part 2 triggered my shortcomings to deal with details and complexity.

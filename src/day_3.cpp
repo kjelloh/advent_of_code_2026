@@ -220,6 +220,80 @@ size_t upper_left_corner_square_count(Grid const& grid,Vec pos) {
     return result;
 }
 
+bool the_seen_mechanism_REALLY_works(Square candidate) {
+    bool result{true};
+    std::vector<Vec> corners{candidate.begin(),candidate.end()};
+    std::vector<Square> same_square_candidates{};
+    for (int lhs = 0;lhs<corners.size();++lhs) {
+        for (int rhs = lhs+1;rhs<corners.size();++rhs) {
+            same_square_candidates.push_back(Square{
+                 corners[0]
+                ,corners[1]
+                ,corners[2]
+                ,corners[3]
+            });
+            std::swap(corners[lhs],corners[rhs]); // permutate
+        }
+    }
+    std::print("\n\tsame_square_candidates:{}",same_square_candidates.size());
+
+    std::set<Square> seen{};
+    for (auto candidate : same_square_candidates) {
+        seen.insert(candidate);
+    }
+    std::print("\n\tseen:{}",seen.size());
+    if (not seen.size() == 1) {
+        std::print("\n\tERROR: seen is not 1");
+        result = false;
+    }
+
+    return result;
+}
+
+bool is_REALLY_a_valid_square(Grid const& grid,Square candidate) {
+    std::string caption{};
+    for (auto corner: candidate) {
+        caption += std::format(" {}",corner.to_string());
+    }
+    std::print("\nis_REALLY_a_square({})?",caption);
+
+    bool result{true};
+
+    std::vector<Vec> corners{candidate.begin(),candidate.end()};
+    std::set<int64_t> manhattan_lengths{};
+    std::set<float> arithmetic_lengths{};
+    for (int lhs = 0;lhs<corners.size();++lhs) {
+        for (int rhs = lhs+1;rhs<corners.size();++rhs) {
+            auto edge = corners[lhs] - corners[rhs];
+            manhattan_lengths.insert(edge.manhattan_length());
+            arithmetic_lengths.insert(edge.arithmetic_length());
+        }
+    }
+
+    std::print("\n\tmanhattan_lengths:{}",manhattan_lengths.size());
+    std::print("\n\tarithmetic_lengths:{}",arithmetic_lengths.size());
+
+    if (manhattan_lengths.size()!=2) {
+        std::print("\nERROR: manhattan_lengths:{}",manhattan_lengths.size());
+        result = false;
+    }
+    if (arithmetic_lengths.size()!=2) {
+        std::print("\nERROR: arithmetic_lengths:{}",arithmetic_lengths.size());
+        result = false;
+    }
+
+    for (auto corner: corners) {
+        if (grid.at(corner) != '#') {
+            std::print("\nERROR: No tree at {}",corner.to_string());
+            result = false;
+            break;
+        }
+    }
+
+    std::print("\n\t==> {}",result);
+    return result;
+}
+
 void solve_for(int part,std::istream& in) {
     auto in_str = in_to_string(in);
     std::print("\nsolve_for p{}\n{}",part,in_str);
@@ -243,20 +317,31 @@ void solve_for(int part,std::istream& in) {
                 else if (part == 2) {                    
                     auto candidates = upper_left_corner_rotated_squares(grid,pos);
                     for (auto candidate : candidates) {
+                        if (!the_seen_mechanism_REALLY_works(candidate)) {
+                            std::print("\nERROR: The seen mechanism failed");
+                            return;
+                        }
                         if (seen.contains(candidate)) {
                             std::print(" ONE SEEN");
                             continue;
                         }
                         seen.insert(candidate);
 
+                        if (not is_REALLY_a_valid_square(grid,candidate)) {
+                            std::print("\nERROR: Not really a square in candidates!");
+                            continue;
+                        }
+
                         ++result;                        
-                        std::print(" acc:{}",result);
+                        std::print("\n==> acc:{}",result);
                     }
                 }
             }
         }
     }
     std::print("\nresult:{}",result);
+    std::print("\nin seen:{}",seen.size());
+
     // part 2 - Too high 1484
 
 }
