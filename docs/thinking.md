@@ -16,6 +16,8 @@ I now want to totally reconsider my approach to be able to tackle part 2.
 * We then get a vector of chunks.
 * The task now becomes to 'or' all the chunks together to see if there is a pattern that matches all of them?
 
+Well, it worked! And the solution is fully mine. So I take it (See [day 4](../day/a036a267/day.md)).
+
 ### day 4 first attempts
 
 WoW! Todays puzzle seems at first quite mind boggling?
