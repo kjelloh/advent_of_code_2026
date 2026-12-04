@@ -116,8 +116,8 @@ void solve_for(int part,std::istream& in) {
     std::print("\nsolve_for p{}\n{}",part,in_str);
     auto lines = string_to_lines(in_str);
 
+    std::string single_bar_code{};
     if (part == 2) {
-        std::string single_bar_code{};
         single_bar_code = std::accumulate(
              lines.begin()
             ,lines.end()
