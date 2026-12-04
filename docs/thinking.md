@@ -4,6 +4,69 @@ I find 'thinking by writing' is a valuable tool to figure stuff out and get a re
 
 * I aim at only using manual look-up at [cppreference.com](https://cppreference.com)
 
+## 20261204
+
+WoW! Todays puzzle seems at first quite mind boggling?
+
+We have an input of 'bard codes', one per line.
+
+```text
+rgbrgbrgbr
+?rv
+o??v???y
+??bg?v??
+??b?????
+???
+```
+
+And we are to find the shortest pattern to repeat that produces an output that matches each barcode (truncated to length)
+
+* '?' matcher anything
+* We are allowed to generate a pattern longer than the required one.
+* 'rgbrgbrgbr' can be produced by repeating 'rgb'
+* '?rv' can be generated with 'vr'
+
+So how do we solve this?
+
+* Is there a brute force algorithm I can begin with?
+* I can try candidate patterns and see if they matches n times into required?
+* Or I can try the required pattern and see if it matches one time into repeated candidate?
+
+After some experimentation I came up with something that works on the first most simple case.
+
+```cpp
+        std::print("\nsolve for '{}'",line);
+        // Which pattern generates line when repeated?
+        auto const X = line.size();
+        // Try candidate lengths
+        for (size_t Y=1;Y<X;++Y) {
+            auto candidate = line.substr(0,Y);
+            std::print("\n\tcandidate:{}",candidate);
+
+            // Does candidate consume line?
+            size_t n{0};
+            bool matches{true};
+            do {
+                // Matches at n:th repetition?
+                auto const x = n*Y;
+                for (size_t y = 0;y<Y;++y) {
+                    if (x+y >= X) break; // Done
+                    if (line[x+y] == candidate[y]) continue; // matches
+                    // No match
+                    matches=false;
+                    break;
+                }
+                ++n; // next
+            } while (matches and n*Y<X);
+            std::print(" matches:{} ",matches);
+            if (matches) {
+                result += candidate.size();
+                std::print(" result:{}",result);
+                break;
+            }
+        }
+```
+
 ## 20261203
 
 So today we are to count possible squares.
@@ -562,6 +625,8 @@ ERROR: Four edges of equal sides required
 So the check we need to m ake is to filter out squares where the arithmetic length are the same for four sides!
 
 TOO BAD. This was a red herring! I am back at 1484 (too high).
+
+Consider to compare my solution with https://github.com/womogenes/AoC-2026-Solutions/blob/main/day_03/p2.cpp !
 
 ## 20261202
 
