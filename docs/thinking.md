@@ -6,6 +6,18 @@ I find 'thinking by writing' is a valuable tool to figure stuff out and get a re
 
 ## 20261204
 
+### day 4 rethinking
+
+See 'day 4 first attempts' below.
+
+I now want to totally reconsider my approach to be able to tackle part 2.
+
+* What about we split the input barcode into all possible chunks small to large?
+* We then get a vector of chunks.
+* The task now becomes to 'or' all the chunks together to see if there is a pattern that matches all of them?
+
+### day 4 first attempts
+
 WoW! Todays puzzle seems at first quite mind boggling?
 
 We have an input of 'bard codes', one per line.
