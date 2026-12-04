@@ -67,6 +67,68 @@ After some experimentation I came up with something that works on the first most
         }
 ```
 
+Ok, so now we have to make this algorithm match with '?'.
+
+* For now we just try if a substring of the input can be repeated to generate the whole input.
+* Now, if the input has an '?' we need to generate candidate options.
+
+So what if we first make our current candidate into a 'seed'?
+
+* Then we can assemble our candidates as required for each '?' we encounter?
+
+How does this look for the first '?' as in '?rv'?
+
+* It seems we no longer can seed as a substring of the input?
+    * Instead we expand the seed from the input as we go?
+* Or maybe we make a current and spawn 'next' from it while wer search for our pattern?
+
+yes, let's try that approach.
+
+Well, that did not work.
+
+* I need to generate options inside the try-loop.
+* So it seems I need to stack options for the main loop to try?
+    * In this way the inner loop can feed the outer loop with options while searching.
+
+I came up with a basic stack-based search (with no matching yet)
+
+```cpp
+        std::vector<std::string> candidates{};
+        candidates.push_back(std::string{});
+        while (candidates.size()>0) {
+            auto current = candidates.back();
+            candidates.resize(candidates.size()-1);
+
+            std::print("\n\ttry:'{}'",current);
+
+            if (current.size()>line.size()) break; // bail out
+
+            auto consumes_input = [&line](auto pattern) -> bool {
+                return false;
+            };
+
+            if (consumes_input(current)) {
+                std::print("\n'{}' consumes {}",current,line);
+                result += current.size();
+                break;
+            }
+
+            char in_code = line[current.size()];
+
+            if (in_code == '?') {
+                for (auto code : COLOURS) {
+                    auto next = current + code;
+                    candidates.push_back(next);
+                }
+            }
+            else {
+                auto next = current + in_code;
+                candidates.push_back(next);
+            }
+        }
+
+```
+
 ## 20261203
 
 So today we are to count possible squares.
