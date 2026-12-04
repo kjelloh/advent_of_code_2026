@@ -214,6 +214,251 @@ void solve_for(int part,std::istream& in) {
 
 ```
 
+So for part two we are to assemble all bar codes from part one into a single bar code. And then find the shortest pattern that we can repeat to generate something that matches is.
+
+* Now my current algorithm is super slow!
+* So we need to trim the computation down somehow.
+
+I wonder, what times are we talking about for the current implementation?
+
+* For the examples I get varying results:
+    * time:62287541ns
+    * time:61888583ns
+    * time:86306999ns
+    * time:63378626ns
+    * time:64175875ns
+    * time:76130583ns
+    
+* For the real input I get around 20 s
+    * time:19615301450ns
+    * time:19756140746ns
+    * time:19673135188ns
+
+On the larger data it seems whatever varies is totally drowned in the actual computation (the times seems very consistent)?
+
+This is with all the prints. What if I remove the prints?
+
+* I skipped the examples (as they seem to show variances that is outside actual computation?)
+* For the real input I now get 'time:12 53 986 964ns' (down to 12s)
+    * Down almost 50% (20 to 12,5s)
+
+OK, so lets try it for part 2? Just to get a feel for it?
+
+No WAIT! Can we make a prediction?
+
+* The search space branches on each '?'
+* And we currently have a branch factor of possible colors to chose from.
+
+    * They are 6
+
+    ```cpp
+    const auto COLOURS = std::string{"roygbv"};
+    ```
+There seem to be a large glaring option to optimize here?
+
+* There is no point in picking a color that does not repeat with the current pattern length!
+
+How can we check for this when branching to alternatives?
+
+WAIT! I now implemented part 2 assembly into a single bar code.
+
+* And now it is obvious we SHOULD NOT do a depth first search!
+* I get stuck forever examining same length patterns!
+
+```text
+'rgbrgbrgbrvrvovbvrobyrobgovvy' consumes rgbrgbrgbr?rvo??v???y??bg?v????b???????? best so far:29
+'rgbrgbrgbrvrvovbvrobyrobgovvo' consumes rgbrgbrgbr?rvo??v???y??bg?v????b???????? best so far:29
+'rgbrgbrgbrvrvovbvrobyrobgovvr' consumes rgbrgbrgbr?rvo??v???y??bg?v????b???????? best so far:29
+'rgbrgbrgbrvrvovbvrobyrobgovbv' consumes rgbrgbrgbr?rvo??v???y??bg?v????b???????? best so far:29
+'rgbrgbrgbrvrvovbvrobyrobgovbb' consumes rgbrgbrgbr?rvo??v???y??bg?v????b???????? best so far:29
+'rgbrgbrgbrvrvovbvrobyrobgovbg' consumes rgbrgbrgbr?rvo??v???y??bg?v????b???????? best so far:29
+'rgbrgbrgbrvrvovbvrobyrobgovby' consumes rgbrgbrgbr?rvo??v???y??bg?v????b???????? best so far:29
+'rgbrgbrgbrvrvovbvrobyrobgovbo' consumes rgbrgbrgbr?rvo??v???y??bg?v????b???????? best so far:29
+...
+```
+
+* Or maybe we can at least break early if we have a best that current pattern just cant beat?
+* Now I get
+
+```text
+try:'27' to beat best:29
+        try:'28' to beat best:29
+        try:'28' to beat best:29
+        try:'28' to beat best:29
+        try:'28' to beat best:29
+        try:'28' to beat best:29
+        try:'28' to beat best:29
+        try:'26' to beat best:29
+        try:'27' to beat best:29
+        try:'28' to beat best:29
+        ...
+```
+
+So we still get STUCK at large best.
+
+* From the exa,ple we know the best is 16 characters.
+* So it seems we should aim with a breadth first search?
+* I just made popping from the stack from the front instead of from the back.
+
+```cpp
+```
+
+Now I get STUCK at around 20 characters with NO best yet found.
+
+```text
+try:'20' to beat best:1000
+        try:'20' to beat best:1000
+        try:'20' to beat best:1000
+        try:'20' to beat best:1000
+        try:'20' to beat best:1000
+        try:'20' to beat best:1000
+        ...
+```
+
+* So the puzzle seems designed to make it easy to find one first best with dfs?
+* And then protect against brute force both from above (dfs) and below (bfs)?
+
+Let's look at the single barcode to see if we can gain some insights?
+
+```sh
+single_bar_code = rgbrgbrgbr?rvo??v???y??bg?v????b????????
+```
+
+DARN! NO! There is another example for part 2!!
+
+I fixed my code and now I have the barcode for part 2 *sigh*.
+
+```sh
+single_bar_code = rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r
+```
+
+And YES, i managed to get the same one as in the puzzle text.
+
+* My bfs now gets stuck at around 10,11.
+
+```text
+try:'11' to beat best:1000
+        try:'11' to beat best:1000
+        try:'11' to beat best:1000
+        try:'11' to beat best:1000
+        try:'11' to beat best:1000
+        try:'11' to beat best:1000
+        try:'11' to beat best:1000
+        try:'11' to beat best:1000
+        ...
+```
+
+* ANd my dfs is EVEN WORSE (stuck at 67 after having found 68 quickly!)
+
+```text
+try:'67' to beat best:68
+        try:'67' to beat best:68
+        try:'67' to beat best:68
+        try:'66' to beat best:68
+        try:'67' to beat best:68
+        try:'67' to beat best:68
+        try:'67' to beat best:68
+```
+
+So time to prune the search space!
+
+* It seems we should be able to pick options is they repeat?
+* That is, given the current pattern, if we extend it we require the extension to repeat in the input!
+* This is in fact true both for extending with a fixed code and a 'guessed' one.
+
+NO! This does NOT work!
+
+* It assumes the pattern we are looking for has our current examined size!
+* If we later extend it the period changes and our guess may in fact work.
+
+So does this mean we should pick it if any period works?
+
+I implemented a crude variant that may or may not be correct?
+
+* With dfs I get something like...
+
+```text
+Options for ? at:66 picked:r picked:o picked:y picked:g picked:b picked:v
+        try:'rrovvvgvgvvvvvrvvvvvvvgvvvyyvvvovvvvbvgvvvyvvvvorvvvvrvovbvbgygbrv' to beat best:68
+Options for ? at:67 picked:r picked:o picked:y picked:g picked:b picked:v
+        try:'rrovvvgvgvvvvvrvvvvvvvgvvvyyvvvovvvvbvgvvvyvvvvorvvvvrvovbvbgygbrvv' to beat best:68
+        try:'rrovvvgvgvvvvvrvvvvvvvgvvvyyvvvovvvvbvgvvvyvvvvorvvvvrvovbvbgygbrvb' to beat best:68
+        try:'rrovvvgvgvvvvvrvvvvvvvgvvvyyvvvovvvvbvgvvvyvvvvorvvvvrvovbvbgygbrvg' to beat best:68
+        try:'rrovvvgvgvvvvvrvvvvvvvgvvvyyvvvovvvvbvgvvvyvvvvorvvvvrvovbvbgygbrvy' to beat best:68
+        try:'rrovvvgvgvvvvvrvvvvvvvgvvvyyvvvovvvvbvgvvvyvvvvorvvvvrvovbvbgygbrvo' to beat best:68
+        try:'rrovvvgvgvvvvvrvvvvvvvgvvvyyvvvovvvvbvgvvvyvvvvorvvvvrvovbvbgygbrvr' to beat best:68
+        try:'rrovvvgvgvvvvvrvvvvvvvgvvvyyvvvovvvvbvgvvvyvvvvorvvvvrvovbvbgygbrb' to beat best:68
+Options for ? at:67 picked:r picked:o picked:y picked:g picked:b picked:v
+        try:'rrovvvgvgvvvvvrvvvvvvvgvvvyyvvvovvvvbvgvvvyvvvvorvvvvrvovbvbgygbrbv' to beat best:68
+        try:'rrovvvgvgvvvvvrvvvvvvvgvvvyyvvvovvvvbvgvvvyvvvvorvvvvrvovbvbgygbrbb' to beat best:68
+        try:'rrovvvgvgvvvvvrvvvvvvvgvvvyyvvvovvvvbvgvvvyvvvvorvvvvrvovbvbgygbrbg' to beat best:68
+        try:'rrovvvgvgvvvvvrvvvvvvvgvvvyyvvvovvvvbvgvvvyvvvvorvvvvrvovbvbgygbrby' to beat best:68
+        try:'rrovvvgvgvvvvvrvvvvvvvgvvvyyvvvovvvvbvgvvvyvvvvorvvvvrvovbvbgygbrbo' to beat best:68
+        try:'rrovvvgvgvvvvvrvvvvvvvgvvvyyvvvovvvvbvgvvvyvvvvorvvvvrvovbvbgygbrbr' to beat best:68
+        try:'rrovvvgvgvvvvvrvvvvvvvgvvvyyvvvovvvvbvgvvvyvvvvorvvvvrvovbvbgygbrg' to beat best:68
+```
+
+* This makes me realize that my option at a specific location are always the same?!
+
+    * The valid options are fully determined by what follows in the input barcode!
+
+* With bfs I get something like...
+
+```text
+Options for ? at:11 picked:r picked:o picked:y picked:g picked:b picked:v
+        try:'rroyvogygy' to beat best:1000
+Options for ? at:11 picked:r picked:o picked:y picked:g picked:b picked:v
+        try:'rroyvogygg' to beat best:1000
+Options for ? at:11 picked:r picked:o picked:y picked:g picked:b picked:v
+        try:'rroyvogygb' to beat best:1000
+Options for ? at:11 picked:r picked:o picked:y picked:g picked:b picked:v
+        try:'rroyvogygv' to beat best:1000
+Options for ? at:11 picked:r picked:o picked:y picked:g picked:b picked:v
+        try:'rroyvogggr' to beat best:1000
+Options for ? at:11 picked:r picked:o picked:y picked:g picked:b picked:v
+        try:'rroyvogggo' to beat best:1000
+Options for ? at:11 picked:r picked:o picked:y picked:g picked:b picked:v
+        try:'rroyvogggy' to beat best:1000
+Options for ? at:11 picked:r picked:o picked:y picked:g picked:b picked:v
+        try:'rroyvogggg' to beat best:1000
+Options for ? at:11 picked:r picked:o picked:y picked:g picked:b picked:v
+        try:'rroyvogggb' to beat best:1000
+```
+* The same behavior but stuck 'from below'?
+
+From the log it looks like my try to reduce the search space fails?
+
+* Where I am stuck ALL options are possible?
+
+Let's check?
+
+0         1         2         3         4         5         6         7
+0123456789012345678901234567890123456789012345678901234567890123456789
+rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r
+
+* At 11 we sure have the '?'
+* Can we pick an 'r'?
+
+0         1         2         3         4         5         6         7
+0123456789012345678901234567890123456789012345678901234567890123456789
+rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r
+           r           r           r
+           r            r            r            r            r 
+|------------|------------|------------|------------|------------|------------
+     13
+
+* 'r' works for a period of 13?
+* In fact, for a period of 13 the barcode has a '?' that matches anything!
+
+So much for my pruning!
+
+And it is even WORSE for my dfs stuck at 68.
+
+* Now my pruning does nothing!
+* I am already well above any periodic repeats in the input barcode!
+
+Ok, so I need something better to cut down my search space!
+
 ## 20261203
 
 So today we are to count possible squares.
