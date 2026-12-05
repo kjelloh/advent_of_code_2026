@@ -84,10 +84,8 @@ public:
         return m_display_string;
     }
     size_t display_value_as_decimal() {
-        size_t result{};
-        std::istringstream iss{this->m_display_string};
-        iss >> std::dec >> result;
-        return result;
+        if (m_display_string.size()==0) return 0;
+        return std::stoi(m_display_string);
     }
 
 private:
@@ -145,14 +143,14 @@ private:
 
 };
 
-std::string eval(std::vector<std::string_view> button_views) {
+Microwave eval(std::vector<std::string_view> button_views) {
     Microwave mv{};
     for (auto button_view : button_views) {
         mv = mv.on_button_text(button_view);
     }
     auto display_string = mv.display_string();
     std::print("\n==> {}",display_string);
-    return display_string;
+    return mv;
 }
 
 std::vector<std::string_view> to_buttons_view(std::string_view line) {
@@ -166,40 +164,47 @@ void solve_for(int part,std::istream& in) {
     auto lines = string_to_lines(in_str);
 
     for (auto line : lines) {
-        auto tokens = to_tokens_view(line);
-        std::print("\nbuttons:{}",tokens);
 
-        std::vector<std::string_view> button_texts{};
-
-        for (auto token : tokens) {
-            std::print("\n\tbutton:{}",token);
-
-            auto button_text = token.substr(1,token.size()-2);
-            button_texts.push_back(button_text);
-
-            std::print(" text:'{}'",button_text);
-        }
+        auto button_texts = to_buttons_view(line);
+        std::print("\nbuttons:{}",button_texts);
 
         std::set<size_t> seen{};
         // Try all permutations of three
         size_t take{};
-        std::sort(button_texts.begin(),button_texts.end());
-        do {
-            std::print("\ntake:{}",++take);
+
+        auto const N = button_texts.size();
+        for (size_t i=0;i<N;++i) {
+            for (size_t j=0;j<N;++j) {
+                for (size_t k=0;k<N;++k) {
+                    std::vector<std::string_view> picked{
+                         button_texts[i]
+                        ,button_texts[j]
+                        ,button_texts[k]
+                    };
+                    std::print("\n\ntake:{} picked:{}",take,picked);
+                    Microwave mv = eval(picked);
+                    auto decimal_value = mv.display_value_as_decimal();
+                    std::print("\n\tdisplay:{}",decimal_value);
+                    seen.insert(decimal_value);
+                }
+            }
+        }
+
+        // std::sort(button_texts.begin(),button_texts.end());
+        // do {
+        //     ++take;
+        //     for (int i=1;i<=3;++i) {
+        //         std::vector<std::string_view> picked{button_texts.begin(),button_texts.begin()+i};
+        //         std::print("\n\ntake:{} picked:{}",take,picked);
+        //         Microwave mv = eval(picked);
+        //         auto decimal_value = mv.display_value_as_decimal();
+        //         std::print("\n\tdisplay:{}",decimal_value);
+        //         seen.insert(decimal_value);
+        //     }
             
-            Microwave mv{};
-            try {
-                mv = mv.on_button_text(button_texts[0]);
-                mv = mv.on_button_text(button_texts[1]);
-                mv = mv.on_button_text(button_texts[2]);
-                auto decimal_value = mv.display_value_as_decimal();
-                std::print("\n==> {}",decimal_value);
-                seen.insert(decimal_value);
-            }
-            catch (...) {
-                std::print("\n==> Invalid");
-            }
-        } while (std::next_permutation(button_texts.begin(),button_texts.end()));
+        // } while (std::next_permutation(button_texts.begin(),button_texts.end()));
+
+        std::print("\nseen:{}",seen);
 
         result = std::accumulate(
              seen.begin()
@@ -213,6 +218,7 @@ void solve_for(int part,std::istream& in) {
     }
 
     std::print("\nresult:{}",result);
+    // part 1 : Too low 6845
 }
 
 void test() {
@@ -251,7 +257,8 @@ void test() {
         auto [lhs,rhs] = lhs_rhs;
         auto buttons_view = to_encloseds_views('[',rhs,']');
         std::print("\nbuttons:{}",buttons_view);
-        auto result = eval(buttons_view);
+        auto mv = eval(buttons_view);
+        auto result = mv.display_string();
         if (result == lhs) {
             std::print(" PASSED");
             display_values.push_back(result);
@@ -278,7 +285,7 @@ int main(int argc,char* argv[]) {
     std::print("Hello from day {}",DAY);
     try {
 
-        if (true) {
+        if (false) {
             test();
             return 0;
         }

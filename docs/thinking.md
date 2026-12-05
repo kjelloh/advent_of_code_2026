@@ -125,6 +125,62 @@ But now I have removed the 'mode' flag.
 * And the 'oct' button just interprets whats on screen as decimal and turns it into octal representation.
 * But then we just FORGET IT. And what is displayed is again decimal! 
 
+Slowly getting there!
+
+* Had to undo all my std::optional and exception stuff!
+* Also made eval operate on any button list with a counter to restrict to first three.
+
+Now I don't find all the numbers.
+
+```text
+seen:{0, 1, 4, 5, 8, 9, 11, 36, 40, 81, 89, 99, 121}
+``` 
+
+DARN! I am to try 'AT MOST' three.
+
+* So I shall look for 1..3 button press options!
+
+I worked on this but I failed to get any more results. The example shows what I should find.
+
+```text
+0: (no buttons pushed)
+1: [9][oct][bksp]
+2: [9][/2][/2]
+4: [9][/2]
+5: [9][oct][/2]
+8: [9][*9][bksp]
+9: [9]
+11: [9][oct]
+13: [9][oct][oct]
+36: [9][/2][*9]
+40: [9][*9][/2]
+49: [9][9][/2]
+81: [9][*9]
+89: [9][*9][1->9]
+99: [9][9]
+119: [9][oct][9]
+121: [9][*9][oct]
+143: [9][9][oct]
+729: [9][*9][*9]
+819: [9][*9][9]
+891: [9][9][*9]
+999: [9][9][9]
+```
+
+* I don't find '2'?
+
+MY GOOD! I am allowed to pick the same key several times!!
+
+* So I am NOT looking for permutations, just pick three!
+
+So now I get all in the example?
+
+```text
+seen:{0, 1, 2, 4, 5, 8, 9, 11, 13, 36, 40, 49, 81, 89, 99, 119, 121, 143, 729, 819, 891, 999}
+```
+
+BUT: I get too low a result on the actual input!
+
 ## 20261204
 
 ### day 4 rethinking
