@@ -54,9 +54,48 @@ DARN! NO! We need to be careful with the octal vs decimal representation!
 But then the requested 'sum' of the displayed values comes into question?
 
 * Are we to sum them as-if decimal?
-* Or are we to sum them as octals converted to decimal?
+* Or are we to sum them as any octal:s converted to decimal?
 
 I Need to do the test example to figure that out!
+
+Note to self: Find a way to solve advent of code as test driven development!
+
+* Maybe I should bite the bullet and apply Google Test framework to my solutions?
+
+Anyhow, I implemented a test to check my code against the puzzle example.
+
+* The example lists the buttons DIFFERENT than the input does (no space)!
+    * All the things complications!
+* So I took the time to implement to_encloseds_views that tokenize on provided rhs and lhs chars.
+* So now I could parse the examples for buttons to press.
+
+After some fiddling around with the test function I can see 19 of 22 tests pass.
+
+* It seems I AM allowed to enter a digit '9' in oct mode?!!
+
+```text
+("119", " [9][oct][9]\n")
+buttons:["9", "oct", "9"]
+A digit 9 => 9
+Toggle Oct => 11
+A digit 9 FAILED nullopt
+```
+
+* And a double oct does NOT switch back to decimal?!!
+
+```text
+buttons:["9", "oct", "oct"]
+A digit 9 => 9
+Toggle Oct => 11
+Toggle Oct => 9
+==> 9 FAILED 9 != 13
+```
+
+* It seems I have failed to understand the semantics of oct vs decimal?
+
+    ```text
+    [oct]: When pressed, replaces the displayed value with the digits of its octal representation. If the screen currently shows 123, pushing [oct] would change the value to 173; pushing [oct] a second time would change the value to 255.    
+    ```
 
 ## 20261204
 

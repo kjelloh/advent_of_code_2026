@@ -12,6 +12,7 @@
 #include "in_to_string.cpp"
 #include "string_to_lines.cpp"
 #include "to_tokens_view.cpp"
+#include "to_split_view.cpp"
 
 std::vector<std::string> test_in = {
 R"([9] [*9] [/2] [1->9] [oct] [bksp])"
@@ -53,7 +54,10 @@ public:
         return Microwave{*this}; // fallback
     }
 
-    auto display_string() {return m_display_string;}
+    std::string display_string() {
+        if (m_display_string.size()==0) return "0";
+        return m_display_string;
+    }
     size_t display_value_as_decimal() {
         size_t result{};
         if (this->m_in_octal_mode) {
@@ -72,30 +76,52 @@ private:
     bool m_in_octal_mode;
     std::string m_display_string{};
 
+    std::string to_display_string(size_t decimal_value) {
+        std::ostringstream oss{};
+        if (m_in_octal_mode) {
+            oss << std::oct << decimal_value;
+        }
+        else {
+            oss << std::dec << decimal_value;
+        }
+        return oss.str();
+    }
+
     Microwave on_digit(char digit) {
         auto x = static_cast<size_t>(digit - '0'); 
         if (this->m_in_octal_mode and x>7) throw std::format("on_digit({}) in octal mode",x);
         this->m_display_string += digit;
+        std::print(" => {}",display_string());
         return Microwave{*this};
     }
     Microwave on_multiply(char digit) {
         auto x = static_cast<size_t>(digit - '0'); 
         if (this->m_in_octal_mode and x>7) throw std::format("on_multiply({}) in octal mode",x);
+        auto y = this->display_value_as_decimal() * x;
+        m_display_string = std::to_string(y);
+        std::print(" => {}",display_string());
         return Microwave{*this};
     }
     Microwave on_divide(char digit) {
         auto x = static_cast<size_t>(digit - '0'); 
         if (this->m_in_octal_mode and x>7) throw std::format("on_multiply({}) in octal mode",x);
+        auto y = this->display_value_as_decimal() / x;
+        m_display_string = std::to_string(y);
+        std::print(" => {}",display_string());
         return Microwave{*this};
     }
     Microwave on_replace(char lhs,char rhs) {
         for (size_t i=0;i<m_display_string.size();++i) {
             if (m_display_string[i]==lhs) m_display_string[i] = rhs;
         }
+        std::print(" => {}",display_string());
         return Microwave{*this};
     }
     Microwave on_toggle_oct() {
+        auto decimal_value = this->display_value_as_decimal();
         this->m_in_octal_mode = !this->m_in_octal_mode;
+        m_display_string = this->to_display_string(decimal_value);
+        std::print(" => {}",display_string());
         return Microwave{*this};
     }
     Microwave on_backspace() {
@@ -104,6 +130,40 @@ private:
     }
 
 };
+
+std::optional<std::string> eval(std::vector<std::string_view> button_views) {
+    std::optional<std::string> result{};
+
+    Microwave mv{};
+    try {
+        for (auto button_view : button_views) {
+            mv = mv.on_button_text(button_view);
+        }
+        auto display_string = mv.display_string();
+        std::print("\n==> {}",display_string);
+        result = display_string;
+    }
+    catch (...) {}
+
+    return result;
+}
+
+std::vector<std::string_view> to_buttons_view(std::string_view line) {
+    std::vector<std::string_view> button_texts{};
+
+    auto tokens = to_tokens_view(line);
+    std::print("\nbuttons:{}",tokens);
+
+    for (auto token : tokens) {
+        std::print("\n\tbutton:{}",token);
+
+        auto button_text = token.substr(1,token.size()-2);
+        button_texts.push_back(button_text);
+
+        std::print(" text:'{}'",button_text);
+    }
+    return button_texts;
+}
 
 void solve_for(int part,std::istream& in) {
     size_t result{};
@@ -131,12 +191,19 @@ void solve_for(int part,std::istream& in) {
         size_t take{};
         std::sort(button_texts.begin(),button_texts.end());
         do {
-            std::print("\ntake:{}",++take);
+            std::print("\ntake:{}",take);
             Microwave mv{};
-            mv = mv.on_button_text(button_texts[0]);
-            mv = mv.on_button_text(button_texts[1]);
-            mv = mv.on_button_text(button_texts[2]);
-            seen.insert(mv.display_value_as_decimal());
+            try {
+                mv = mv.on_button_text(button_texts[0]);
+                mv = mv.on_button_text(button_texts[1]);
+                mv = mv.on_button_text(button_texts[2]);
+                auto decimal_value = mv.display_value_as_decimal();
+                std::print("\n==> {}",decimal_value);
+                seen.insert(decimal_value);
+            }
+            catch (...) {
+                std::print("\n==> Invalid");
+            }
         } while (std::next_permutation(button_texts.begin(),button_texts.end()));
 
         result = std::accumulate(
@@ -153,9 +220,92 @@ void solve_for(int part,std::istream& in) {
     std::print("\nresult:{}",result);
 }
 
+std::vector<std::string_view> to_encloseds_views(char lsh,std::string_view entry,char rhs) {
+    std::vector<std::string_view> result{};
+    size_t first{0};
+    bool is_inside{false};
+    for (size_t i=0;i<entry.size();++i) {
+        char ch = entry[i];
+        if (not is_inside) {
+            if (ch == '[') {
+                is_inside = true;
+                first = i+1;
+                continue;
+            }
+        }
+        else {
+            if (ch == ']') {
+                is_inside = false;
+                result.push_back(std::string_view{&entry[first],i-first});
+                continue;
+            }
+
+        }
+    }
+    return result;
+}
+
+void test() {
+    std::print("\nTEST!");
+    auto expected_doc = R"(0: (no buttons pushed)
+1: [9][oct][bksp]
+2: [9][/2][/2]
+4: [9][/2]
+5: [9][oct][/2]
+8: [9][*9][bksp]
+9: [9]
+11: [9][oct]
+13: [9][oct][oct]
+36: [9][/2][*9]
+40: [9][*9][/2]
+49: [9][9][/2]
+81: [9][*9]
+89: [9][*9][1->9]
+99: [9][9]
+119: [9][oct][9]
+121: [9][*9][oct]
+143: [9][9][oct]
+729: [9][*9][*9]
+819: [9][*9][9]
+891: [9][9][*9]
+999: [9][9][9])";
+
+    std::istringstream iss{expected_doc};
+    auto s = in_to_string(iss);
+    auto lines = string_to_lines(s);
+
+    std::vector<std::string> display_values{};
+    for (auto line : lines) {
+        auto lhs_rhs = to_split_view(line,':');
+        std::print("\n{}",lhs_rhs);
+        auto [lhs,rhs] = lhs_rhs;
+        auto buttons_view = to_encloseds_views('[',rhs,']');
+        std::print("\nbuttons:{}",buttons_view);
+        auto maybe_result = eval(buttons_view);
+        if (maybe_result) {
+            if (maybe_result.value() == lhs) {
+                std::print(" PASSED");
+                display_values.push_back(maybe_result.value());
+            }
+            else {
+                std::print(" FAILED {} != {}",maybe_result.value(),lhs);
+            }
+        }
+        else {
+            std::print(" FAILED nullopt");
+        }
+    }
+    std::print("\nTESTS {} of {}",display_values.size(),lines.size());
+    std::print("\nTEST END!");
+}
+
 int main(int argc,char* argv[]) {
     std::print("Hello from day {}",DAY);
     try {
+
+        test();
+        return 0;
+
         if (argc == 1) {
             for (auto p : test_in) {
                 std::istringstream in{p};
