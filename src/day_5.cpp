@@ -53,28 +53,53 @@ public:
         return Microwave{*this}; // fallback
     }
 
-    size_t display_value() {return m_value;}
+    auto display_string() {return m_display_string;}
+    size_t display_value_as_decimal() {
+        size_t result{};
+        if (this->m_in_octal_mode) {
+            std::istringstream iss{this->m_display_string};
+            iss >> std::oct >> result;
+        }
+        else {
+            std::istringstream iss{this->m_display_string};
+            iss >> std::dec >> result;
+        }
+        return result;
+    }
 
 private:
 
-    size_t m_value{};
+    bool m_in_octal_mode;
+    std::string m_display_string{};
 
     Microwave on_digit(char digit) {
+        auto x = static_cast<size_t>(digit - '0'); 
+        if (this->m_in_octal_mode and x>7) throw std::format("on_digit({}) in octal mode",x);
+        this->m_display_string += digit;
         return Microwave{*this};
     }
     Microwave on_multiply(char digit) {
+        auto x = static_cast<size_t>(digit - '0'); 
+        if (this->m_in_octal_mode and x>7) throw std::format("on_multiply({}) in octal mode",x);
         return Microwave{*this};
     }
     Microwave on_divide(char digit) {
+        auto x = static_cast<size_t>(digit - '0'); 
+        if (this->m_in_octal_mode and x>7) throw std::format("on_multiply({}) in octal mode",x);
         return Microwave{*this};
     }
     Microwave on_replace(char lhs,char rhs) {
+        for (size_t i=0;i<m_display_string.size();++i) {
+            if (m_display_string[i]==lhs) m_display_string[i] = rhs;
+        }
         return Microwave{*this};
     }
     Microwave on_toggle_oct() {
+        this->m_in_octal_mode = !this->m_in_octal_mode;
         return Microwave{*this};
     }
     Microwave on_backspace() {
+        if (m_display_string.size()>0) m_display_string.resize(m_display_string.size()-1);
         return Microwave{*this};
     }
 
@@ -111,10 +136,18 @@ void solve_for(int part,std::istream& in) {
             mv = mv.on_button_text(button_texts[0]);
             mv = mv.on_button_text(button_texts[1]);
             mv = mv.on_button_text(button_texts[2]);
-            seen.insert(mv.display_value());
+            seen.insert(mv.display_value_as_decimal());
         } while (std::next_permutation(button_texts.begin(),button_texts.end()));
 
-        result = seen.size();
+        result = std::accumulate(
+             seen.begin()
+            ,seen.end()
+            ,size_t{0}
+            ,[](auto acc,auto const& entry){
+                acc += entry;
+                return acc;
+            }
+        );
     }
 
     std::print("\nresult:{}",result);
@@ -149,7 +182,7 @@ int main(int argc,char* argv[]) {
         }
     }
     catch (std::string const& s) {
-        std::print("\n{}",s);
+        std::print("\nEXCEPTION:{}",s);
     }
     catch (...) {
         std::print("ERROR: General Exception caught");

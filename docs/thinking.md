@@ -46,7 +46,17 @@ Now we need a model of the 'microwave'.
 * We need the microwave to either mutate itself or return a mutated self from actin on a button.
 * We need a way to read out the current displayed value as an integer. 
 
+DARN! NO! We need to be careful with the octal vs decimal representation!
 
+* We care about the possible displayed digits, NOT the value!
+* So it seem I should operate on the display value as a string? 
+
+But then the requested 'sum' of the displayed values comes into question?
+
+* Are we to sum them as-if decimal?
+* Or are we to sum them as octals converted to decimal?
+
+I Need to do the test example to figure that out!
 
 ## 20261204
 
