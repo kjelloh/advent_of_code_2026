@@ -71,17 +71,22 @@ Anyhow, I implemented a test to check my code against the puzzle example.
 
 After some fiddling around with the test function I can see 19 of 22 tests pass.
 
-* It seems I AM allowed to enter a digit '9' in oct mode?!!
+* It seems I AM (!) allowed to enter a digit '9' in oct mode?!!
 
-```text
-("119", " [9][oct][9]\n")
-buttons:["9", "oct", "9"]
-A digit 9 => 9
-Toggle Oct => 11
-A digit 9 FAILED nullopt
-```
+    ```text
+    ("119", " [9][oct][9]\n")
+    buttons:["9", "oct", "9"]
+    A digit 9 => 9
+    Toggle Oct => 11
+    A digit 9 FAILED nullopt != 119
+    ```
 
-* And a double oct does NOT switch back to decimal?!!
+    * AHA! We shall just IGNORE the mode and just add the digit?
+    * So 'oct' is NOT a mode, it just changes the display?
+    * Strange...?
+
+
+* Twice oct does NOT switch back to decimal?!!
 
 ```text
 buttons:["9", "oct", "oct"]
@@ -93,9 +98,32 @@ Toggle Oct => 9
 
 * It seems I have failed to understand the semantics of oct vs decimal?
 
-    ```text
-    [oct]: When pressed, replaces the displayed value with the digits of its octal representation. If the screen currently shows 123, pushing [oct] would change the value to 173; pushing [oct] a second time would change the value to 255.    
-    ```
+```text
+[oct]: When pressed, replaces the displayed value with the digits of its octal representation. If the screen currently shows 123, pushing [oct] would change the value to 173; pushing [oct] a second time would change the value to 255.    
+```
+
+* Divide in oct-mode seems to not mean what I assume?
+
+```text
+("5", " [9][oct][/2]\n")
+buttons:["9", "oct", "/2"]
+A digit 9 => 9
+Toggle Oct => 11
+Divide by 2 => 4
+==> 4 FAILED 4 != 5
+```
+
+So this octal vs decimal thing REALLY TRICKED ME!
+
+* In my world a number is a number regardless of how we represent it.
+* So I imagined the 'oct' was to change the representation, NOT the actual value!
+* But then it got really strange in the tests to add a '9' or multiply by '9' when in octal mode?
+
+But now I have removed the 'mode' flag.
+
+* And I ALWAYS treat the displayed number as DECIMAL in mathematical operations!
+* And the 'oct' button just interprets whats on screen as decimal and turns it into octal representation.
+* But then we just FORGET IT. And what is displayed is again decimal! 
 
 ## 20261204
 

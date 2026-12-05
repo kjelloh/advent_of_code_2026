@@ -60,43 +60,27 @@ public:
     }
     size_t display_value_as_decimal() {
         size_t result{};
-        if (this->m_in_octal_mode) {
-            std::istringstream iss{this->m_display_string};
-            iss >> std::oct >> result;
-        }
-        else {
-            std::istringstream iss{this->m_display_string};
-            iss >> std::dec >> result;
-        }
+        std::istringstream iss{this->m_display_string};
+        iss >> std::dec >> result;
         return result;
     }
 
 private:
 
-    bool m_in_octal_mode;
     std::string m_display_string{};
-
-    std::string to_display_string(size_t decimal_value) {
-        std::ostringstream oss{};
-        if (m_in_octal_mode) {
-            oss << std::oct << decimal_value;
-        }
-        else {
-            oss << std::dec << decimal_value;
-        }
-        return oss.str();
-    }
 
     Microwave on_digit(char digit) {
         auto x = static_cast<size_t>(digit - '0'); 
-        if (this->m_in_octal_mode and x>7) throw std::format("on_digit({}) in octal mode",x);
+        // No. Ignore mode. Just add the digit as-is.
+        // if (this->m_in_octal_mode and x>7) throw std::format("on_digit({}) in octal mode",x);
         this->m_display_string += digit;
         std::print(" => {}",display_string());
         return Microwave{*this};
     }
     Microwave on_multiply(char digit) {
         auto x = static_cast<size_t>(digit - '0'); 
-        if (this->m_in_octal_mode and x>7) throw std::format("on_multiply({}) in octal mode",x);
+        // No! Always Treat display value and digit as decimal
+        // if (this->m_in_octal_mode and x>7) throw std::format("on_multiply({}) in octal mode",x);
         auto y = this->display_value_as_decimal() * x;
         m_display_string = std::to_string(y);
         std::print(" => {}",display_string());
@@ -104,7 +88,8 @@ private:
     }
     Microwave on_divide(char digit) {
         auto x = static_cast<size_t>(digit - '0'); 
-        if (this->m_in_octal_mode and x>7) throw std::format("on_multiply({}) in octal mode",x);
+        // No! Always Treat display value and digit as decimal
+        // if (this->m_in_octal_mode and x>7) throw std::format("on_multiply({}) in octal mode",x);
         auto y = this->display_value_as_decimal() / x;
         m_display_string = std::to_string(y);
         std::print(" => {}",display_string());
@@ -118,10 +103,14 @@ private:
         return Microwave{*this};
     }
     Microwave on_toggle_oct() {
+        // Treat current display value as decimal but transform to octal representation!
+
         auto decimal_value = this->display_value_as_decimal();
-        this->m_in_octal_mode = !this->m_in_octal_mode;
-        m_display_string = this->to_display_string(decimal_value);
-        std::print(" => {}",display_string());
+        std::ostringstream oss{};
+        oss << std::oct << decimal_value;
+        m_display_string = oss.str();
+
+        std::print(" => {}",this->display_string());
         return Microwave{*this};
     }
     Microwave on_backspace() {
@@ -292,10 +281,20 @@ void test() {
             }
         }
         else {
-            std::print(" FAILED nullopt");
+            std::print(" FAILED nullopt != {}",lhs);
         }
     }
     std::print("\nTESTS {} of {}",display_values.size(),lines.size());
+    auto result = std::accumulate(
+         display_values.begin()
+        ,display_values.end()
+        ,size_t{0}
+        ,[](auto acc,auto const& entry){
+            acc += std::stoi(entry);
+            return acc;
+        }        
+    );
+    std::print("\nresult:{}",result);
     std::print("\nTEST END!");
 }
 
