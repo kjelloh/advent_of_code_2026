@@ -90,7 +90,7 @@ public:
 
 private:
 
-    std::string m_display_string{};
+    std::string m_display_string{"0"};
 
     Microwave on_digit(char digit) {
         auto x = static_cast<size_t>(digit - '0'); 
@@ -223,6 +223,14 @@ void solve_for(int part,std::istream& in) {
 
 void test() {
     std::print("\nTEST!");
+
+    {
+        Microwave mv{};
+        mv.on_button_text("0->9");
+        std::print("\nbutton: 0-9 ==> {}",mv.display_string());
+        return;
+    }
+
     auto expected_doc = R"(0: (no buttons pushed)
 1: [9][oct][bksp]
 2: [9][/2][/2]

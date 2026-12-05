@@ -181,6 +181,11 @@ seen:{0, 1, 2, 4, 5, 8, 9, 11, 13, 36, 40, 49, 81, 89, 99, 119, 121, 143, 729, 8
 
 BUT: I get too low a result on the actual input!
 
+WAIT! I have a suspicious '0->9' in my real input.
+
+* Do my code handle this correctly?
+* NOPE! '0->9' result in '0'!
+
 ## 20261204
 
 ### day 4 rethinking
