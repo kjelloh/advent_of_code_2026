@@ -2,7 +2,51 @@
 
 I find 'thinking by writing' is a valuable tool to figure stuff out and get a record of what I have done (and why)
 
+* The puzzles can be read in full at [Advent of code 2026](https://adventofcode.com/2026/).
 * I aim at only using manual look-up at [cppreference.com](https://cppreference.com)
+
+## 20261205
+
+See [Advent of code 2026 day 5](https://adventofcode.com/2026/day/5).
+
+Today we are to find all values obtainable by pressing three buttons from a set of available buttons (in the puzzle these are on a 'microwave' to enter timer values).
+
+```text
+[9] [*9] [/2] [1->9] [oct] [bksp]
+```
+
+Now these are more like operations or instructions.
+
+I wonder how we can represent them?
+
+* We operate on the current 'display value'
+* Some operations change this value mathematically.
+* Some operates on the shown value digits.
+
+So we need to be able to treat the value numerically and also as text.
+
+We also need to represent the operations somehow.
+
+* [9]       Append number to current value as text (123 becomes 1239)
+* [*9]      Multiply value by 9
+* [/2]      Divide value by 2
+* [1->9]    Replace any digit '1' with the digit '9'
+* [oct]     Toggle between showing the value in octal mode or decimal mode
+* [bksp]    Remove the last digit of the displayed value
+
+Should we go with an std::variant or an enum-in-struct?
+
+And we need to parse the buttons.
+
+It turned out a simple to-the-point search in if-else did the job just fine.
+
+Now we need a model of the 'microwave'.
+
+* We need to create or reset the microwave to try different button combinations.
+* We need the microwave to either mutate itself or return a mutated self from actin on a button.
+* We need a way to read out the current displayed value as an integer. 
+
+
 
 ## 20261204
 

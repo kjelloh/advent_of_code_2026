@@ -2,4 +2,5 @@
 1. [--- Day 2: Fulminating Farmland ---](0f737b60/day.md)
 1. [--- Day 3: Foggy Forest ---](224e6bf5/day.md)
 1. [--- Day 4: Perilous Pier ---](a036a267/day.md)
+1. [--- Day 5: Rhythmic Factory ---](818ca3c6/day.md)
 1. [day 0](30228c03/day.md)
