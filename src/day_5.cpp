@@ -138,6 +138,7 @@ private:
     }
     Microwave on_backspace() {
         if (m_display_string.size()>0) m_display_string.resize(m_display_string.size()-1);
+        if (m_display_string.size()==0) m_display_string="0"; // frankenstein...
         return Microwave{*this};
     }
 

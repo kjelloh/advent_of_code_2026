@@ -186,6 +186,36 @@ WAIT! I have a suspicious '0->9' in my real input.
 * Do my code handle this correctly?
 * NOPE! '0->9' result in '0'!
 
+I fixed so the display string is initialized to "0".
+
+* Now I get the correct result on the real input!
+* Although I am still not satisfied with my 'house of cards' as a solution?!
+* Can I be sure I can't get an empty display string in the middle of computation?
+
+I made some patches to better ensure the display string ends up as "0" insetad of empty.
+
+* Fingers  crossed it is now good enough for part 2?!!
+
+In part 2 we are to press keys as much as we want!!
+
+* But cut off when we reach display values with at most four digits!
+
+But how do I know how many buttons to press?
+
+* That is, I need to figure out how to fill the search space of buttons?
+* When the space is restricted on the end result, NOT on the number of keys to press!
+
+So can we figure out what smallest effect each operation can have on the result?
+
+* [A] - always adds one digit (five presses in a row is too much)
+* [*A] - If A is 1 nothing happens. If A is 2 we know 14 presses is too much (at least 16 384)
+* [/A] - Always shrinks but only to single digit 0. If A is 2, 13 presses divides by 8192 is enough
+* [A->B] - Does NOT change the length (unless we change most significant digit to 0)
+* [oct] - May add a digit (shrink the clock from 10 to 8 positions)
+* [bksp] - always removes a digit until 0 (four presses is enough)
+
+Still, I can't really see how I can apply this reasoning to an algorithm that exhaust the search space?
+
 ## 20261204
 
 ### day 4 rethinking
