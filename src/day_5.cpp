@@ -14,6 +14,31 @@
 #include "to_tokens_view.cpp"
 #include "to_split_view.cpp"
 
+std::vector<std::string_view> to_encloseds_views(char lsh,std::string_view entry,char rhs) {
+    std::vector<std::string_view> result{};
+    size_t first{0};
+    bool is_inside{false};
+    for (size_t i=0;i<entry.size();++i) {
+        char ch = entry[i];
+        if (not is_inside) {
+            if (ch == '[') {
+                is_inside = true;
+                first = i+1;
+                continue;
+            }
+        }
+        else {
+            if (ch == ']') {
+                is_inside = false;
+                result.push_back(std::string_view{&entry[first],i-first});
+                continue;
+            }
+
+        }
+    }
+    return result;
+}
+
 std::vector<std::string> test_in = {
 R"([9] [*9] [/2] [1->9] [oct] [bksp])"
 };
@@ -120,38 +145,18 @@ private:
 
 };
 
-std::optional<std::string> eval(std::vector<std::string_view> button_views) {
-    std::optional<std::string> result{};
-
+std::string eval(std::vector<std::string_view> button_views) {
     Microwave mv{};
-    try {
-        for (auto button_view : button_views) {
-            mv = mv.on_button_text(button_view);
-        }
-        auto display_string = mv.display_string();
-        std::print("\n==> {}",display_string);
-        result = display_string;
+    for (auto button_view : button_views) {
+        mv = mv.on_button_text(button_view);
     }
-    catch (...) {}
-
-    return result;
+    auto display_string = mv.display_string();
+    std::print("\n==> {}",display_string);
+    return display_string;
 }
 
 std::vector<std::string_view> to_buttons_view(std::string_view line) {
-    std::vector<std::string_view> button_texts{};
-
-    auto tokens = to_tokens_view(line);
-    std::print("\nbuttons:{}",tokens);
-
-    for (auto token : tokens) {
-        std::print("\n\tbutton:{}",token);
-
-        auto button_text = token.substr(1,token.size()-2);
-        button_texts.push_back(button_text);
-
-        std::print(" text:'{}'",button_text);
-    }
-    return button_texts;
+    return to_encloseds_views('[',line,']');
 }
 
 void solve_for(int part,std::istream& in) {
@@ -180,7 +185,8 @@ void solve_for(int part,std::istream& in) {
         size_t take{};
         std::sort(button_texts.begin(),button_texts.end());
         do {
-            std::print("\ntake:{}",take);
+            std::print("\ntake:{}",++take);
+            
             Microwave mv{};
             try {
                 mv = mv.on_button_text(button_texts[0]);
@@ -207,31 +213,6 @@ void solve_for(int part,std::istream& in) {
     }
 
     std::print("\nresult:{}",result);
-}
-
-std::vector<std::string_view> to_encloseds_views(char lsh,std::string_view entry,char rhs) {
-    std::vector<std::string_view> result{};
-    size_t first{0};
-    bool is_inside{false};
-    for (size_t i=0;i<entry.size();++i) {
-        char ch = entry[i];
-        if (not is_inside) {
-            if (ch == '[') {
-                is_inside = true;
-                first = i+1;
-                continue;
-            }
-        }
-        else {
-            if (ch == ']') {
-                is_inside = false;
-                result.push_back(std::string_view{&entry[first],i-first});
-                continue;
-            }
-
-        }
-    }
-    return result;
 }
 
 void test() {
@@ -270,18 +251,13 @@ void test() {
         auto [lhs,rhs] = lhs_rhs;
         auto buttons_view = to_encloseds_views('[',rhs,']');
         std::print("\nbuttons:{}",buttons_view);
-        auto maybe_result = eval(buttons_view);
-        if (maybe_result) {
-            if (maybe_result.value() == lhs) {
-                std::print(" PASSED");
-                display_values.push_back(maybe_result.value());
-            }
-            else {
-                std::print(" FAILED {} != {}",maybe_result.value(),lhs);
-            }
+        auto result = eval(buttons_view);
+        if (result == lhs) {
+            std::print(" PASSED");
+            display_values.push_back(result);
         }
         else {
-            std::print(" FAILED nullopt != {}",lhs);
+            std::print(" FAILED {} != {}",result,lhs);
         }
     }
     std::print("\nTESTS {} of {}",display_values.size(),lines.size());
@@ -302,8 +278,10 @@ int main(int argc,char* argv[]) {
     std::print("Hello from day {}",DAY);
     try {
 
-        test();
-        return 0;
+        if (true) {
+            test();
+            return 0;
+        }
 
         if (argc == 1) {
             for (auto p : test_in) {
