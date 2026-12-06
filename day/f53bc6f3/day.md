@@ -59,3 +59,5 @@ But on my lap-top it runs in about 1s per light-pair.
 And it DOES find the right light!
 
 Let's see what we can re-use for part 2?
+
+In [thinking](../../docs/thinking.md) I have now started to suspect we can flood-fill with 'squares-of-lights' until all lights locations are pinned down?
