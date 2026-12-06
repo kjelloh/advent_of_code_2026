@@ -1,4 +1,4 @@
-#define DAY "day X"
+#define DAY "day 6"
 #include <string>
 #include <print>
 #include <sstream>
@@ -87,13 +87,12 @@ Model parse(int part,std::istream& in) {
     return result;
 }
 
-void solve_for(int part,std::istream& in) {
+size_t solve_for(int part,std::istream& in) {
     size_t result{};
-    auto in_str = in_to_string(in);
-    std::print("\nsolve_for p{}\n{}",part,in_str);
-    auto lines = string_to_lines(in_str);
+    auto model = parse(part,in);
 
     std::print("\nresult:{}",result);
+    return result;
 }
 
 namespace test {
@@ -110,6 +109,12 @@ R"(7-8
     TEST(p1,parse_test_in) {
         std::istringstream in{test_in[0]};
         auto model = parse(1,in);
+    }
+
+    TEST(p1,solve_test) {
+        std::istringstream in{test_in[0]};
+        auto result = solve_for(1,in);
+        EXPECT_EQ(result,6);
     }
 
 }

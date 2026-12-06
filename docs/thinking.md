@@ -60,6 +60,41 @@ Hello from day day X[==========] Running 1 test from 1 test suite.
 All tests PASSED
 ```
 
+So it took some time to iron out all the small issues to make google test integrate as I want it.
+
+But now I have both google test and a Graph type with a graph as an adjacency list from the parsed input.
+
+I can now investigate the adjacency list for the test input.
+
+```text
+(1, {3, 4, 6})
+(2, {5, 9})
+(3, {1, 8})
+(4, {1, 9})
+(5, {2, 6, 7})
+(6, {1, 5, 8, 9})
+(7, {5, 8})
+(8, {3, 6, 7})
+(9, {2, 4, 6})
+```
+
+I wonder what makes vertex 6 to be in the 'middle'?
+
+* Is it because it has the most edges to other vertices?
+* Or is it because it is connected to all other vertices?
+
+NO! There is something else. It has something to do with being 'inside' a 'perimeter'?
+
+* In the example we can view the graph as a square ith a perimeter and node 6 inside it. 
+
+```text
+4--9--2
+|  |  |
+1--6--5
+|  |  |
+3--8--7
+```
+
 ## 20261205
 
 See [Advent of code 2026 day 5](https://adventofcode.com/2026/day/5).
