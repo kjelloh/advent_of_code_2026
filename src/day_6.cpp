@@ -45,6 +45,7 @@ Model parse(int part,std::istream& in) {
 size_t solve_for(int part,std::istream& in) {
     size_t result{};
     auto model = parse(part,in);
+    std::print("\n{}",model.to_string());
 
     auto gross_distance = [](DijkstraTable const& sp){
         size_t acc = std::accumulate(

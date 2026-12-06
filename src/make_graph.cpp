@@ -6,6 +6,7 @@ public:
         for (auto const& adj : m_adjs) {
             result += std::format("\n{}",adj);
         }
+        result += std::format("\nV:{} E:{}",v_count(),e_count());
         return result;
     }
     Graph& add_vertex(size_t v) {

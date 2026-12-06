@@ -16,7 +16,7 @@ struct DijkstraEntry{
 };
 using DijkstraTable = std::map<size_t,DijkstraEntry>;
 DijkstraTable dijkstra(Graph const& graph,size_t start) {
-    std::print("\nDIJKSTRA");
+    // std::print("\nDIJKSTRA");
     DijkstraTable result{};
     std::set<size_t> unvisited{};
     for (auto const& adj : graph.adjs()) {
@@ -31,7 +31,7 @@ DijkstraTable dijkstra(Graph const& graph,size_t start) {
     std::set<size_t> visited{};
     auto current = start;
     while (unvisited.size() > 0) {
-        std::print("\ncurrent:{} distance:{}",current,result[current].distance);
+        // std::print("\ncurrent:{} distance:{}",current,result[current].distance);
 
         // Update shortest distance to neighbors given current knowledge
         auto next_best_candidate = result[current].distance + 1; // one step to neighbor
@@ -54,8 +54,6 @@ DijkstraTable dijkstra(Graph const& graph,size_t start) {
         );
         current = *iter;
 
-        // std::print("\ndijkstra PROTECTIVE BREAK");
-        // break;
     }
     return result;
 }
