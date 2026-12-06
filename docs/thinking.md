@@ -133,7 +133,18 @@ For part 2 we are to fixate the lights with ID 1,2,3 onto pre-defined coordinate
 Question is, How do I 'flatten' or map the graph onto the grid?
 
 * Maybe I can iterate from the three fixated light positions?
-* And then 'flood fill' the rest of the graph onto the grid? 
+* And then 'flood fill' the rest of the graph onto the grid?
+
+DARN! For part 2 the solution is a 2D coordinate!!
+
+* So I can't reuse the return type size_t from part 1!!
+
+Is this a sign that the puzzle is designed to confuse AI.
+
+* IT SURELY CONFUSES ME!
+* Things I have done keeps becoming har to re-use?!!!
+
+I suppose I can refactor the code to answer with a string?
 
 ## 20261205
 

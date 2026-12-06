@@ -42,42 +42,72 @@ Model parse(int part,std::istream& in) {
     return result;
 }
 
-size_t solve_for(int part,std::istream& in) {
-    size_t result{};
+//  {1,{47,30}}
+// ,{2,{29,59}}
+// ,{3,{56,35}}
+using Vec = std::tuple<size_t,size_t>;
+using Grid = std::map<Vec,size_t>;
+Grid flatten_graph_to_grid(
+     Graph const& graph
+    ,Grid const& init_grid) {
+    Grid result{};
+    return result;
+}
+
+
+std::string solve_for(int part,std::istream& in) {
+    std::string answer{"??"};
     auto model = parse(part,in);
     std::print("\n{}",model.to_string());
 
-    auto gross_distance = [](DijkstraTable const& sp){
-        size_t acc = std::accumulate(
-             sp.begin()
-            ,sp.end()
-            ,size_t{0}
-            ,[](auto acc,auto const& entry){
-                acc += entry.second.distance;
-                return acc;
+    if (part==1) {
+        size_t result{};
+        auto gross_distance = [](DijkstraTable const& sp){
+            size_t acc = std::accumulate(
+                sp.begin()
+                ,sp.end()
+                ,size_t{0}
+                ,[](auto acc,auto const& entry){
+                    acc += entry.second.distance;
+                    return acc;
+                }
+            );
+            return acc;
+        };
+
+        std::map<size_t,DijkstraTable> sps{};
+        size_t min_gross_distance = std::numeric_limits<size_t>::max();
+        size_t middle_candidate{0};
+        for (auto const& adj : model.adjs()) {
+            auto v = adj.first;
+            auto sp = dijkstra(model,v);
+            auto gross = gross_distance(sp);
+            std::print("\nv:{} gross:{}",v,gross);
+            if (gross < min_gross_distance) {
+                min_gross_distance = gross;
+                middle_candidate = v;
             }
-        );
-        return acc;
-    };
-
-    std::map<size_t,DijkstraTable> sps{};
-    size_t min_gross_distance = std::numeric_limits<size_t>::max();
-    size_t middle_candidate{0};
-    for (auto const& adj : model.adjs()) {
-        auto v = adj.first;
-        auto sp = dijkstra(model,v);
-        auto gross = gross_distance(sp);
-        std::print("\nv:{} gross:{}",v,gross);
-        if (gross < min_gross_distance) {
-            min_gross_distance = gross;
-            middle_candidate = v;
+            sps[v] = sp;
         }
-        sps[v] = sp;
+        result = middle_candidate;
+        answer = std::to_string(result);
     }
-    result = middle_candidate;
+    else {
+        answer = "??,??";
+        // The light with ID 1 goes at coordinates 47,30.
+        // The light with ID 2 goes at coordinates 29,59.
+        // The light with ID 3 goes at coordinates 56,35.
+        Grid init_grid{
+             {{47,30},1}
+            ,{{29,59},2}
+            ,{{56,35},3}
+        };
+        auto full_grid = flatten_graph_to_grid(model,init_grid);
+        std::print("\n<full_grid>\n{}",full_grid);
+    }
 
-    std::print("\nresult:{}",result);
-    return result;
+    std::print("\nanswer:{}",answer);
+    return answer;
 }
 
 namespace test {
@@ -117,7 +147,19 @@ R"(7-8
         std::istringstream in{test_in[0]};
         auto result = solve_for(1,in);
         std::println("");
-        EXPECT_EQ(result,6);
+        EXPECT_EQ(result,"6");
+    }
+
+    TEST(p2,solve_test) {
+        // In the above example, if you were 
+        // to instead place the light with ID 1 at 11,20, 
+        // place the light with ID 2 at 10,22, 
+        // and place the light with ID 3 at 12,20, 
+        // then the light with ID 7 would end up at coordinates 12,22.        
+        std::istringstream in{test_in[0]};
+        auto result = solve_for(2,in);
+        std::println("");
+        EXPECT_EQ(result,"12,22");
     }
 
 }
@@ -161,7 +203,8 @@ int main(int argc,char* argv[]) {
             size_t part = std::stoi(argv[1]);
             auto file = argv[2];
             std::fstream in{file};
-            solve_for(part,in);
+            auto result = solve_for(part,in);
+            std::print("\nDay:{} Part:{} Answer:{}",DAY,part,result);
         }
         else {
             throw std::format("Please provide part and optional input file");
