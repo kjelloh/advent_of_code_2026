@@ -27,17 +27,22 @@ public:
         }
         return result;
     }
-    Graph& add_edge(size_t lhs,size_t rhs) {
-        m_adjs[lhs].insert(rhs);
-        m_vs.insert(lhs);
-        m_vs.insert(rhs);
+    Graph& add_vertex(size_t v) {
+        m_adjs[v];
         return *this;
     }
-    size_t v_count() {
-        return m_vs.size();
+    Graph& add_edge(size_t lhs,size_t rhs) {
+        // Unidirectional
+        m_adjs[lhs].insert(rhs);
+        m_adjs[rhs].insert(lhs);
+        return *this;
+    }
+    size_t v_count() const {
+        // vertex count
+        return m_adjs.size();
     }
     size_t e_count() {
-        return std::accumulate(
+        auto count = std::accumulate(
             m_adjs.begin()
             ,m_adjs.end()
             ,size_t{0}
@@ -46,9 +51,16 @@ public:
                 return acc;
             }
         );
+        return count/2; // unidirectional
+    }
+    AdjacencyList const& adjs() const {
+        return m_adjs;
+    }
+    std::set<size_t> const& adj(size_t v) const {
+        if (not m_adjs.contains(v)) throw std::format("graph don't contain vertex {}",v);
+        return m_adjs.at(v);
     }
 private:
-    std::set<size_t> m_vs{};
     AdjacencyList m_adjs{};
 }; // Graph
 size_t to_int_vertex(std::string_view v) {
@@ -61,6 +73,68 @@ std::vector<size_t> to_int_verteces(std::vector<std::string_view> vs) {
 }
 Graph make_graph() {
     return Graph{};
+}
+
+struct DijkstraEntry{
+    size_t v;
+    size_t distance;
+    std::optional<size_t> maybe_prev;
+    std::string to_string() {
+        return std::format(
+            "v:{} distance:{} maybe_prev:{}"
+            ,v
+            ,distance
+            ,(maybe_prev)?std::to_string(maybe_prev.value()):"nullopt"
+        );
+    }
+    bool operator<(DijkstraEntry const& other) const {
+        return this->distance < other.distance;
+    }
+};
+using DijkstraTable = std::map<size_t,DijkstraEntry>;
+DijkstraTable dijkstra(Graph const& graph,size_t start) {
+    std::print("\nDIJKSTRA");
+    DijkstraTable result{};
+    std::set<size_t> unvisited{};
+    for (auto const& adj : graph.adjs()) {
+        auto v = adj.first;
+        unvisited.insert(v);
+        result[v] = DijkstraEntry{
+             .v = v
+            ,.distance = (v==start)?0:std::numeric_limits<size_t>::max()
+            ,.maybe_prev = std::nullopt
+        };
+    }
+    std::set<size_t> visited{};
+    auto current = start;
+    while (unvisited.size() > 0) {
+        std::print("\ncurrent:{} distance:{}",current,result[current].distance);
+
+        // Update shortest distance to neighbors given current knowledge
+        auto next_best_candidate = result[current].distance + 1; // one step to neighbor
+        for (auto neighbor : graph.adj(current)) {
+            auto& next = result[neighbor];
+            if (next_best_candidate < next.distance) {
+                next.distance = next_best_candidate;
+                next.maybe_prev = current;
+            }
+        }
+        unvisited.erase(current);
+        visited.insert(current);
+
+        auto iter = std::min_element(
+             unvisited.begin()
+            ,unvisited.end()
+            ,[&result](auto lhs,auto rhs){
+                return result[lhs].distance < result[rhs].distance;
+            }
+        );
+        current = *iter;
+
+        // std::print("\ndijkstra PROTECTIVE BREAK");
+        // break;
+    }
+    return result;
 }
 
 using Model = Graph;
@@ -91,6 +165,35 @@ size_t solve_for(int part,std::istream& in) {
     size_t result{};
     auto model = parse(part,in);
 
+    auto gross_distance = [](DijkstraTable const& sp){
+        size_t acc = std::accumulate(
+             sp.begin()
+            ,sp.end()
+            ,size_t{0}
+            ,[](auto acc,auto const& entry){
+                acc += entry.second.distance;
+                return acc;
+            }
+        );
+        return acc;
+    };
+
+    std::map<size_t,DijkstraTable> sps{};
+    size_t min_gross_distance = std::numeric_limits<size_t>::max();
+    size_t middle_candidate{0};
+    for (auto const& adj : model.adjs()) {
+        auto v = adj.first;
+        auto sp = dijkstra(model,v);
+        auto gross = gross_distance(sp);
+        std::print("\nv:{} gross:{}",v,gross);
+        if (gross < min_gross_distance) {
+            min_gross_distance = gross;
+            middle_candidate = v;
+        }
+        sps[v] = sp;
+    }
+    result = middle_candidate;
+
     std::print("\nresult:{}",result);
     return result;
 }
@@ -109,11 +212,29 @@ R"(7-8
     TEST(p1,parse_test_in) {
         std::istringstream in{test_in[0]};
         auto model = parse(1,in);
+        EXPECT_EQ(model.v_count(),9);
+        std::println("");
+    }
+
+    TEST(p1,dijkstra_test) {
+        std::istringstream in{test_in[0]};
+        auto graph = parse(1,in);
+        auto sp = dijkstra(graph,6);
+        std::println("");
+        EXPECT_EQ(graph.v_count(),sp.size());
+        EXPECT_TRUE(std::all_of(
+             sp.begin()
+            ,sp.end()
+            ,[](auto const& entry){
+                return entry.second.distance < std::numeric_limits<size_t>::max();
+            }
+        ));
     }
 
     TEST(p1,solve_test) {
         std::istringstream in{test_in[0]};
         auto result = solve_for(1,in);
+        std::println("");
         EXPECT_EQ(result,6);
     }
 
