@@ -1,1 +1,1 @@
-c++ -std=c++23 src/day_5.cpp && ./a.out
+./run.zsh

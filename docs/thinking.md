@@ -5,6 +5,61 @@ I find 'thinking by writing' is a valuable tool to figure stuff out and get a re
 * The puzzles can be read in full at [Advent of code 2026](https://adventofcode.com/2026/).
 * I aim at only using manual look-up at [cppreference.com](https://cppreference.com)
 
+## 20261206
+
+Today I decided to add google test to my day project.
+
+* The google test documentation hinted me in the right direction.
+* I need to use cmake so I created the CMakeLists.txt file based on google test docs
+
+As usual the semantics of cmake is almost totally opaque to me?
+
+* I used another project of mine with google test built in to the main.cpp file
+* That is, I manually called google test framework from main.
+
+```cpp
+int main(int argc,char* argv[]) {
+    std::print("Hello from day {}",DAY);
+
+    {
+        ::testing::InitGoogleTest(&argc,argv);
+
+        int result = RUN_ALL_TESTS();        
+        auto all_pass = (result == 0);
+            
+        std::cout << "All tests " << (all_pass ? "PASSED" : "FAILED") << std::endl;
+        return all_pass; 
+    }
+```
+
+* And the google test macro for a dummy test
+
+```cpp
+// Demonstrate some basic assertions.
+TEST(HelloTest, BasicAssertions) {
+  // Expect two strings not to be equal.
+  EXPECT_STRNE("hello", "world");
+  // Expect equality.
+  EXPECT_EQ(7 * 6, 42);
+}
+```
+
+That seems to do the trick?
+
+```sh
+Hello from day day X[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from HelloTest
+[ RUN      ] HelloTest.BasicAssertions
+[       OK ] HelloTest.BasicAssertions (0 ms)
+[----------] 1 test from HelloTest (0 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (0 ms total)
+[  PASSED  ] 1 test.
+All tests PASSED
+```
+
 ## 20261205
 
 See [Advent of code 2026 day 5](https://adventofcode.com/2026/day/5).

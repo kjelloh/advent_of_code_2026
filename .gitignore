@@ -9,3 +9,6 @@ in.txt
 
 #ignore out files
 log.txt
+
+# Ignore cmake out
+/build
