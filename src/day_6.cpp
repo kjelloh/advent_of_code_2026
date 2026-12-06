@@ -51,9 +51,15 @@ Grid flatten_graph_to_grid(
      Graph const& graph
     ,Grid const& init_grid) {
     Grid result{};
+
+    // 'flood fill' mapping of graph vertices to grid coordinates
+    for (auto const& entry : init_grid) {
+        std::print("\n\t{} connections:{}",entry,graph.adjs().at(entry.second));
+
+    }
+
     return result;
 }
-
 
 std::string solve_for(int part,std::istream& in) {
     std::string answer{"??"};
@@ -150,16 +156,37 @@ R"(7-8
         EXPECT_EQ(result,"6");
     }
 
-    TEST(p2,solve_test) {
+    TEST(p2,graph_to_grid_test) {
         // In the above example, if you were 
         // to instead place the light with ID 1 at 11,20, 
         // place the light with ID 2 at 10,22, 
         // and place the light with ID 3 at 12,20, 
         // then the light with ID 7 would end up at coordinates 12,22.        
         std::istringstream in{test_in[0]};
-        auto result = solve_for(2,in);
+        auto model = parse(2,in);
+        std::string answer = "??,??";
+        Grid init_grid{
+             {{11,20},1}
+            ,{{10,22},2}
+            ,{{12,20},3}
+        };
+        auto full_grid = flatten_graph_to_grid(model,init_grid);
+        std::print("\n<full_grid>\n{}",full_grid);
+        auto iter = std::find_if(
+             full_grid.begin()
+            ,full_grid.end()
+            ,[](auto const& entry){
+                return entry.second == 7;
+            }
+        );
+        if (iter != full_grid.end()) {
+            answer = std::format("{}",iter->first);
+        }
+        else {
+            answer = "Not found";
+        }
         std::println("");
-        EXPECT_EQ(result,"12,22");
+        EXPECT_EQ(answer,"12,22");
     }
 
 }

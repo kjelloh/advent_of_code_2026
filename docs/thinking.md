@@ -146,6 +146,158 @@ Is this a sign that the puzzle is designed to confuse AI.
 
 I suppose I can refactor the code to answer with a string?
 
+Now when that is done I can start picking this part 2 problem apart.
+
+I introduced a 'graph to grid' function.
+
+```cpp
+//  {1,{47,30}}
+// ,{2,{29,59}}
+// ,{3,{56,35}}
+using Vec = std::tuple<size_t,size_t>;
+using Grid = std::map<Vec,size_t>;
+Grid flatten_graph_to_grid(
+     Graph const& graph
+    ,Grid const& init_grid) {
+    Grid result{};
+
+    // 'flood fill' mapping of graph vertices to grid coordinates
+    for (auto const& entry : init_grid) {
+        std::print("\n\t{} connections:{}",entry,graph.adjs().at(entry.second));
+
+    }
+
+    return result;
+}
+```
+
+With this I could see that the fixated lights have two or three neighbors.
+
+```text
+        ((29, 59), 2) connections:{5, 9}
+        ((47, 30), 1) connections:{3, 4, 6}
+        ((56, 35), 3) connections:{1, 8}
+
+```
+
+Now given the graph is a rectangular grid this means these are on the perimeter!
+
+* Light 2 is a corner (two neighbors 5,9) and at grid 29,59
+* Light 1 is a perimeter (three neighbors 3,4,6) and at grid 47,30
+* Light 3 is a corner (two neighbors 1,8) and at grid 56,35
+
+WAIT! Now I am analyzing the REAL INPUT *sigh*!
+
+DARN! Nothing can be kept as a base design!
+
+* For part 2 both the graph AND what id to pin down DIFFERS!
+
+I will have to implement the solution parts in tests!
+
+For the example I get a simpler grid to investigate.
+
+"In the above example, if you were to instead place the light with 
+ ID 1 at 11,20, place the light with ID 2 at 10,22, 
+ and place the light with ID 3 at 12,20, 
+ then the light with ID 7 would end up at coordinates 12,22."
+
+```text
+        ((10, 22), 2) connections:{5, 9}
+        ((11, 20), 1) connections:{3, 4, 6}
+        ((12, 20), 3) connections:{1, 8}
+```
+
+* Light 2 is a corner (two neighbors 5,9) and at grid 10,22
+* Light 1 is a perimeter (three neighbors 3,4,6) and at grid 11,20
+* Light 3 is a corner (two neighbors 1,8) and at grid 12,20
+
+OK, so the same light ID:s but on a smaller grid.
+
+```text
+        0         1         2
+        01234567890123456789012
+   00   .......................
+    1   .......................
+    2   .......................
+    3   .......................
+    4   .......................
+    5   .......................
+    6   .......................
+    7   .......................
+    8   ..........................
+    9   ..........................
+   10   ......................2... And two neighbors 5,9
+    1   ....................1..... And three neighbors 3,4,6 
+    2   ....................3..... And two neighbors 1,8
+    3   .......................
+    4   .......................
+    5   .......................
+    6   .......................
+    7   .......................
+    8   .......................
+    9   .......................
+   20   .......................
+    1   .......................
+    2   .......................
+
+```
+
+NO! These are not corners or perimeters?!
+
+* We have a SPARSE GRID!
+    * That is, having only two connections does NOT mean it is a corner?
+* What we know is that 1 and 3 are connected.
+* And in the example they are just one row apart.
+
+So how do we place our bets to fill in the coordinates?
+
+* Light 3 has only one unlocated neighbor 8.
+* Light 1 has two unlocated neighbors 4,6
+* Light 2 has two unlocated neighbors 5,9.
+
+What does this entail?
+
+WAIT! We have a nit-bit of a clue in the puzzle text!
+
+* Directly connected lights are all the same distance apart.
+* and the wires neatly form squares with lights at the corners.
+
+AHA! We have 1 and 3 directly connected!
+
+* 1 and 3 are directly connected (distance 1,0)
+* And wires neatly form squares with lights at the corners.
+* And directly connected lights are ALL the sam distance apart.
+
+So 1 and 8 must be corners of a 1x1 square?
+
+```text
+   10   ......................2... And two neighbors 5,9
+    1   ....................1..... And three neighbors 3,4,6 
+    2   ...................x3x.... And two neighbors 1,8 (8 at one of x)
+    3   ....................x..
+    4   .......................
+
+```
+
+AHA!
+
+* 2,5,9 are corners of a square (equidistance)
+* 1,3,4,6 are corners of another square (equidistance)
+* 3,8 are also corners of a square (equidistance)
+
+```text
+   10   ......................2... And two neighbors 5,9
+    1   ....................1..... And three neighbors 3,4,6 
+    2   ...................x3x.... And two neighbors 1,8 (8 at one of x)
+    3   ....................x..
+    4   .......................
+```
+
+Does this mean our candidates are all squares?
+
+* We are to identify more and more complete squares until we have pinned down all lights?
+
+
 ## 20261205
 
 See [Advent of code 2026 day 5](https://adventofcode.com/2026/day/5).
