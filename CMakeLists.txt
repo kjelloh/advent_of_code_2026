@@ -1,5 +1,7 @@
+set(DAY 0)
+
 cmake_minimum_required(VERSION 3.14)
-project(day_6)
+project(day_${DAY})
 
 # GoogleTest requires at least C++17
 set(CMAKE_CXX_STANDARD 23)
@@ -17,13 +19,13 @@ FetchContent_MakeAvailable(googletest)
 enable_testing()
 
 add_executable(
-  day_6
-  src/day_6.cpp
+  day_${DAY}
+  src/day_${DAY}.cpp
 )
 target_link_libraries(
-  day_6
+  day_${DAY}
   GTest::gtest_main
 )
 
 include(GoogleTest)
-# gtest_discover_tests(day_6)
+# gtest_discover_tests(day_${DAY})

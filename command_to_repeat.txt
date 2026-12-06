@@ -1,1 +1,1 @@
-./run.zsh 2
+./run.zsh
