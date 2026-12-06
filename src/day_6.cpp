@@ -13,9 +13,17 @@
 
 #include "in_to_string.cpp"
 #include "string_to_lines.cpp"
+#include "to_split_view.cpp"
+#include "to_splits_view.cpp"
 
 std::vector<std::string> test_in = {
-R"()"
+R"(7-8
+6-9,8
+1-4,6
+5-7,6,2
+9-2,4
+3-1
+8-3)"
 };
 
 void solve_for(int part,std::istream& in) {
@@ -27,11 +35,34 @@ void solve_for(int part,std::istream& in) {
     std::print("\nresult:{}",result);
 }
 
-TEST(p1, test0) {
-  // Expect two strings not to be equal.
-  EXPECT_STRNE("hello", "world");
-  // Expect equality.
-  EXPECT_EQ(7 * 6, 42);
+TEST(p1,parse_test_in) {
+    std::istringstream in{test_in[0]};
+    auto sv = in_to_string(in);
+    auto lines = string_to_lines(sv);
+    for (auto line : lines) {
+        auto [id_v,list_v] = to_split_view(line,'-');
+        EXPECT_TRUE(id_v.size() > 0);
+        EXPECT_TRUE(list_v.size() > 0);
+        std::print("\n{} -> {}",id_v,list_v);
+        auto lights = to_splits_view(list_v,',');
+        EXPECT_TRUE(lights.size()>0);
+        std::print(" {}",lights);
+    }
+}
+
+TEST(p1,parse_in_6) {
+    std::ifstream in{"in_6.txt"};
+    auto sv = in_to_string(in);
+    auto lines = string_to_lines(sv);
+    for (auto line : lines) {
+        auto [id_v,list_v] = to_split_view(line,'-');
+        EXPECT_TRUE(id_v.size() > 0);
+        EXPECT_TRUE(list_v.size() > 0);
+        std::print("\n{} -> {}",id_v,list_v);
+        auto lights = to_splits_view(list_v,',');
+        EXPECT_TRUE(lights.size()>0);
+        std::print(" {}",lights);
+    }
 }
 
 

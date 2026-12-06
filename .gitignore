@@ -5,7 +5,7 @@
 *.out
 
 # Ignore in-files
-in.txt
+in*.txt
 
 #ignore out files
 log.txt
