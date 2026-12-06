@@ -95,6 +95,22 @@ NO! There is something else. It has something to do with being 'inside' a 'perim
 3--8--7
 ```
 
+So I went with looking for the vertex that is 'closest' to all other nodes.
+
+* Took me a while to implement dijkstra for getting shortest path to each node from any node.
+* Then accumulating a gross distance for the dijkstra table over node distances
+
+This works for the example.
+
+* BUT: As usual I totally fail to grasp the complexity of the actual input
+* It searches a TOO LARGE space!
+
+In hindsight it is obvious!
+
+* Looking for the cartesian product of all nodes in the graph is just STUPID!
+
+So what is a smarter approach?
+
 ## 20261205
 
 See [Advent of code 2026 day 5](https://adventofcode.com/2026/day/5).

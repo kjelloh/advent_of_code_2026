@@ -1,0 +1,57 @@
+class Graph {
+public:
+    using AdjacencyList = std::map<size_t,std::set<size_t>>;
+    std::string to_string() {
+        std::string result{};
+        for (auto const& adj : m_adjs) {
+            result += std::format("\n{}",adj);
+        }
+        return result;
+    }
+    Graph& add_vertex(size_t v) {
+        m_adjs[v];
+        return *this;
+    }
+    Graph& add_edge(size_t lhs,size_t rhs) {
+        // Unidirectional
+        m_adjs[lhs].insert(rhs);
+        m_adjs[rhs].insert(lhs);
+        return *this;
+    }
+    size_t v_count() const {
+        // vertex count
+        return m_adjs.size();
+    }
+    size_t e_count() {
+        auto count = std::accumulate(
+            m_adjs.begin()
+            ,m_adjs.end()
+            ,size_t{0}
+            ,[](auto acc,auto const& entry){
+                acc += entry.second.size();
+                return acc;
+            }
+        );
+        return count/2; // unidirectional
+    }
+    AdjacencyList const& adjs() const {
+        return m_adjs;
+    }
+    std::set<size_t> const& adj(size_t v) const {
+        if (not m_adjs.contains(v)) throw std::format("graph don't contain vertex {}",v);
+        return m_adjs.at(v);
+    }
+private:
+    AdjacencyList m_adjs{};
+}; // Graph
+size_t to_int_vertex(std::string_view v) {
+    return static_cast<size_t>(std::stoi(std::string(v)));
+}
+std::vector<size_t> to_int_verteces(std::vector<std::string_view> vs) {
+    std::vector<size_t> result{};
+    for (auto v : vs) result.push_back(to_int_vertex(v));
+    return result;
+}
+Graph make_graph() {
+    return Graph{};
+}
