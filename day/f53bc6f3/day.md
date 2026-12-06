@@ -1,40 +1,61 @@
 # --- Day 6: Obscured Airfield ---
 
+Also see todays [thinking](../../docs/thinking.md).
+
 Today I introduced a Graph type based on an adjacency list.
 
+I also implemented a Dijkstra to assemble shortest distances between vertices on the graph.
+
+I then went FULL BRUTE FORCE and looked for the 'light' that had the smallest 'gross distance' to all other nodes.
+
 ```cpp
-class Graph {
-public:
-    using AdjacencyList = std::map<size_t,std::set<size_t>>;
-    std::string to_string() {
-        std::string result{};
-        for (auto const& adj : m_adjs) {
-            result += std::format("\n{}",adj);
-        }
-        return result;
-    }
-    Graph& add_edge(size_t lhs,size_t rhs) {
-        m_adjs[lhs].insert(rhs);
-        m_vs.insert(lhs);
-        m_vs.insert(rhs);
-        return *this;
-    }
-    size_t v_count() {
-        return m_vs.size();
-    }
-    size_t e_count() {
-        return std::accumulate(
-            m_adjs.begin()
-            ,m_adjs.end()
+size_t solve_for(int part,std::istream& in) {
+    size_t result{};
+    auto model = parse(part,in);
+    std::print("\n{}",model.to_string());
+
+    auto gross_distance = [](DijkstraTable const& sp){
+        size_t acc = std::accumulate(
+             sp.begin()
+            ,sp.end()
             ,size_t{0}
             ,[](auto acc,auto const& entry){
-                acc += entry.second.size();
+                acc += entry.second.distance;
                 return acc;
             }
         );
+        return acc;
+    };
+
+    std::map<size_t,DijkstraTable> sps{};
+    size_t min_gross_distance = std::numeric_limits<size_t>::max();
+    size_t middle_candidate{0};
+    for (auto const& adj : model.adjs()) {
+        auto v = adj.first;
+        auto sp = dijkstra(model,v);
+        auto gross = gross_distance(sp);
+        std::print("\nv:{} gross:{}",v,gross);
+        if (gross < min_gross_distance) {
+            min_gross_distance = gross;
+            middle_candidate = v;
+        }
+        sps[v] = sp;
     }
-private:
-    std::set<size_t> m_vs{};
-    AdjacencyList m_adjs{};
-}; // Graph
+    result = middle_candidate;
+
+    std::print("\nresult:{}",result);
+    return result;
+}
 ```
+
+This was in hindsight SUPER INEFFICIENT.
+
+* The graph has 1681 lights.
+* So my solution processes 1681*1861 possible distances.
+* I do not even recognize that A to B has the same distance as B to A!
+
+But on my lap-top it runs in about 1s per light-pair.
+
+And it DOES find the right light!
+
+Let's see what we can re-use for part 2?
