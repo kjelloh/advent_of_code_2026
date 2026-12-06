@@ -111,6 +111,30 @@ In hindsight it is obvious!
 
 So what is a smarter approach?
 
+You know what? I actually ran my solution on the input!
+
+* AND: It got the CORRECT answer!
+* SO: My thinking was in some sense correct?
+
+In part 2 we are to 'orient the grid'?!!
+
+* So it seems I was to unsensitive the the term 'GRID'?
+* I now assume the graph can in fact be placed to form a rectangular GRID?!
+    * Then outer corner lights are connected to two lights.
+    * Non corner perimeter lights are connected to three lights.
+    * Inner lights are all connected to four other lights.
+
+Ok, so I am now sure the graph can in fact be mapped onto a rectangular grid!
+
+For part 2 we are to fixate the lights with ID 1,2,3 onto pre-defined coordinates on the grid.
+
+* Then we are to determine the grid coordinates for light with ID 2026.
+
+Question is, How do I 'flatten' or map the graph onto the grid?
+
+* Maybe I can iterate from the three fixated light positions?
+* And then 'flood fill' the rest of the graph onto the grid? 
+
 ## 20261205
 
 See [Advent of code 2026 day 5](https://adventofcode.com/2026/day/5).
