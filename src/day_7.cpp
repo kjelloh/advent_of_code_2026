@@ -15,47 +15,81 @@
 #include "string_to_lines.cpp"
 #include "to_splits_view.cpp"
 #include "to_split_view.cpp"
-#include "Vec.cpp"
-#include "make_graph.cpp"
 
-enum class Relation {
+using Vec = std::pair<int,int>;
+Vec make_vec(std::string_view sx,std::string_view sy) {
+    return Vec{std::stoi(std::string(sx)),std::stoi(std::string(sy))};
+}
+
+enum Knowledge : int {
      Undefined
+    ,At 
     ,From
     ,Between
     ,Unknown
 };
 
-using Model = int;;
+using Instruction = std::tuple<
+     std::string_view // id
+    ,int // Knowledge
+    ,Vec // at or diff
+    ,std::string_view // id 1
+    ,std::string_view // id 2
+>;
 
-Model parse(int part,std::istream& in) {
+using Model = std::vector<Instruction>;
+
+Model parse(int part,std::string_view sv) {
     std::print("\n<PARSE>");
     Model result{};
-    auto sv = in_to_string(in);
     auto lines = string_to_lines(sv);
     for (auto line : lines) {
         std::print("\nline:{}",line);
         auto tokens = to_splits_view(line,' ');
-        std::print("\ntokens:{}",tokens);
+        std::print(" -> tokens:{}",tokens);
         if (line.contains("is at")) {
             auto lhs = tokens[0];
             auto pos = tokens[3];
             auto [sx,sy] = to_split_view(pos,',');
-            Vec at{std::stoi(std::string(sx)),std::stoi(std::string(sy))};
-            std::print(" -> AT: {} {}",lhs,at.to_string());
+            auto at = make_vec(sx,sy);
+            Instruction instr {
+                 lhs // std::string_view // id
+                ,Knowledge::At // ,Knowledge
+                ,at // ,Vec // at or diff
+                ,"" // ,std::string_view // id 1
+                ,"" // ,std::string_view // id 2
+            };
+            std::print("\n\tat {}",instr);
+            result.push_back(instr);
         }
         else if (line.contains("from")) {
             auto lhs = tokens[0];
             auto vec = tokens[2];
             auto rhs = tokens[4];
             auto [sx,sy] = to_split_view(vec,',');
-            Vec diff{std::stoi(std::string(sx)),std::stoi(std::string(sy))};
-            std::print(" -> FROM: {} {} {}",lhs,diff.to_string(),rhs);
+            auto diff = make_vec(sx,sy);
+            Instruction instr {
+                 lhs // std::string_view // id
+                ,Knowledge::From // ,Knowledge
+                ,diff // ,Vec // at or diff
+                ,rhs // ,std::string_view // id 1
+                ,"" // ,std::string_view // id 2
+
+            };
+            std::print("\n\tfrom {}",instr);
         }
         else if (line.contains("between")) {
             auto lhs = tokens[0];
             auto rhs1 = tokens[3];
             auto rhs2 = tokens[5];
-            std::print(" -> BETWEEN:{} {} {}",lhs,rhs1,rhs2);
+            Instruction instr {
+                 lhs // std::string_view // id
+                ,Knowledge::Between // ,Knowledge
+                ,Vec{} // ,Vec // at or diff
+                ,rhs1 // ,std::string_view // id 1
+                ,rhs2 // ,std::string_view // id 2
+            };
+            std::print("\n\tbetween {}",instr);
         }
         else {
             throw std::format("Failed to parse '{}'",line);
@@ -94,15 +128,18 @@ D is between E and B)"
 
     TEST(p1,parse_test_in) {
         std::istringstream in{test_in[0]};
-        auto model = parse(1,in);
-        EXPECT_TRUE(model>0);
+        auto sv = in_to_string(in);
+        auto model = parse(1,sv);
         std::println("");
+        EXPECT_TRUE(model.size()>0);
     }
 
     TEST(p1,solve_test_in) {
         std::istringstream in{test_in[0]};
-        auto model = parse(1,in);
+        auto sv = in_to_string(in);
+        auto model = parse(1,sv);
         auto result = solve_for(1,model);
+        std::println("");
         EXPECT_EQ(result,"10185,13797");
         std::println("");
     }
@@ -148,7 +185,8 @@ int main(int argc,char* argv[]) {
             size_t part = std::stoi(argv[1]);
             auto file = argv[2];
             std::fstream in{file};
-            auto model = parse(part,in);
+            auto sv = in_to_string(in);
+            auto model = parse(1,sv);
             auto result = solve_for(part,model);
             std::print("\nDay:{} Part:{} Answer:{}",DAY,part,result);
         }

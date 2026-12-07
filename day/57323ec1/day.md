@@ -298,3 +298,35 @@ You know, F* IT!
 
 Let's start over!
 
+* Lets take this in REALLY small and naive steps!
+* First we can just create 'what we know' about each vertex?
+* And put it all in a vector?
+
+This worked out quite well so far.
+
+* A plain vanilla tuple for the instruction
+
+```cpp
+using Instruction = std::tuple<
+     std::string_view // id
+    ,int // Knowledge
+    ,Vec // at or diff
+    ,std::string_view // id 1
+    ,std::string_view // id 2
+>;
+
+using Model = std::vector<Instruction>;
+```
+
+* Construct in place in parser (e.g., for 'at' instruction)
+
+```cpp
+            Instruction instr {
+                 lhs // std::string_view // id
+                ,Knowledge::At // ,Knowledge
+                ,at // ,Vec // at or diff
+                ,"" // ,std::string_view // id 1
+                ,"" // ,std::string_view // id 2
+            };
+
+```
