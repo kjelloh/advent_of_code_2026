@@ -281,3 +281,20 @@ The calls to add_edge are the correct ones.
 
 So why does the adjacency list of 'HKKD' get 'HWQR' as a member?
 
+Maybe a four 'between' example can shed some light?
+
+```text
+WKTCG at ??
+	Between VDQTK
+	Between JBMPJ
+	Between RBDT
+	Between HQTFNC
+```
+
+* I spend too much time shoving my solution into standard data structures like Graph!
+* And tried to re-use my integer Graph from yesterday.
+
+You know, F* IT!
+
+Let's start over!
+

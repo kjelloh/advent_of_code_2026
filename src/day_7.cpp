@@ -25,105 +25,7 @@ enum class Relation {
     ,Unknown
 };
 
-struct RelationWeight {
-    Relation relation;
-    Vec diff{}; // diff for relation from
-    auto operator<=>(RelationWeight const&) const = default;
-    std::string to_string() const {
-        std::string result{"?RelationWeight?"};
-        switch (relation) {
-            case Relation::From: 
-                result = std::format("{} From",diff.to_string()); 
-            break;
-            case Relation::Between: 
-                result = std::format("Between");
-            break;
-            default: break;
-        }
-        return result;
-    }
-}; // Relation
-
-using Edge = std::pair<size_t,size_t>;
-class ShovelGraph {
-public:
-    ShovelGraph& add_vertex(std::string const& sv,std::optional<Vec> maybe_p) {
-        {
-            // DEBUG Can I trigger on lhs 'HKKD'  and rhs 'HWQR'
-            if (sv == "HWQR") std::print("\nadd_vertex{}",sv);
-        }
-        auto int_v = this->to_int_v(sv,maybe_p);
-        return *this;
-    }
-    ShovelGraph& add_edge(std::string const& lhs,std::string const& rhs,RelationWeight rw) {
-        {
-            // DEBUG Can I trigger on lhs 'HKKD'  and rhs 'HWQR'
-            if (rhs == "HWQR") std::print("\n add_edge {} {}",lhs,rhs);
-        }
-
-        auto int_lhs = this->to_int_v(lhs,std::nullopt);
-        auto int_rhs = this->to_int_v(rhs,std::nullopt);
-        m_graph.add_edge(int_lhs,int_rhs);
-        m_e2w[Edge{int_lhs,int_rhs}] = rw;
-        return *this;
-    }
-
-    size_t v_count() const {return m_graph.v_count();}
-    size_t e_count() const {return m_graph.e_count();}
-    
-    std::string to_string() const {
-        std::string result{};
-        for (auto const& adj : m_graph.adjs()) {
-            auto int_lhs = adj.first;
-            auto maybe_p = m_v2p.at(int_lhs);
-            auto lhs = m_v2s[int_lhs];
-            result += std::format(
-                "\n{} at {}"
-                ,lhs
-                ,maybe_p?maybe_p.value().to_string():"??"
-            );
-
-            for (auto const& int_rhs : adj.second) {
-                Edge edge{int_lhs,int_rhs};
-                auto relation = m_e2w.at(edge);
-                auto rhs = m_v2s[int_rhs];
-                result += std::format(
-                    "\n\t{} {}"
-                    ,relation.to_string()
-                    ,rhs
-                );
-            }
-        }
-        result += std::format("\nV:{} E:{}",m_graph.v_count(),m_graph.e_count());
-        return result;
-    }
-
-private:
-    size_t to_int_v(std::string const& sv,std::optional<Vec> maybe_p) {
-        size_t result{};
-        auto iter = std::ranges::find(
-             m_v2s
-            ,sv
-        );
-        if (iter == m_v2s.end()) {
-            size_t int_v = m_v2s.size();
-            m_v2s.push_back(sv);
-            m_graph.add_vertex(int_v);
-            m_v2p[int_v] = maybe_p;
-            result = int_v;
-        }
-        else {
-            result = std::distance(m_v2s.begin(),iter);
-        }
-        return result;
-    }
-    std::vector<std::string> m_v2s{};
-    std::map<Edge,RelationWeight> m_e2w{};
-    std::map<size_t,std::optional<Vec>> m_v2p{};
-    Graph m_graph{MakeDirected::True};
-}; // ShovelGraph
-
-using Model = ShovelGraph;
+using Model = int;;
 
 Model parse(int part,std::istream& in) {
     std::print("\n<PARSE>");
@@ -140,7 +42,6 @@ Model parse(int part,std::istream& in) {
             auto [sx,sy] = to_split_view(pos,',');
             Vec at{std::stoi(std::string(sx)),std::stoi(std::string(sy))};
             std::print(" -> AT: {} {}",lhs,at.to_string());
-            result.add_vertex(std::string(lhs),at);
         }
         else if (line.contains("from")) {
             auto lhs = tokens[0];
@@ -149,48 +50,26 @@ Model parse(int part,std::istream& in) {
             auto [sx,sy] = to_split_view(vec,',');
             Vec diff{std::stoi(std::string(sx)),std::stoi(std::string(sy))};
             std::print(" -> FROM: {} {} {}",lhs,diff.to_string(),rhs);
-            result.add_edge(
-                 std::string(lhs)
-                ,std::string(rhs)
-                ,RelationWeight{
-                     .relation = Relation::From
-                    ,.diff = diff
-                }
-            );
         }
         else if (line.contains("between")) {
             auto lhs = tokens[0];
             auto rhs1 = tokens[3];
             auto rhs2 = tokens[5];
             std::print(" -> BETWEEN:{} {} {}",lhs,rhs1,rhs2);
-            result.add_edge(
-                 std::string(lhs)
-                ,std::string(rhs1)
-                ,RelationWeight{
-                     .relation = Relation::Between
-                }
-            );
-            result.add_edge(
-                 std::string(lhs)
-                ,std::string(rhs2)
-                ,RelationWeight{
-                     .relation = Relation::Between
-                }
-            );
         }
         else {
             throw std::format("Failed to parse '{}'",line);
         }
     }
 
-    std::print("\nmodel:{}",result.to_string());
+    std::print("\nmodel:{}",result);
 
     return result;
 }
 
 std::string solve_for(int part,Model model) {
     std::string answer{"??,??"};
-    std::print("\n{}",model.to_string());
+    std::print("\n{}",model);
 
     if (part==1) {
     }
@@ -216,7 +95,7 @@ D is between E and B)"
     TEST(p1,parse_test_in) {
         std::istringstream in{test_in[0]};
         auto model = parse(1,in);
-        EXPECT_TRUE(model.v_count()>0);
+        EXPECT_TRUE(model>0);
         std::println("");
     }
 
