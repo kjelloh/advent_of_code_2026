@@ -29,9 +29,22 @@ struct RelationWeight {
     Relation relation;
     Vec diff{}; // diff for relation from
     auto operator<=>(RelationWeight const&) const = default;
+    std::string to_string() const {
+        std::string result{"?RelationWeight?"};
+        switch (relation) {
+            case Relation::From: 
+                result = std::format("{} From",diff.to_string()); 
+            break;
+            case Relation::Between: 
+                result = std::format("Between");
+            break;
+            default: break;
+        }
+        return result;
+    }
 }; // Relation
 
-using Edge = std::tuple<size_t,size_t>;
+using Edge = std::pair<size_t,size_t>;
 class ShovelGraph {
 public:
     ShovelGraph& add_vertex(std::string const& sv,std::optional<Vec> maybe_p) {
@@ -41,7 +54,7 @@ public:
     ShovelGraph& add_edge(std::string const& lhs,std::string const& rhs,RelationWeight rw) {
         auto int_lhs = this->to_int_v(lhs,std::nullopt);
         auto int_rhs = this->to_int_v(rhs,std::nullopt);
-        if (int_rhs<int_lhs) std::swap(int_lhs,int_rhs); // normalize
+        m_graph.add_edge(int_lhs,int_rhs);
         m_e2w[Edge{int_lhs,int_rhs}] = rw;
         return *this;
     }
@@ -50,32 +63,55 @@ public:
     size_t e_count() const {return m_graph.e_count();}
     
     std::string to_string() const {
-        return m_graph.to_string();
+        std::string result{};
+        for (auto const& adj : m_graph.adjs()) {
+            auto int_lhs = adj.first;
+            auto maybe_p = m_v2p.at(int_lhs);
+            auto lhs = m_v2s[int_lhs];
+            result += std::format(
+                "\n{} at {}"
+                ,lhs
+                ,maybe_p?maybe_p.value().to_string():"??"
+            );
+
+            for (auto const& int_rhs : adj.second) {
+                Edge edge{int_lhs,int_rhs};
+                auto relation = m_e2w.at(edge);
+                auto rhs = m_v2s[int_rhs];
+                result += std::format(
+                    "\n\t{} {}"
+                    ,relation.to_string()
+                    ,rhs
+                );
+            }
+        }
+        result += std::format("\nV:{} E:{}",m_graph.v_count(),m_graph.e_count());
+        return result;
     }
 
 private:
     size_t to_int_v(std::string const& sv,std::optional<Vec> maybe_p) {
         size_t result{};
         auto iter = std::ranges::find(
-             m_s2v
+             m_v2s
             ,sv
         );
-        if (iter == m_s2v.end()) {
-            size_t int_v = m_s2v.size();
-            m_s2v.push_back(sv);
+        if (iter == m_v2s.end()) {
+            size_t int_v = m_v2s.size();
+            m_v2s.push_back(sv);
             m_graph.add_vertex(int_v);
             m_v2p[int_v] = maybe_p;
             result = int_v;
         }
         else {
-            result = std::distance(m_s2v.begin(),iter);
+            result = std::distance(m_v2s.begin(),iter);
         }
         return result;
     }
-    std::vector<std::string> m_s2v{};
+    std::vector<std::string> m_v2s{};
     std::map<Edge,RelationWeight> m_e2w{};
     std::map<size_t,std::optional<Vec>> m_v2p{};
-    Graph m_graph{};
+    Graph m_graph{MakeDirected::True};
 }; // ShovelGraph
 
 using Model = ShovelGraph;

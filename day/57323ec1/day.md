@@ -224,3 +224,28 @@ You know what? Lets skip the idea of being fancy and have an integer vertex grap
 
 So then we can instead just make our ShovelGraph directional and just use the string names as nodes?
 
+I decided to carry buy making my int graph be configurable to a directed graph.
+
+So now I seem to have a log of the example graph?
+
+```text
+A at (10606,13707)
+B at ??
+        (17,-161) From A
+C at ??
+        (-91,60) From D
+D at ??
+        Between B
+        Between E
+E at (10379,13888)
+G at ??
+        (0,0) From H
+H at ??
+SHOVEL at ??
+        Between C
+        Between F
+F at ??
+V:9 E:7
+```
+
+Seems to comply with the example input as far as I can tell?

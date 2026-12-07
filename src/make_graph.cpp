@@ -1,6 +1,14 @@
+enum class MakeDirected {
+    Unknown
+    ,True
+    ,False
+    ,Undefined
+};
 class Graph {
 public:
     using AdjacencyList = std::map<size_t,std::set<size_t>>;
+    Graph(MakeDirected make_directed = MakeDirected::False) 
+        : m_make_directed{make_directed} {} 
     std::string to_string() const {
         std::string result{};
         for (auto const& adj : m_adjs) {
@@ -16,7 +24,7 @@ public:
     Graph& add_edge(size_t lhs,size_t rhs) {
         // Unidirectional
         m_adjs[lhs].insert(rhs);
-        m_adjs[rhs].insert(lhs);
+        if (m_make_directed == MakeDirected::False) m_adjs[rhs].insert(lhs);
         return *this;
     }
     size_t v_count() const {
@@ -33,7 +41,8 @@ public:
                 return acc;
             }
         );
-        return count/2; // unidirectional
+        if (m_make_directed == MakeDirected::False) return count/2; // unidirectional
+        return count; // all unique
     }
     AdjacencyList const& adjs() const {
         return m_adjs;
@@ -43,6 +52,7 @@ public:
         return m_adjs.at(v);
     }
 private:
+    MakeDirected m_make_directed;
     AdjacencyList m_adjs{};
 }; // Graph
 size_t to_int_vertex(std::string_view v) {
