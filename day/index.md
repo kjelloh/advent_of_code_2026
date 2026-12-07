@@ -4,4 +4,5 @@
 1. [--- Day 4: Perilous Pier ---](a036a267/day.md)
 1. [--- Day 5: Rhythmic Factory ---](818ca3c6/day.md)
 1. [--- Day 6: Obscured Airfield ---](f53bc6f3/day.md)
+1. [--- Day 7: Lava Flows ---](57323ec1/day.md)
 1. [day 0](30228c03/day.md)

@@ -30,9 +30,8 @@ Model parse(int part,std::istream& in) {
     return result;
 }
 
-std::string solve_for(int part,std::istream& in) {
-    std::string answer{"??"};
-    auto model = parse(part,in);
+std::string solve_for(int part,Model model) {
+    std::string answer{"??,??"};
     std::print("\n{}",model);
 
     if (part==1) {
@@ -46,13 +45,28 @@ std::string solve_for(int part,std::istream& in) {
 
 namespace test {
 std::vector<std::string> test_in = {
-R"()"
+R"(A is at 10606,13707
+B is +17,-161 from A
+C is -91,+60 from D
+E is at 10379,13888
+G is +0,-0 from H
+SHOVEL is between F and C
+F is at 9960,13817
+D is between E and B)"
 };
 
     TEST(p1,parse_test_in) {
         std::istringstream in{test_in[0]};
         auto model = parse(1,in);
         EXPECT_TRUE(model>0);
+        std::println("");
+    }
+
+    TEST(p1,solve_test_in) {
+        std::istringstream in{test_in[0]};
+        auto model = parse(1,in);
+        auto result = solve_for(1,model);
+        EXPECT_EQ(result,"10185,13797");
         std::println("");
     }
 
@@ -97,7 +111,8 @@ int main(int argc,char* argv[]) {
             size_t part = std::stoi(argv[1]);
             auto file = argv[2];
             std::fstream in{file};
-            auto result = solve_for(part,in);
+            auto model = parse(part,in);
+            auto result = solve_for(part,model);
             std::print("\nDay:{} Part:{} Answer:{}",DAY,part,result);
         }
         else {
