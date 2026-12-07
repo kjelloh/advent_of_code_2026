@@ -34,19 +34,18 @@ struct RelationWeight {
 using Edge = std::tuple<size_t,size_t>;
 class ShovelGraph {
 public:
-    ShovelGraph& add_vertex(std::string const& v,std::optional<Vec> maybe_w) {
-        auto iter = std::ranges::find(
-             m_s2v
-            ,v
-        );
-        if (iter == m_s2v.end()) {
-            m_s2v.push_back(v);
-            size_t int_v = m_s2v.size()-1;
-            m_graph.add_vertex(int_v);
-            m_v2p[int_v] = maybe_w;
-        }
+    ShovelGraph& add_vertex(std::string const& sv,std::optional<Vec> maybe_p) {
+        auto int_v = this->to_int_v(sv,maybe_p);
         return *this;
     }
+    ShovelGraph& add_edge(std::string const& lhs,std::string const& rhs,RelationWeight rw) {
+        auto int_lhs = this->to_int_v(lhs,std::nullopt);
+        auto int_rhs = this->to_int_v(rhs,std::nullopt);
+        if (int_rhs<int_lhs) std::swap(int_lhs,int_rhs); // normalize
+        m_e2w[Edge{int_lhs,int_rhs}] = rw;
+        return *this;
+    }
+
     size_t v_count() const {return m_graph.v_count();}
     size_t e_count() const {return m_graph.e_count();}
     
@@ -55,6 +54,24 @@ public:
     }
 
 private:
+    size_t to_int_v(std::string const& sv,std::optional<Vec> maybe_p) {
+        size_t result{};
+        auto iter = std::ranges::find(
+             m_s2v
+            ,sv
+        );
+        if (iter == m_s2v.end()) {
+            size_t int_v = m_s2v.size();
+            m_s2v.push_back(sv);
+            m_graph.add_vertex(int_v);
+            m_v2p[int_v] = maybe_p;
+            result = int_v;
+        }
+        else {
+            result = std::distance(m_s2v.begin(),iter);
+        }
+        return result;
+    }
     std::vector<std::string> m_s2v{};
     std::map<Edge,RelationWeight> m_e2w{};
     std::map<size_t,std::optional<Vec>> m_v2p{};
@@ -87,12 +104,34 @@ Model parse(int part,std::istream& in) {
             auto [sx,sy] = to_split_view(vec,',');
             Vec diff{std::stoi(std::string(sx)),std::stoi(std::string(sy))};
             std::print(" -> FROM: {} {} {}",lhs,diff.to_string(),rhs);
+            result.add_edge(
+                 std::string(lhs)
+                ,std::string(rhs)
+                ,RelationWeight{
+                     .relation = Relation::From
+                    ,.diff = diff
+                }
+            );
         }
         else if (line.contains("between")) {
             auto lhs = tokens[0];
             auto rhs1 = tokens[3];
             auto rhs2 = tokens[5];
             std::print(" -> BETWEEN:{} {} {}",lhs,rhs1,rhs2);
+            result.add_edge(
+                 std::string(lhs)
+                ,std::string(rhs1)
+                ,RelationWeight{
+                     .relation = Relation::Between
+                }
+            );
+            result.add_edge(
+                 std::string(lhs)
+                ,std::string(rhs2)
+                ,RelationWeight{
+                     .relation = Relation::Between
+                }
+            );
         }
         else {
             throw std::format("Failed to parse '{}'",line);

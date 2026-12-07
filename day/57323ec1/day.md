@@ -172,3 +172,55 @@ Does this mean I should implement this with lookup tables?
 It seems the right thing to do?
 
 Let's try!
+
+Well, OK. My design does not compose?
+
+* The API is to add vertex and edges using the string names.
+* But then I need to create or look up the integer vertex somehow.
+* I fail to get this to flow easily?
+* For add_vertex I need to check if the string vertex already exist.
+    * If it does then what? Ignore?
+    * But it comes with an optional position.
+    * Hm, maybe I shall use different calls for new vertex and existing ones?
+    * But then for add_edge I don't know if the vertex already exist?
+    * What a mess?
+
+So I made some design decisions to carry on.
+
+* I made a helper to_int_v that JIT-creates the vertex if it does not exist.
+* I then used it for add_edge to be able to get the integer id edge.
+
+But tne I had another issue.
+
+* I need to normalize the edge to ensure look-up always succeeds!
+* An edge is the same edge regardless of vertex 1 and 2 order!
+
+```cpp
+    ShovelGraph& add_edge(std::string const& lhs,std::string const& rhs,RelationWeight rw) {
+        auto int_lhs = this->to_int_v(lhs,std::nullopt);
+        auto int_rhs = this->to_int_v(rhs,std::nullopt);
+        if (int_rhs<int_lhs) std::swap(int_lhs,int_rhs); // normalize
+        m_e2w[Edge{int_lhs,int_rhs}] = rw;
+        return *this;
+    }
+```
+
+I feel I am digging my grave here? Will this design actually allow me to be efficient?
+
+DARN! This graph IS directional?!!
+
+* If A is 'between' B and C
+* Then B is NOT 'between' A!!
+
+OK. So is there a problem if I make the graph directional?
+
+But WAIT! There IS a relation back from B and C to A for a 'between' relationship!
+
+* B relates to A as, what (parent)?
+
+You know what? Lets skip the idea of being fancy and have an integer vertex graph in the bottom?
+
+* My existing integer graph is unidirectional, so I can NOT reuse it.
+
+So then we can instead just make our ShovelGraph directional and just use the string names as nodes?
+
