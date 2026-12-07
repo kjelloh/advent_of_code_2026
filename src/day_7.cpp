@@ -16,14 +16,52 @@
 #include "to_splits_view.cpp"
 #include "to_split_view.cpp"
 #include "Vec.cpp"
+#include "make_graph.cpp"
 
-class SparseStringGrid {
+enum class Relation {
+     Undefined
+    ,From
+    ,Between
+    ,Unknown
+};
+
+struct RelationWeight {
+    Relation relation;
+    Vec diff{}; // diff for relation from
+    auto operator<=>(RelationWeight const&) const = default;
+}; // Relation
+
+using Edge = std::tuple<size_t,size_t>;
+class ShovelGraph {
 public:
-private:
-    std::map<Vec,std::string> m_grid{};
-}; // SparseStringGrid
+    ShovelGraph& add_vertex(std::string const& v,std::optional<Vec> maybe_w) {
+        auto iter = std::ranges::find(
+             m_s2v
+            ,v
+        );
+        if (iter == m_s2v.end()) {
+            m_s2v.push_back(v);
+            size_t int_v = m_s2v.size()-1;
+            m_graph.add_vertex(int_v);
+            m_v2p[int_v] = maybe_w;
+        }
+        return *this;
+    }
+    size_t v_count() const {return m_graph.v_count();}
+    size_t e_count() const {return m_graph.e_count();}
+    
+    std::string to_string() const {
+        return m_graph.to_string();
+    }
 
-using Model = int;
+private:
+    std::vector<std::string> m_s2v{};
+    std::map<Edge,RelationWeight> m_e2w{};
+    std::map<size_t,std::optional<Vec>> m_v2p{};
+    Graph m_graph{};
+}; // ShovelGraph
+
+using Model = ShovelGraph;
 
 Model parse(int part,std::istream& in) {
     std::print("\n<PARSE>");
@@ -40,6 +78,7 @@ Model parse(int part,std::istream& in) {
             auto [sx,sy] = to_split_view(pos,',');
             Vec at{std::stoi(std::string(sx)),std::stoi(std::string(sy))};
             std::print(" -> AT: {} {}",lhs,at.to_string());
+            result.add_vertex(std::string(lhs),at);
         }
         else if (line.contains("from")) {
             auto lhs = tokens[0];
@@ -60,14 +99,14 @@ Model parse(int part,std::istream& in) {
         }
     }
 
-    std::print("\nmodel:{}",result);
+    std::print("\nmodel:{}",result.to_string());
 
     return result;
 }
 
 std::string solve_for(int part,Model model) {
     std::string answer{"??,??"};
-    std::print("\n{}",model);
+    std::print("\n{}",model.to_string());
 
     if (part==1) {
     }
@@ -93,7 +132,7 @@ D is between E and B)"
     TEST(p1,parse_test_in) {
         std::istringstream in{test_in[0]};
         auto model = parse(1,in);
-        EXPECT_TRUE(model>0);
+        EXPECT_TRUE(model.v_count()>0);
         std::println("");
     }
 

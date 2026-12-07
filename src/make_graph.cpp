@@ -1,7 +1,7 @@
 class Graph {
 public:
     using AdjacencyList = std::map<size_t,std::set<size_t>>;
-    std::string to_string() {
+    std::string to_string() const {
         std::string result{};
         for (auto const& adj : m_adjs) {
             result += std::format("\n{}",adj);
@@ -23,7 +23,7 @@ public:
         // vertex count
         return m_adjs.size();
     }
-    size_t e_count() {
+    size_t e_count() const {
         auto count = std::accumulate(
             m_adjs.begin()
             ,m_adjs.end()
