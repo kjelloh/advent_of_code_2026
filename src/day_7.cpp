@@ -13,6 +13,7 @@
 
 #include "in_to_string.cpp"
 #include "string_to_lines.cpp"
+#include "to_splits_view.cpp"
 
 using Model = int;
 
@@ -23,6 +24,28 @@ Model parse(int part,std::istream& in) {
     auto lines = string_to_lines(sv);
     for (auto line : lines) {
         std::print("\nline:{}",line);
+        auto tokens = to_splits_view(line,' ');
+        std::print("\ntokens:{}",tokens);
+        if (line.contains("is at")) {
+            auto lhs = tokens[0];
+            auto pos = tokens[3];
+            std::print(" -> AT: {} {}",lhs,pos);
+        }
+        else if (line.contains("from")) {
+            auto lhs = tokens[0];
+            auto vec = tokens[2];
+            auto rhs = tokens[4];
+            std::print(" -> FROM: {} {} {}",lhs,vec,rhs);
+        }
+        else if (line.contains("between")) {
+            auto lhs = tokens[0];
+            auto rhs1 = tokens[3];
+            auto rhs2 = tokens[5];
+            std::print(" -> BETWEEN:{} {} {}",lhs,rhs1,rhs2);
+        }
+        else {
+            throw std::format("Failed to parse '{}'",line);
+        }
     }
 
     std::print("\nmodel:{}",result);
