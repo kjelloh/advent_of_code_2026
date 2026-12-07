@@ -126,12 +126,40 @@ F is at 9960,13817
 D is between E and B)"
 };
 
+    class P1Test : public ::testing::Test {
+    protected:
+        decltype(parse(1, std::string_view{})) model;
+
+        void SetUp() override {
+            std::istringstream in{test_in[0]};
+            auto sv = in_to_string(in);
+            model = parse(1, sv);
+        }
+    };
+
     TEST(p1,parse_test_in) {
         std::istringstream in{test_in[0]};
         auto sv = in_to_string(in);
         auto model = parse(1,sv);
         std::println("");
         EXPECT_TRUE(model.size()>0);
+    }
+
+    TEST_F(P1Test,example_locate_shovel) {
+        // SHOVEL is between F and C. F is at 9960,13817, but C is unknown.
+        auto iter = std::ranges::find_if(
+            model
+            ,[](auto instr){
+                auto [id,knowledge,vec,id2,id3] = instr;
+                return id == "SHOVEL";
+            }
+        );
+        // C is -91,+60 from D, but the location of D is unknown.
+        // D is between E (at 10379,13888) and B (unknown).
+        // B is +17,-161 from A (which is at 10606,13707). So, B must be at 10623,13546.
+        // Now that B and E are known, D must be exactly halfway between them at 10501,13717.
+        // That means C must be at 10410,13777 (-91,+60 from D).
+        // Since SHOVEL is exactly halfway between F (9960,13817) and C, SHOVEL must be at 10185,13797.    
     }
 
     TEST(p1,solve_test_in) {
