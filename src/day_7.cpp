@@ -14,6 +14,14 @@
 #include "in_to_string.cpp"
 #include "string_to_lines.cpp"
 #include "to_splits_view.cpp"
+#include "to_split_view.cpp"
+#include "Vec.cpp"
+
+class SparseStringGrid {
+public:
+private:
+    std::map<Vec,std::string> m_grid{};
+}; // SparseStringGrid
 
 using Model = int;
 
@@ -29,13 +37,17 @@ Model parse(int part,std::istream& in) {
         if (line.contains("is at")) {
             auto lhs = tokens[0];
             auto pos = tokens[3];
-            std::print(" -> AT: {} {}",lhs,pos);
+            auto [sx,sy] = to_split_view(pos,',');
+            Vec at{std::stoi(std::string(sx)),std::stoi(std::string(sy))};
+            std::print(" -> AT: {} {}",lhs,at.to_string());
         }
         else if (line.contains("from")) {
             auto lhs = tokens[0];
             auto vec = tokens[2];
             auto rhs = tokens[4];
-            std::print(" -> FROM: {} {} {}",lhs,vec,rhs);
+            auto [sx,sy] = to_split_view(vec,',');
+            Vec diff{std::stoi(std::string(sx)),std::stoi(std::string(sy))};
+            std::print(" -> FROM: {} {} {}",lhs,diff.to_string(),rhs);
         }
         else if (line.contains("between")) {
             auto lhs = tokens[0];
