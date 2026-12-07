@@ -31,7 +31,7 @@ enum Knowledge : int {
 
 using Instruction = std::tuple<
      std::string_view // id
-    ,int // Knowledge
+    ,std::string // Knowledge at,from,between
     ,Vec // at or diff
     ,std::string_view // id 1
     ,std::string_view // id 2
@@ -54,7 +54,7 @@ Model parse(int part,std::string_view sv) {
             auto at = make_vec(sx,sy);
             Instruction instr {
                  lhs // std::string_view // id
-                ,Knowledge::At // ,Knowledge
+                ,"at" // ,Knowledge
                 ,at // ,Vec // at or diff
                 ,"" // ,std::string_view // id 1
                 ,"" // ,std::string_view // id 2
@@ -70,7 +70,7 @@ Model parse(int part,std::string_view sv) {
             auto diff = make_vec(sx,sy);
             Instruction instr {
                  lhs // std::string_view // id
-                ,Knowledge::From // ,Knowledge
+                ,"from" // ,Knowledge
                 ,diff // ,Vec // at or diff
                 ,rhs // ,std::string_view // id 1
                 ,"" // ,std::string_view // id 2
@@ -84,7 +84,7 @@ Model parse(int part,std::string_view sv) {
             auto rhs2 = tokens[5];
             Instruction instr {
                  lhs // std::string_view // id
-                ,Knowledge::Between // ,Knowledge
+                ,"between" // ,Knowledge
                 ,Vec{} // ,Vec // at or diff
                 ,rhs1 // ,std::string_view // id 1
                 ,rhs2 // ,std::string_view // id 2

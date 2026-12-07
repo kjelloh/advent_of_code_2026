@@ -330,3 +330,11 @@ using Model = std::vector<Instruction>;
             };
 
 ```
+
+We can simplify even further if we dare to use a readable string as the 'type' of knowledge.
+
+Now the vector of tuples can be printed by-default by C++23 std lib.
+
+```text
+[("A", "at", (10606, 13707), "", ""), ("E", "at", (10379, 13888), "", ""), ("F", "at", (9960, 13817), "", "")]
+```
