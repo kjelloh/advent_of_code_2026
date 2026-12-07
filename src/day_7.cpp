@@ -48,10 +48,19 @@ using Edge = std::pair<size_t,size_t>;
 class ShovelGraph {
 public:
     ShovelGraph& add_vertex(std::string const& sv,std::optional<Vec> maybe_p) {
+        {
+            // DEBUG Can I trigger on lhs 'HKKD'  and rhs 'HWQR'
+            if (sv == "HWQR") std::print("\nadd_vertex{}",sv);
+        }
         auto int_v = this->to_int_v(sv,maybe_p);
         return *this;
     }
     ShovelGraph& add_edge(std::string const& lhs,std::string const& rhs,RelationWeight rw) {
+        {
+            // DEBUG Can I trigger on lhs 'HKKD'  and rhs 'HWQR'
+            if (rhs == "HWQR") std::print("\n add_edge {} {}",lhs,rhs);
+        }
+
         auto int_lhs = this->to_int_v(lhs,std::nullopt);
         auto int_rhs = this->to_int_v(rhs,std::nullopt);
         m_graph.add_edge(int_lhs,int_rhs);

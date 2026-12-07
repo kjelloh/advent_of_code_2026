@@ -249,3 +249,35 @@ V:9 E:7
 ```
 
 Seems to comply with the example input as far as I can tell?
+
+If I now apply this to my input I can draw some conclusions.
+
+* I get vertices that has three 'between' relations?
+
+```text
+HKKD at ??
+	Between BRF
+	Between HWQR
+	Between GH
+```
+
+Is there a bug in my code?
+
+* Input 'line:HKKD is between GH and BRF' ok
+* So where does the 'HWQR' come from?
+
+    * line:HKKD is between BRF and HWQR
+    * line:HWQR is between HHQS and MCNDC
+
+So it seems I somehow still add an edge both ways?
+
+Can I trigger on lhs 'HKKD'  and rhs 'HWQR'
+
+The calls to add_edge are the correct ones.
+
+* add_edge(HWQR,HHQS)
+* add_edge(HWQR,MCNDC)
+* add_edge(HKKD,HWQR)
+
+So why does the adjacency list of 'HKKD' get 'HWQR' as a member?
+
