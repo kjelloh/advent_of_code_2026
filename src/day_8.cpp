@@ -15,6 +15,7 @@
 #include "string_to_lines.cpp"
 #include "to_splits_view.cpp"
 
+// seed,start,length
 using Model = std::tuple<std::string,int,int>;
 
 Model parse(int part,std::string_view sv) {
@@ -63,29 +64,7 @@ Password length: 8)"
 
     class P1Test : public ::testing::Test {
     protected:
-        decltype(parse(1, std::string_view{})) model;
-
-        void SetUp() override {
-            std::istringstream in{test_in[0]};
-            // static so that it stays put while parsing on it with std::string_view
-            static auto s = in_to_string(in);
-            model = parse(1, s);
-        }
-    };
-
-    TEST(p1,parse_test_in) {
-        std::istringstream in{test_in[0]};
-        auto s = in_to_string(in);
-        auto model = parse(1, s);
-        std::println("");
-        auto [seed,start,length] = model;
-        EXPECT_EQ(seed,"abcde");
-        EXPECT_EQ(start,60);
-        EXPECT_EQ(length,8);
-    }
-
-    TEST_F(P1Test,test_driven_dev) {
-        std::vector<std::string> expected{
+        const std::vector<std::string> EXPECTED{
             // Step 1:
             // abcdea
              "abcdea"
@@ -131,66 +110,62 @@ Password length: 8)"
             ,"abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc"
 
         };
+
+        decltype(parse(1, std::string_view{})) model;
+
+        void SetUp() override {
+            std::istringstream in{test_in[0]};
+            // static so that it stays put while parsing on it with std::string_view
+            static auto s = in_to_string(in);
+            model = parse(1, s);
+        }
+    };
+
+    TEST(p1,parse_test_in) {
+        std::istringstream in{test_in[0]};
+        auto s = in_to_string(in);
+        auto model = parse(1, s);
+        std::println("");
+        auto [seed,start,length] = model;
+        EXPECT_EQ(seed,"abcde");
+        EXPECT_EQ(start,60);
+        EXPECT_EQ(length,8);
+    }
+
+    TEST_F(P1Test,test_driven_dev) {
         auto [seed,start,length] = model;
         std::string current = seed;
-        size_t step{1};
+
+        for (size_t step=1;step<=EXPECTED.size();++step) {
+            auto ix = step-1;
+            auto lx = step;
+            std::string_view snippet{&current[ix],lx};
+            auto next = current + std::string(
+                snippet.rbegin()
+                ,snippet.rend()
+            );
+            std::print("\n\tstep:{} -> next:'{}'",step,next);
+            std::print("\n");
+            EXPECT_EQ(next,EXPECTED[ix]);
+
+            current = next;
+        }
 
         // Step 1:
         // abcde
         // ^    v
         // abcdea
 
-        {
-            auto ix = step-1;
-            auto lx = step;
-            std::string_view snippet{&current[ix],lx};
-            auto next = current + std::string(
-                snippet.rbegin()
-                ,snippet.rend()
-            );
-            EXPECT_EQ(next,expected[ix]);
-
-            current = next;
-            ++step;
-        }
-
         // Step 2:
         // abcdea
         //  ^^   vv
         // abcdeacb
 
-        {
-            auto ix = step-1;
-            auto lx = step;
-            std::string_view snippet{&current[ix],lx};
-            auto next = current + std::string(
-                snippet.rbegin()
-                ,snippet.rend()
-            );
-            EXPECT_EQ(next,expected[ix]);
-
-            current = next;
-            ++step;
-        }
 
         // Step 3:
         // abcdeacb
         //   ^^^   vvv
         // abcdeacbedc
-
-        {
-            auto ix = step-1;
-            auto lx = step;
-            std::string_view snippet{&current[ix],lx};
-            auto next = current + std::string(
-                snippet.rbegin()
-                ,snippet.rend()
-            );
-            EXPECT_EQ(next,expected[ix]);
-
-            current = next;
-            ++step;
-        }
 
 
         // Step 4:
@@ -231,7 +206,13 @@ Password length: 8)"
         // Step 11:
         // abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccd
         //           ^^^^^^^^^^^                                       vvvvvvvvvvv
-        // abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc        
+        // abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc
+
+// Password starting at 60th letter, 8 letters long:
+// abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc
+//                                                            ^^^^^^^^
+        auto answer = current.substr(start-1,length);
+        EXPECT_EQ(answer,"dceacbed");
     }
 
     TEST_F(P1Test,solve_test_in) {
