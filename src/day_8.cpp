@@ -51,9 +51,7 @@ std::string solve_for(int part,Model model) {
         std::string current = seed;
 
         for (size_t step=1;true;++step) {
-            auto ix = step-1;
-            auto lx = step;
-            std::string_view snippet{&current[ix],lx};
+            std::string_view snippet{&current[step-1],step};
             auto next = current + std::string(
                 snippet.rbegin()
                 ,snippet.rend()
@@ -145,6 +143,8 @@ Password length: 8)"
             model = parse(1, s);
         }
     };
+
+    using P2Test = P1Test;
 
     TEST(p1,parse_test_in) {
         std::istringstream in{test_in[0]};
@@ -246,9 +246,62 @@ Password length: 8)"
         EXPECT_EQ(answer,"dceacbed");
     }
 
+    TEST_F(P2Test,test_driven_dev_p2) {
+        auto [seed,start,length] = model;
+        // start += 100000000000000;
+        std::string current = seed;
+        std::string answer="??";
+
+        const size_t DEBUG_MAX_STEPS = 10;
+
+        size_t snippet_paste_ix{seed.size()};
+        std::string password{};
+
+        for (size_t step=1;step<=EXPECTED.size();++step) {
+            auto ix = step-1;
+            auto lx = step;
+            std::string_view snippet{&current[ix],lx};
+
+            // This is the index where the snippet we generated will be appended to the output
+            // We need it to be able to detect the password range after we have stopped to extend the output
+            snippet_paste_ix += snippet.size();
+
+            // 1. We need an expression for the step that surely generates what we need for the password.
+            bool password_overlaps_with_snippet{false};
+
+            // 2. We need an expression for the step when we surely can stop extending the output!
+            bool this_snippet_will_be_consumed{true};
+
+            if (this_snippet_will_be_consumed) current += std::string(
+                snippet.rbegin()
+                ,snippet.rend()
+            );
+
+            // 3. We need a way to handle password range that overlaps with two outputs
+            if (password_overlaps_with_snippet) {
+                // Pick from snippet to password
+                // TODO...
+
+                bool whole_password_is_picked{false};
+                if (whole_password_is_picked) {
+                    answer = password;
+                    break;    
+                }
+            }
+
+            if (step>DEBUG_MAX_STEPS) {
+                answer = std::format("BREAK on DEBUG_MAX_STEPS:{}",step);
+                break;
+            }
+        }
+
+
+        EXPECT_EQ(answer,"edebcaac");
+    }
+
     auto run_selected_tests(int part) {
 
-        const std::string SELECTED_TEST{"solve_test_in"};
+        const std::string SELECTED_TEST{"test_driven_dev_p2"};
 
         std::string filter_arg{std::format(
              "--gtest_filter=*.{}"
