@@ -85,20 +85,67 @@ Password length: 8)"
     }
 
     TEST_F(P1Test,test_driven_dev) {
+        auto [seed,start,length] = model;
+        std::string current = seed;
+        size_t step{1};
+
         // Step 1:
         // abcde
         // ^    v
         // abcdea
+
+        {
+            auto ix = step-1;
+            auto lx = step;
+            std::string_view snippet{&current[ix],lx};
+            auto next = current + std::string(
+                snippet.rbegin()
+                ,snippet.rend()
+            );
+            EXPECT_EQ(next,"abcdea");
+
+            current = next;
+            ++step;
+        }
 
         // Step 2:
         // abcdea
         //  ^^   vv
         // abcdeacb
 
+        {
+            auto ix = step-1;
+            auto lx = step;
+            std::string_view snippet{&current[ix],lx};
+            auto next = current + std::string(
+                snippet.rbegin()
+                ,snippet.rend()
+            );
+            EXPECT_EQ(next,"abcdeacb");
+
+            current = next;
+            ++step;
+        }
+
         // Step 3:
         // abcdeacb
         //   ^^^   vvv
         // abcdeacbedc
+
+        {
+            auto ix = step-1;
+            auto lx = step;
+            std::string_view snippet{&current[ix],lx};
+            auto next = current + std::string(
+                snippet.rbegin()
+                ,snippet.rend()
+            );
+            EXPECT_EQ(next,"abcdeacbedc");
+
+            current = next;
+            ++step;
+        }
+
 
         // Step 4:
         // abcdeacbedc
@@ -148,10 +195,12 @@ Password length: 8)"
     }
 
     auto run_selected_tests(int part) {
-        std::string selected_test{"parse_test_in"};
+
+        const std::string SELECTED_TEST{"test_driven_dev"};
+
         std::string filter_arg{std::format(
              "--gtest_filter=*.{}"
-            ,selected_test
+            ,SELECTED_TEST
         )};
         std::print("\nrun_selected_tests '{}'",filter_arg);
         char dummy_arg_0[1] = "";
