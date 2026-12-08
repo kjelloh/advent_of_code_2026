@@ -404,3 +404,110 @@ I suppose we can design some idea-code to see if we can make it work?
 
 ```
 
+My head HURTS!
+
+* How can we detect if our snippet will be consumed to get us to produce the password?
+* We need an expression that tells us if we produce output for a step we will never perform.
+* That is, a step past the step where we produced the output for the password.
+
+No we actually need to be so precise?
+
+* Maybe we can just be in the ballpark?
+* One snippet or two to mush does not hurt?
+* At step N we produce the output for zero index (seed.size() + (N-1)*N/2)
+* DARN! Out input start index is 1-based! *SIGH*
+* OK, What is a safe N to stop extending the output?
+* We had it before, it should be safe to stop when N*N/2 is past start+length?
+* That is, when N > square_root(2*(start+length))?
+
+For our example this is square_root(2*(60+8)) = 11,66
+
+NOPE! Did it again! I missed a step?
+
+* Yes I need to do it twice?
+* 11 is the step when we expect the password to be fully generated.
+* So we can stop when we generate what we CONSUME for step 11.
+* This happens at step K when whe generate the output for index (K-1)*K/2
+* So we have the same condition as above.
+    * It should be safe to stop extending the output when K*K/2 > what we consume in step 11.
+
+So if we define max_step = square_root(2*(start+length))
+
+* Then max_expand_step is square_root(2*(max_step+length))...
+
+OK, I need to run some code (my head spins!)
+
+I can confirm with this code that I c an compute and accumulate to the same 'append index'
+
+```cpp
+        for (size_t step=1;step<=EXPECTED.size();++step) {
+            auto ix = step-1;
+            auto lx = step;
+            std::string_view snippet{&current[ix],lx};
+
+            {
+                // Investigate
+                auto tip = seed.size() + (step-1)*step/2;
+                std::print("\nsnippet_paste_ix:{} tip:{}",snippet_paste_ix,tip);
+            }
+
+            snippet_paste_ix += snippet.size();
+
+```
+
+This means that we can make a function that calculates the 'paste index' given a step.
+
+I now tried to repeat the output-to-step expression twice.
+
+```cpp
+        {
+            // Investigate
+
+            auto N = std::ceil(std::sqrt(2*((start-1)+length)));
+            auto K = std::ceil(std::sqrt(2*(N + seed.size())));
+            std::print("\nK: {} N:{}",K,N);
+
+        }
+```
+
+Which is close enough.
+
+* At step N we are sure we have generated the output
+
+    * zero indexing gives (start-1)
+    * std::ceil gives the next hightest integer (so we don't get one step too few)
+
+With this we should have what we need?
+
+* We stop expand output for step > K?
+* We should generate sufficient output for password after step N?
+
+Now we need to 'pick' to the password from the snippet when it is in range for the password.
+
+OK, I am struggling with the indexing and overlapping ranges problem.
+
+* I now get that a snippet 'edccaedeb' shall contain the first character of the password.
+* But 'edccaedeb' is NOT found at the end of the output in the example!
+
+AHA! I forgot to work on the reversed output!
+
+OK, now I have a MESS with picking the password. I need to track down where my ranges get wrong.
+
+* I get step 10 snippet correct.
+
+```text
+10 snippet_paste_ix:50 tip:50
+10 sr:(50, 61) vs pr:(59, 68)
+10 snippet_to_append:'acbedeaccd' BELOW
+```
+
+* But should be paste range 0..60
+
+```text
+Step 10:
+0         1         2         3         4         5         6         7          
+01234567890123456789012345678901234567890123456789012345678901234567890123456789
+abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccde
+         ^^^^^^^^^^                               vvvvvvvvvv
+abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccd
+```

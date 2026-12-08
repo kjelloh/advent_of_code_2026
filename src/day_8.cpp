@@ -51,10 +51,10 @@ std::string solve_for(int part,Model model) {
         std::string current = seed;
 
         for (size_t step=1;true;++step) {
-            std::string_view snippet{&current[step-1],step};
+            std::string_view picked_snippet{&current[step-1],step};
             auto next = current + std::string(
-                snippet.rbegin()
-                ,snippet.rend()
+                picked_snippet.rbegin()
+                ,picked_snippet.rend()
             );
 
             current = next;
@@ -164,10 +164,10 @@ Password length: 8)"
         for (size_t step=1;step<=EXPECTED.size();++step) {
             auto ix = step-1;
             auto lx = step;
-            std::string_view snippet{&current[ix],lx};
+            std::string_view picked_snippet{&current[ix],lx};
             auto next = current + std::string(
-                snippet.rbegin()
-                ,snippet.rend()
+                picked_snippet.rbegin()
+                ,picked_snippet.rend()
             );
             std::print("\n\tstep:{} -> next:'{}'",step,next);
             std::print("\n");
@@ -257,30 +257,111 @@ Password length: 8)"
         size_t snippet_paste_ix{seed.size()};
         std::string password{};
 
+        // step when we should have produced output for password
+        auto N = std::ceil(std::sqrt(2*((start-1)+length)));
+        // Step when we should have produced input for step N
+        auto K = std::ceil(std::sqrt(2*(N + seed.size())));
+        std::print("\nK: {} N:{}",K,N);
+
+        auto to_paste_ix = [&seed](size_t step){
+            return seed.size() + (step-1)*step/2;
+        };
+
         for (size_t step=1;step<=EXPECTED.size();++step) {
             auto ix = step-1;
             auto lx = step;
-            std::string_view snippet{&current[ix],lx};
 
-            // This is the index where the snippet we generated will be appended to the output
+            if (true) {
+                // Investigate
+                auto tip = to_paste_ix(step);
+                std::print("\n{} snippet_paste_ix:{} tip:{}",step,snippet_paste_ix,tip);
+            }
+
+            std::string_view picked_snippet{&current[ix],lx};
+            auto snippet_to_append = std::string(
+                    picked_snippet.rbegin()
+                    ,picked_snippet.rend()
+                );
+
+            if (true) {
+                // Investigate
+                auto password_begin = (start-1);
+                auto password_end = password_begin + length;
+                std::pair<size_t,size_t> pr{password_begin,password_end};
+
+                std::pair<size_t,size_t> sr{snippet_paste_ix,snippet_paste_ix+snippet_to_append.size()};
+
+                std::print("\n{} sr:{} vs pr:{}",step,sr,pr);
+
+                if ((sr.second > pr.first) and (sr.first < pr.first)) {
+                    std::print(
+                         "\n{} snippet_to_append:'{}' BELOW"
+                        ,step
+                        ,snippet_to_append
+                        ,sr
+                        ,pr
+                    );
+
+                    size_t pick_count = sr.second - pr.first;
+                    size_t snippet_pick_begin = snippet_to_append.size()-pick_count;
+                    password += snippet_to_append.substr(snippet_pick_begin,pick_count);
+                    std::print(" picked:{} -> password:{}",pick_count,password);
+
+
+                }
+                else if ((sr.second >= pr.second) and (sr.first <= pr.first)) {
+                    std::print(
+                         "\n{} snippet_to_append:'{}' ENCLOSE"
+                        ,step
+                        ,snippet_to_append
+                        ,sr
+                        ,pr
+                    );
+                }      
+                else if ((sr.second > pr.second) and (pr.first < sr.first)) {
+                    std::print(
+                         "\n{} snippet_to_append:'{}' ABOVE"
+                        ,step
+                        ,snippet_to_append
+                        ,sr
+                        ,pr
+                    );
+
+                    size_t pick_count = pr.second - sr.first;
+                    size_t snippet_pick_begin = 0;
+                    password += snippet_to_append.substr(snippet_pick_begin,pick_count);
+                    std::print(" picked:{} -> password:'{}'",pick_count,password);
+                }      
+
+
+            }
+
+            // This is the index where the picked_snippet we generated will be appended to the output
             // We need it to be able to detect the password range after we have stopped to extend the output
-            snippet_paste_ix += snippet.size();
+            snippet_paste_ix += step;
 
             // 1. We need an expression for the step that surely generates what we need for the password.
             bool password_overlaps_with_snippet{false};
-
+            
             // 2. We need an expression for the step when we surely can stop extending the output!
             bool this_snippet_will_be_consumed{true};
 
-            if (this_snippet_will_be_consumed) current += std::string(
-                snippet.rbegin()
-                ,snippet.rend()
-            );
+            this_snippet_will_be_consumed = (step <= K);
+
+            if (this_snippet_will_be_consumed) {
+                current += snippet_to_append;
+                // std::print("\n{} will be consumed for {}",step,snippet_paste_ix);
+            }
+            else {
+                // std::print("\n{} Will NOT be consumed for {}",step,snippet_paste_ix);
+            }
+
+
 
             // 3. We need a way to handle password range that overlaps with two outputs
             if (password_overlaps_with_snippet) {
-                // Pick from snippet to password
-                // TODO...
+                // Pick from picked_snippet to password
+
 
                 bool whole_password_is_picked{false};
                 if (whole_password_is_picked) {
@@ -294,6 +375,8 @@ Password length: 8)"
                 break;
             }
         }
+
+        std::print("\n");
 
 
         EXPECT_EQ(answer,"edebcaac");
