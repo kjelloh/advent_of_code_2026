@@ -248,7 +248,8 @@ Password length: 8)"
 
     TEST_F(P2Test,test_driven_dev_p2) {
         auto [seed,start,length] = model;
-        // start += 100000000000000;
+        start += 100000000000000;
+        // start += 101;
         std::string current = seed;
         std::string answer="??";
 
@@ -267,7 +268,7 @@ Password length: 8)"
             return seed.size() + (step-1)*step/2;
         };
 
-        for (size_t step=1;step<=EXPECTED.size();++step) {
+        for (size_t step=1;step<=N;++step) {
             auto ix = step-1;
             auto lx = step;
 
@@ -293,44 +294,53 @@ Password length: 8)"
 
                 std::print("\n{} sr:{} vs pr:{}",step,sr,pr);
 
-                if ((sr.second > pr.first) and (sr.first < pr.first)) {
+                if ((sr.second >= pr.second) and (sr.first <= pr.first)) {
                     std::print(
-                         "\n{} snippet_to_append:'{}' BELOW"
+                         "\n{} ENCLOSED"
                         ,step
-                        ,snippet_to_append
                         ,sr
                         ,pr
                     );
 
-                    size_t pick_count = sr.second - pr.first;
-                    size_t snippet_pick_begin = snippet_to_append.size()-pick_count;
+                    int64_t pick_count = length - password.size();
+                    int64_t snippet_pick_begin = pr.first - sr.first; // offset
+                    password += snippet_to_append.substr(snippet_pick_begin,pick_count);
+                    std::print(" picked:{} -> password:{}",pick_count,password);
+
+                    answer = password;
+                    break;
+
+                }      
+                else if ((sr.second > pr.first) and (sr.first < pr.first)) {
+                    std::print(
+                         "\n{}  BELOW"
+                        ,step
+                        ,sr
+                        ,pr
+                    );
+
+                    int64_t pick_count = sr.second - pr.first;
+                    int64_t snippet_pick_begin = snippet_to_append.size()-pick_count;
                     password += snippet_to_append.substr(snippet_pick_begin,pick_count);
                     std::print(" picked:{} -> password:{}",pick_count,password);
 
 
                 }
-                else if ((sr.second >= pr.second) and (sr.first <= pr.first)) {
-                    std::print(
-                         "\n{} snippet_to_append:'{}' ENCLOSE"
-                        ,step
-                        ,snippet_to_append
-                        ,sr
-                        ,pr
-                    );
-                }      
                 else if ((sr.second > pr.second) and (pr.first < sr.first)) {
                     std::print(
-                         "\n{} snippet_to_append:'{}' ABOVE"
+                         "\n{}  ABOVE"
                         ,step
-                        ,snippet_to_append
                         ,sr
                         ,pr
                     );
 
-                    size_t pick_count = pr.second - sr.first;
-                    size_t snippet_pick_begin = 0;
+                    int64_t pick_count = pr.second - sr.first;
+                    int64_t snippet_pick_begin = 0;
                     password += snippet_to_append.substr(snippet_pick_begin,pick_count);
                     std::print(" picked:{} -> password:'{}'",pick_count,password);
+
+                    answer = password;
+                    break;
                 }      
 
 
@@ -357,7 +367,6 @@ Password length: 8)"
             }
 
 
-
             // 3. We need a way to handle password range that overlaps with two outputs
             if (password_overlaps_with_snippet) {
                 // Pick from picked_snippet to password
@@ -370,16 +379,19 @@ Password length: 8)"
                 }
             }
 
-            if (step>DEBUG_MAX_STEPS) {
-                answer = std::format("BREAK on DEBUG_MAX_STEPS:{}",step);
-                break;
-            }
+            // if (step>DEBUG_MAX_STEPS) {
+            //     answer = std::format("BREAK on DEBUG_MAX_STEPS:{}",step);
+            //     break;
+            // }
         }
 
         std::print("\n");
 
+        // dceacbed
+        // EXPECT_EQ(answer,"dceacbed");
 
-        EXPECT_EQ(answer,"edebcaac");
+        EXPECT_EQ(answer.size(),length);
+        EXPECT_EQ(answer,"edebcaac"); // part 2 example
     }
 
     auto run_selected_tests(int part) {

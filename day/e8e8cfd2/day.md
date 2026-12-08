@@ -511,3 +511,10 @@ abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccde
          ^^^^^^^^^^                               vvvvvvvvvv
 abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccd
 ```
+
+```text
+23514 
+sr:(276442346, 276465860)
+pr:(276447291, 276447299)
+23514  BELOW picked:18569
+```
