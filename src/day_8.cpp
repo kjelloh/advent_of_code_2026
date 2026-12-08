@@ -85,6 +85,52 @@ Password length: 8)"
     }
 
     TEST_F(P1Test,test_driven_dev) {
+        std::vector<std::string> expected{
+            // Step 1:
+            // abcdea
+             "abcdea"
+
+            // Step 2:
+            // abcdeacb
+            ,"abcdeacb"
+
+            // Step 3:
+            // abcdeacbedc
+            ,"abcdeacbedc"
+
+            // Step 4:
+            // abcdeacbedccaed
+            ,"abcdeacbedccaed"
+
+            // Step 5:
+            // abcdeacbedccaedebcae
+            ,"abcdeacbedccaedebcae"
+
+            // Step 6:
+            // abcdeacbedccaedebcaecdebca
+            ,"abcdeacbedccaedebcaecdebca"
+
+            // Step 7:
+            // abcdeacbedccaedebcaecdebcaaccdebc
+            ,"abcdeacbedccaedebcaecdebcaaccdebc"
+
+            // Step 8:
+            // abcdeacbedccaedebcaecdebcaaccdebcdeaccdeb
+            ,"abcdeacbedccaedebcaecdebcaaccdebcdeaccdeb"
+
+            // Step 9:
+            // abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccde
+            ,"abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccde"
+
+            // Step 10:
+            // abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccd
+            ,"abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccd"
+
+            // Step 11:
+            // abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc            
+            ,"abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc"
+
+        };
         auto [seed,start,length] = model;
         std::string current = seed;
         size_t step{1};
@@ -102,7 +148,7 @@ Password length: 8)"
                 snippet.rbegin()
                 ,snippet.rend()
             );
-            EXPECT_EQ(next,"abcdea");
+            EXPECT_EQ(next,expected[ix]);
 
             current = next;
             ++step;
@@ -121,7 +167,7 @@ Password length: 8)"
                 snippet.rbegin()
                 ,snippet.rend()
             );
-            EXPECT_EQ(next,"abcdeacb");
+            EXPECT_EQ(next,expected[ix]);
 
             current = next;
             ++step;
@@ -140,7 +186,7 @@ Password length: 8)"
                 snippet.rbegin()
                 ,snippet.rend()
             );
-            EXPECT_EQ(next,"abcdeacbedc");
+            EXPECT_EQ(next,expected[ix]);
 
             current = next;
             ++step;
