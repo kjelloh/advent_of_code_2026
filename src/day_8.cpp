@@ -27,7 +27,7 @@ Model parse(int part,std::string_view sv) {
     for (auto line : lines) {
         std::print("\nline:{}",line);
         auto tokens = to_splits_view(line,' ');
-        std::print("\ntokens:{}",tokens);
+        // std::print("\ntokens:{}",tokens);
         if (line.contains("Seed")) {
             seed = std::string(tokens[1]);
         }
@@ -44,9 +44,34 @@ Model parse(int part,std::string_view sv) {
 
 std::string solve_for(int part,Model model) {
     std::string answer{"??,??"};
-    std::print("\n{}",model);
+    std::print("\nsolve_for: {}",model);
 
     if (part==1) {
+        auto [seed,start,length] = model;
+        std::string current = seed;
+
+        for (size_t step=1;true;++step) {
+            auto ix = step-1;
+            auto lx = step;
+            std::string_view snippet{&current[ix],lx};
+            auto next = current + std::string(
+                snippet.rbegin()
+                ,snippet.rend()
+            );
+
+            current = next;
+
+            if (current.size() > (start-1+length)) {
+                answer = answer = current.substr(start-1,length);
+                break;
+            }
+
+            if (step>10000) {
+                answer = std::format("FAILED: too many steps:{}",step);
+                break;
+            }
+        }
+
     }
     else {
     }
@@ -216,14 +241,14 @@ Password length: 8)"
     }
 
     TEST_F(P1Test,solve_test_in) {
-        auto result = solve_for(1,model);
+        auto answer = solve_for(1,model);
         std::println("");
-        EXPECT_EQ(result,"");
+        EXPECT_EQ(answer,"dceacbed");
     }
 
     auto run_selected_tests(int part) {
 
-        const std::string SELECTED_TEST{"test_driven_dev"};
+        const std::string SELECTED_TEST{"solve_test_in"};
 
         std::string filter_arg{std::format(
              "--gtest_filter=*.{}"

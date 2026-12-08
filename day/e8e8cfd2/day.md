@@ -25,6 +25,8 @@ So ok, I feel stupid! But now I have rigged my solution to parse and iterate to 
 * I parse with to-the-point triggering on line text content.
 
 ```cpp
+        auto tokens = to_splits_view(line,' ');
+
         if (line.contains("Seed")) {
             seed = std::string(tokens[1]);
         }
@@ -37,7 +39,7 @@ So ok, I feel stupid! But now I have rigged my solution to parse and iterate to 
         result = {seed,start,length};
 ```
 
-* I found an iterable step to progress the password generation in a google test
+* I found an iterable step to progress the password generation in a google test.
 
 ```cpp
     TEST_F(P1Test,test_driven_dev) {
@@ -66,6 +68,19 @@ So ok, I feel stupid! But now I have rigged my solution to parse and iterate to 
         // ...
 ```
 
+* The C++ reverse iterator came in handy here.
+
+    * std::string can be extended with '+'.
+    * An std::string can be created from a begin and end iterator
+
+    ```cpp
+                auto next = current + std::string(
+                    snippet.rbegin()
+                    ,snippet.rend()
+                );
+    ```
+    * And the rbegin() and rend() returns 'reverse' iterators (just what we need) 
+
 So now I can loop all steps and get my test check each step intermediate result.
 
 ```cpp
@@ -92,3 +107,44 @@ So now I can loop all steps and get my test check each step intermediate result.
 
 ```
 
+From which I can implement the solver.
+
+```cpp
+std::string solve_for(int part,Model model) {
+    std::string answer{"??,??"};
+    std::print("\nsolve_for: {}",model);
+
+    if (part==1) {
+        auto [seed,start,length] = model;
+        std::string current = seed;
+
+        for (size_t step=1;true;++step) {
+            auto ix = step-1;
+            auto lx = step;
+            std::string_view snippet{&current[ix],lx};
+            auto next = current + std::string(
+                snippet.rbegin()
+                ,snippet.rend()
+            );
+
+            current = next;
+
+            if (current.size() > (start-1+length)) {
+                answer = answer = current.substr(start-1,length);
+                break;
+            }
+
+            if (step>10000) {
+                answer = std::format("FAILED: too many steps:{}",step);
+                break;
+            }
+        }
+
+    }
+    else {
+    }
+
+    std::print("\nanswer:{}",answer);
+    return answer;
+}
+```
