@@ -16,18 +16,14 @@
 #include "to_splits_view.cpp"
 #include "to_split_view.cpp"
 
-using Model = std::vector<std::tuple<int>>;
+using Model = std::tuple<std::string,int,int>;
 
 Model parse(int part,std::string_view sv) {
-    std::print("\n<PARSE>");
     Model result{};
     auto lines = string_to_lines(sv);
     for (auto line : lines) {
         std::print("\nline:{}",line);
     }
-
-    std::print("\nmodel:{}",result);
-
     return result;
 }
 
@@ -46,56 +42,136 @@ std::string solve_for(int part,Model model) {
 
 namespace test {
 std::vector<std::string> test_in = {
-R"()"
+R"(Seed: abcde
+Password start: 60
+Password length: 8)"
 };
+
+    class P1Test : public ::testing::Test {
+    protected:
+        decltype(parse(1, std::string_view{})) model;
+
+        void SetUp() override {
+            std::istringstream in{test_in[0]};
+            // static so that it stays put while parsing on it with std::string_view
+            static auto s = in_to_string(in);
+            model = parse(1, s);
+        }
+    };
 
     TEST(p1,parse_test_in) {
         std::istringstream in{test_in[0]};
-        auto sv = in_to_string(in);
-        auto model = parse(1,sv);
+        auto s = in_to_string(in);
+        auto model = parse(1, s);
         std::println("");
-        EXPECT_TRUE(model.size()>0);
+        auto [seed,start,length] = model;
+        EXPECT_EQ(seed,"abcde");
+        EXPECT_EQ(start,60);
+        EXPECT_EQ(length,8);
     }
 
-    TEST(p1,solve_test_in) {
-        std::istringstream in{test_in[0]};
-        auto sv = in_to_string(in);
-        auto model = parse(1,sv);
+    TEST_F(P1Test,test_driven_dev) {
+        // Step 1:
+        // abcde
+        // ^    v
+        // abcdea
+
+        // Step 2:
+        // abcdea
+        //  ^^   vv
+        // abcdeacb
+
+        // Step 3:
+        // abcdeacb
+        //   ^^^   vvv
+        // abcdeacbedc
+
+        // Step 4:
+        // abcdeacbedc
+        //    ^^^^    vvvv
+        // abcdeacbedccaed
+
+        // Step 5:
+        // abcdeacbedccaed
+        //     ^^^^^      vvvvv
+        // abcdeacbedccaedebcae
+
+        // Step 6:
+        // abcdeacbedccaedebcae
+        //      ^^^^^^         vvvvvv
+        // abcdeacbedccaedebcaecdebca
+
+        // Step 7:
+        // abcdeacbedccaedebcaecdebca
+        //       ^^^^^^^             vvvvvvv
+        // abcdeacbedccaedebcaecdebcaaccdebc
+
+        // Step 8:
+        // abcdeacbedccaedebcaecdebcaaccdebc
+        //        ^^^^^^^^                  vvvvvvvv
+        // abcdeacbedccaedebcaecdebcaaccdebcdeaccdeb
+
+        // Step 9:
+        // abcdeacbedccaedebcaecdebcaaccdebcdeaccdeb
+        //         ^^^^^^^^^                        vvvvvvvvv
+        // abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccde
+
+        // Step 10:
+        // abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccde
+        //          ^^^^^^^^^^                               vvvvvvvvvv
+        // abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccd
+
+        // Step 11:
+        // abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccd
+        //           ^^^^^^^^^^^                                       vvvvvvvvvvv
+        // abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc        
+    }
+
+    TEST_F(P1Test,solve_test_in) {
         auto result = solve_for(1,model);
         std::println("");
         EXPECT_EQ(result,"");
     }
 
+    auto run_selected_tests(int part) {
+        std::string selected_test{"parse_test_in"};
+        std::string filter_arg{std::format(
+             "--gtest_filter=*.{}"
+            ,selected_test
+        )};
+        std::print("\nrun_selected_tests '{}'",filter_arg);
+        char dummy_arg_0[1] = "";
+        char* google_argv[] = {
+             dummy_arg_0
+            ,filter_arg.data()
+        };
+        int google_argc = 2;
+        ::testing::InitGoogleTest(&google_argc,google_argv);
+
+        int result = RUN_ALL_TESTS();  
+        return result;      
+    }
+
 }
 
 int main(int argc,char* argv[]) {
-    std::print("Hello from day {}",DAY);
-    std::println("");
-
+    std::print("\n-------------------------------");
+    std::print("\nHello from day {}",DAY);
+    std::print("\n-------------------------------");
+    std::print("\n\n");
     try {
 
         if (argc == 1) {
-            ::testing::InitGoogleTest(&argc,argv);
-
-            int result = RUN_ALL_TESTS();        
+            auto result = test::run_selected_tests(1);
             auto all_pass = (result == 0);
                 
             std::cout << "All tests " << (all_pass ? "PASSED" : "FAILED") << std::endl;
             return all_pass; 
         }
         else if (argc == 2) {
-            // Run required test suite
+            // Run selected tests for part
             size_t part = std::stoi(argv[1]);
-            std::string filter_arg{std::format("--gtest_filter=p{}.*",part)};
-            std::print("\n{}",filter_arg);
-            char* google_argv[] = {
-                 argv[0]
-                ,filter_arg.data()
-            };
-            int google_argc = 2;
-            ::testing::InitGoogleTest(&google_argc,google_argv);
-
-            int result = RUN_ALL_TESTS();        
+            auto result = test::run_selected_tests(part);
             auto all_pass = (result == 0);
                 
             std::cout << "All tests " << (all_pass ? "PASSED" : "FAILED") << std::endl;
