@@ -1,0 +1,160 @@
+#define DAY "9"
+#include <string>
+#include <print>
+#include <sstream>
+#include <fstream>
+#include <algorithm>
+#include <set>
+#include <map>
+#include <numeric>
+#include <chrono>
+
+#include <gtest/gtest.h>
+
+#include "in_to_string.cpp"
+#include "string_to_lines.cpp"
+#include "to_splits_view.cpp"
+
+using Model = std::tuple<int>;
+
+Model parse(int part,std::string_view sv) {
+    Model result{};
+    auto lines = string_to_lines(sv);
+    std::string seed{};
+    int start{};
+    int length{};
+    for (auto line : lines) {
+        std::print("\nline:{}",line);
+        auto tokens = to_splits_view(line,' ');
+        std::print("\ntokens:{}",tokens);
+    }
+    return result;
+}
+
+std::string solve_for(int part,Model model) {
+    std::string answer{"??,??"};
+    std::print("\nsolve_for: {}",model);
+
+    if (part==1) {
+    }
+    else {
+    }
+
+    std::print("\nanswer:{}",answer);
+    return answer;
+}
+
+namespace test {
+std::vector<std::string> test_in = {
+R"()"
+};
+
+    class P1Test : public ::testing::Test {
+    protected:
+        const std::vector<std::string> EXPECTED{
+
+        };
+
+        decltype(parse(1, std::string_view{})) model;
+
+        void SetUp() override {
+            std::istringstream in{test_in[0]};
+            // static so that it stays put while parsing on it with std::string_view
+            static auto s = in_to_string(in);
+            model = parse(1, s);
+        }
+    };
+
+    using P2Test = P1Test;
+
+    TEST(p1,parse_test_in) {
+        std::istringstream in{test_in[0]};
+        auto s = in_to_string(in);
+        auto model = parse(1, s);
+        auto [dummy] = model;
+        std::println("");
+        EXPECT_EQ(dummy,1);
+    }
+
+    TEST_F(P1Test,test_driven_dev) {
+    }
+
+    TEST_F(P1Test,solve_test_in) {
+        auto answer = solve_for(1,model);
+        std::println("");
+        EXPECT_EQ(answer,"   ");
+    }
+
+    TEST_F(P2Test,test_driven_dev_p2) {
+    }
+
+    auto run_selected_tests(int part) {
+
+        const std::string SELECTED_TEST{"parse_test_in"};
+
+        std::string filter_arg{std::format(
+             "--gtest_filter=*.{}"
+            ,SELECTED_TEST
+        )};
+        std::print("\nrun_selected_tests '{}'",filter_arg);
+        char dummy_arg_0[1] = "";
+        char* google_argv[] = {
+             dummy_arg_0
+            ,filter_arg.data()
+        };
+        int google_argc = 2;
+        ::testing::InitGoogleTest(&google_argc,google_argv);
+
+        int result = RUN_ALL_TESTS();  
+        return result;      
+    }
+
+}
+
+int main(int argc,char* argv[]) {
+    std::print("\n-------------------------------");
+    std::print("\nHello from day {}",DAY);
+    std::print("\n-------------------------------");
+    std::print("\n\n");
+    try {
+
+        if (argc == 1) {
+            auto result = test::run_selected_tests(1);
+            auto all_pass = (result == 0);
+                
+            std::cout << "All tests " << (all_pass ? "PASSED" : "FAILED") << std::endl;
+            return all_pass; 
+        }
+        else if (argc == 2) {
+            // Run selected tests for part
+            size_t part = std::stoi(argv[1]);
+            auto result = test::run_selected_tests(part);
+            auto all_pass = (result == 0);
+                
+            std::cout << "All tests " << (all_pass ? "PASSED" : "FAILED") << std::endl;
+            return all_pass; 
+
+        }
+        else if (argc > 2) {
+            // run required part on provided file
+            size_t part = std::stoi(argv[1]);
+            auto file = argv[2];
+            std::fstream in{file};
+            auto sv = in_to_string(in);
+            auto model = parse(1,sv);
+            auto result = solve_for(part,model);
+            std::print("\nDay:{} Part:{} Answer:{}",DAY,part,result);
+        }
+        else {
+            throw std::format("Please provide part and optional input file");
+        }
+    }
+    catch (std::string const& s) {
+        std::print("\n{}",s);
+    }
+    catch (...) {
+        std::print("ERROR: General Exception caught");
+    }
+    std::print("\nBYE!");
+    return 0;
+}

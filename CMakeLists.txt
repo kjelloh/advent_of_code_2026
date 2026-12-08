@@ -17,7 +17,7 @@ FetchContent_MakeAvailable(googletest)
 
 enable_testing()
 
-foreach(DAY IN ITEMS 0 1 2 3 4 5 6 7 8)
+foreach(DAY IN ITEMS 0 1 2 3 4 5 6 7 8 9)
 add_executable(
   day_${DAY}
   src/day_${DAY}.cpp

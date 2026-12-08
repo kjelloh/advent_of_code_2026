@@ -1,4 +1,4 @@
-#define DAY "7"
+#define DAY "X"
 #include <string>
 #include <print>
 #include <sstream>
@@ -14,26 +14,26 @@
 #include "in_to_string.cpp"
 #include "string_to_lines.cpp"
 #include "to_splits_view.cpp"
-#include "to_split_view.cpp"
 
-using Model = std::vector<std::tuple<int>>;
+using Model = std::tuple<int>;
 
 Model parse(int part,std::string_view sv) {
-    std::print("\n<PARSE>");
     Model result{};
     auto lines = string_to_lines(sv);
+    std::string seed{};
+    int start{};
+    int length{};
     for (auto line : lines) {
         std::print("\nline:{}",line);
+        auto tokens = to_splits_view(line,' ');
+        std::print("\ntokens:{}",tokens);
     }
-
-    std::print("\nmodel:{}",result);
-
     return result;
 }
 
 std::string solve_for(int part,Model model) {
     std::string answer{"??,??"};
-    std::print("\n{}",model);
+    std::print("\nsolve_for: {}",model);
 
     if (part==1) {
     }
@@ -49,53 +49,86 @@ std::vector<std::string> test_in = {
 R"()"
 };
 
+    class P1Test : public ::testing::Test {
+    protected:
+        const std::vector<std::string> EXPECTED{
+
+        };
+
+        decltype(parse(1, std::string_view{})) model;
+
+        void SetUp() override {
+            std::istringstream in{test_in[0]};
+            // static so that it stays put while parsing on it with std::string_view
+            static auto s = in_to_string(in);
+            model = parse(1, s);
+        }
+    };
+
+    using P2Test = P1Test;
+
     TEST(p1,parse_test_in) {
         std::istringstream in{test_in[0]};
-        auto sv = in_to_string(in);
-        auto model = parse(1,sv);
+        auto s = in_to_string(in);
+        auto model = parse(1, s);
+        auto [dummy] = model;
         std::println("");
-        EXPECT_TRUE(model.size()>0);
+        EXPECT_EQ(dummy,1);
     }
 
-    TEST(p1,solve_test_in) {
-        std::istringstream in{test_in[0]};
-        auto sv = in_to_string(in);
-        auto model = parse(1,sv);
-        auto result = solve_for(1,model);
+    TEST_F(P1Test,test_driven_dev) {
+    }
+
+    TEST_F(P1Test,solve_test_in) {
+        auto answer = solve_for(1,model);
         std::println("");
-        EXPECT_EQ(result,"");
+        EXPECT_EQ(answer,"   ");
+    }
+
+    TEST_F(P2Test,test_driven_dev_p2) {
+    }
+
+    auto run_selected_tests(int part) {
+
+        const std::string SELECTED_TEST{"parse_test_in"};
+
+        std::string filter_arg{std::format(
+             "--gtest_filter=*.{}"
+            ,SELECTED_TEST
+        )};
+        std::print("\nrun_selected_tests '{}'",filter_arg);
+        char dummy_arg_0[1] = "";
+        char* google_argv[] = {
+             dummy_arg_0
+            ,filter_arg.data()
+        };
+        int google_argc = 2;
+        ::testing::InitGoogleTest(&google_argc,google_argv);
+
+        int result = RUN_ALL_TESTS();  
+        return result;      
     }
 
 }
 
 int main(int argc,char* argv[]) {
-    std::print("Hello from day {}",DAY);
-    std::println("");
-
+    std::print("\n-------------------------------");
+    std::print("\nHello from day {}",DAY);
+    std::print("\n-------------------------------");
+    std::print("\n\n");
     try {
 
         if (argc == 1) {
-            ::testing::InitGoogleTest(&argc,argv);
-
-            int result = RUN_ALL_TESTS();        
+            auto result = test::run_selected_tests(1);
             auto all_pass = (result == 0);
                 
             std::cout << "All tests " << (all_pass ? "PASSED" : "FAILED") << std::endl;
             return all_pass; 
         }
         else if (argc == 2) {
-            // Run required test suite
+            // Run selected tests for part
             size_t part = std::stoi(argv[1]);
-            std::string filter_arg{std::format("--gtest_filter=p{}.*",part)};
-            std::print("\n{}",filter_arg);
-            char* google_argv[] = {
-                 argv[0]
-                ,filter_arg.data()
-            };
-            int google_argc = 2;
-            ::testing::InitGoogleTest(&google_argc,google_argv);
-
-            int result = RUN_ALL_TESTS();        
+            auto result = test::run_selected_tests(part);
             auto all_pass = (result == 0);
                 
             std::cout << "All tests " << (all_pass ? "PASSED" : "FAILED") << std::endl;
