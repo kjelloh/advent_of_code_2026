@@ -14,15 +14,29 @@
 #include "in_to_string.cpp"
 #include "string_to_lines.cpp"
 #include "to_splits_view.cpp"
-#include "to_split_view.cpp"
 
 using Model = std::tuple<std::string,int,int>;
 
 Model parse(int part,std::string_view sv) {
     Model result{};
     auto lines = string_to_lines(sv);
+    std::string seed{};
+    int start{};
+    int length{};
     for (auto line : lines) {
         std::print("\nline:{}",line);
+        auto tokens = to_splits_view(line,' ');
+        std::print("\ntokens:{}",tokens);
+        if (line.contains("Seed")) {
+            seed = std::string(tokens[1]);
+        }
+        else if (line.contains("start")) {
+            start = std::stoi(std::string(tokens[2]));
+        }
+        else if (line.contains("length")) {
+            length = std::stoi(std::string(tokens[2]));
+        }
+        result = {seed,start,length};
     }
     return result;
 }
