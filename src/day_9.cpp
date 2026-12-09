@@ -19,6 +19,7 @@ void print(Model model) {
     for (auto const& row : model) {
         std::print("\n{}",row);
     }
+    std::print("\nR:{} x C:{}",model.size(),model[0].size());
 }
 
 Model parse(int part,std::string_view sv) {
@@ -36,7 +37,7 @@ Model parse(int part,std::string_view sv) {
 
 std::string solve_for(int part,Model model) {
     std::string answer{"??,??"};
-    std::print("\nsolve_for: {}",model);
+    std::print("\nsolve_for: {} x {}",model.size(),model[0].size());
 
     if (part==1) {
     }
@@ -84,6 +85,9 @@ F..JF-.F7|
 |||F...JLJ
 ||||..---7
 LJLJL----J)"
+,R"(F-7
+|#|
+L-J)"
 };
 
 
@@ -91,7 +95,7 @@ LJLJL----J)"
     protected:
 
         std::vector<Model> model{};
-        std::vector<Model> expected{};
+        std::vector<Model> repaired{};
 
         void SetUp() override {
             for (auto const& in_s : test_in) {
@@ -104,7 +108,7 @@ LJLJL----J)"
                 std::istringstream in{in_s};
                 // static so that it stays put while parsing on it with std::string_view
                 auto s = in_to_string(in);
-                expected.push_back(parse(1, s));
+                repaired.push_back(parse(1, s));
             }
         }
     };
@@ -119,7 +123,50 @@ LJLJL----J)"
         std::println("");
     }
 
+    size_t to_base_print_time(char tile) {
+        size_t result{};
+        switch (tile) {
+            case '|': result = 2;break; // | takes 2 microseconds to print.
+            case '-': result = 3;break; // - takes 3 microseconds to print.
+            case 'F': result = 5;break; // F takes 5 microseconds to print.
+            case '7': result = 7;break; // 7 takes 7 microseconds to print.
+            case 'L': result = 11;break; // L takes 11 microseconds to print.
+            case 'J': result = 13;break; // J takes 13 microseconds to print.
+            case '#':break;
+            case '.':break;
+            default: throw std::runtime_error(std::format("Unknown print time for '{}'",tile));
+        }
+        return result;
+    }
+
+    size_t to_print_time(char tile,size_t r,size_t c) {
+        size_t result{};
+        auto bt = to_base_print_time(tile);
+        if (bt==0) return 0;
+        result += bt;
+        size_t pos_fact{1};
+        pos_fact += r;
+        pos_fact += 1000*c;
+        result *= pos_fact;
+        return result;
+    }
+
+
+    size_t to_print_time(Model const& model) {
+        size_t result{};
+        for (size_t r=0;r<model.size();++r) {
+            for (size_t c=0;c<model[0].size();++c) {
+                auto tile = model[r][c];
+                result += to_print_time(tile,r,c);
+            }
+        }
+        return result;
+    }
+
     TEST_F(P1Test,test_driven_dev) {
+        EXPECT_EQ(to_print_time(repaired[0]),290521);
+        EXPECT_EQ(26338,to_print_time('J',25,2));
+        EXPECT_EQ(to_print_time(repaired[2]),50104);
     }
 
     TEST_F(P1Test,solve_test_in_0) {
@@ -139,7 +186,7 @@ LJLJL----J)"
 
     auto run_selected_tests(int part) {
 
-        const std::string SELECTED_TEST{"parse_test_in"};
+        const std::string SELECTED_TEST{"test_driven_dev"};
 
         std::string filter_arg{std::format(
              "--gtest_filter=*.{}"
