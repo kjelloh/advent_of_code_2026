@@ -13,9 +13,13 @@
 
 #include "in_to_string.cpp"
 #include "string_to_lines.cpp"
-#include "to_splits_view.cpp"
 
-using Model = std::tuple<int>;
+using Model = std::vector<std::string>;
+void print(Model model) {
+    for (auto const& row : model) {
+        std::print("\n{}",row);
+    }
+}
 
 Model parse(int part,std::string_view sv) {
     Model result{};
@@ -25,8 +29,7 @@ Model parse(int part,std::string_view sv) {
     int length{};
     for (auto line : lines) {
         std::print("\nline:{}",line);
-        auto tokens = to_splits_view(line,' ');
-        std::print("\ntokens:{}",tokens);
+        result.push_back(std::string(line));
     }
     return result;
 }
@@ -46,22 +49,63 @@ std::string solve_for(int part,Model model) {
 
 namespace test {
 std::vector<std::string> test_in = {
-R"()"
+R"(...#..
+......
+F...F.
+L..7..
+......
+...#..)"
+,R"(..........
+.|.F..|...
+..|....-..
+...L.F-..J
+L...#...-.
+.....-...|
+..7#L..|..
+|.........
+..||..-.-.
+..........)"
 };
+
+std::vector<std::string> expected_in = {
+R"(F-7#F7
+L.....
+F..JF.
+L..7..
+F.....
+L-J#LJ)"
+,R"(F7F-.....7
+|||F..|L..
+..||FJL-..
+...LJF-..J
+L..7#L..-7
+F..JF-.F7|
+|F7#L..|||
+|||F...JLJ
+||||..---7
+LJLJL----J)"
+};
+
 
     class P1Test : public ::testing::Test {
     protected:
-        const std::vector<std::string> EXPECTED{
 
-        };
-
-        decltype(parse(1, std::string_view{})) model;
+        std::vector<Model> model{};
+        std::vector<Model> expected{};
 
         void SetUp() override {
-            std::istringstream in{test_in[0]};
-            // static so that it stays put while parsing on it with std::string_view
-            static auto s = in_to_string(in);
-            model = parse(1, s);
+            for (auto const& in_s : test_in) {
+                std::istringstream in{in_s};
+                // static so that it stays put while parsing on it with std::string_view
+                auto s = in_to_string(in);
+                model.push_back(parse(1, s));
+            }
+            for (auto const& in_s : expected_in) {
+                std::istringstream in{in_s};
+                // static so that it stays put while parsing on it with std::string_view
+                auto s = in_to_string(in);
+                expected.push_back(parse(1, s));
+            }
         }
     };
 
@@ -71,18 +115,23 @@ R"()"
         std::istringstream in{test_in[0]};
         auto s = in_to_string(in);
         auto model = parse(1, s);
-        auto [dummy] = model;
+        print(model);
         std::println("");
-        EXPECT_EQ(dummy,1);
     }
 
     TEST_F(P1Test,test_driven_dev) {
     }
 
-    TEST_F(P1Test,solve_test_in) {
-        auto answer = solve_for(1,model);
+    TEST_F(P1Test,solve_test_in_0) {
+        auto answer = solve_for(1,model[0]);
         std::println("");
-        EXPECT_EQ(answer,"   ");
+        EXPECT_EQ(answer,"290521");
+    }
+
+    TEST_F(P1Test,solve_test_in_1) {
+        auto answer = solve_for(1,model[1]);
+        std::println("");
+        EXPECT_EQ(answer,"1853455");
     }
 
     TEST_F(P2Test,test_driven_dev_p2) {
