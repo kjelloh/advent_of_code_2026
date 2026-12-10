@@ -358,3 +358,88 @@ You know what?
 * It is better if I first get part 2 to work.
 * THEN - refactor that to also work for part 1?
 
+As it turns out I feel part 2 dijkstra so far seems to be quite similar to part 1?
+
+* First I initiated solve_robots (based on solve robot) that takes vecs_t insetad of vec_t
+
+    ```cpp
+        using vecs_t = std::vector<vec_t>;
+        auto solve_robots = [](auto const& region,vecs_t robots,vecs_t shelters) -> size_t {
+
+    ```
+
+    * That is, the aggregation of robot positions instead of a single robot position.
+
+* The initiation (setup) of dijkstra now gets almost too simple?
+
+    ```cpp
+            // ...
+
+            auto start = robots;
+            auto end = shelters;
+
+            std::print("\n{} -> {}",start,end);
+            std::map<vecs_t,std::tuple<size_t,vecs_t>> tracked{}; // dijkstra pos -> distance,prev
+            tracked[start] = std::make_tuple(
+                std::numeric_limits<size_t>::max()
+                ,vecs_t{}
+            );
+            using state_t = std::tuple<vecs_t,size_t>; // pos,distance
+            std::deque<state_t> q{};
+            q.push_back(std::make_tuple(start,0)); // at start traveled 0 steps
+            std::set<vecs_t> visited{};
+
+            // ...
+
+    ```
+
+    * It is basically part 1 but using vecs_t instead of vec_t?
+
+    Now the next mechanism requires some careful thinking.
+
+    * We can take a step in a direction if AT LEAST ONE robot can take the step.
+    * But we then also must NOT step the robots that can NOT take the step (blocked for that step)
+
+    * I came up with the following 
+
+    ```cpp
+        auto vecs_neighbors = [](auto const& region,vecs_t at) -> std::vector<vecs_t> {
+        std::vector<vecs_t> result{};
+
+        // explore steps
+        for (auto step : DPS) {
+            auto [dx,dy] = step;
+
+            auto next = at; // default no step possible
+
+            // step those possible
+            for (int i=0;i<at.size();++i) {
+
+                auto [x,y] = at[i];
+
+                auto nx = x+dx;
+                auto ny = y+dy;
+
+                auto ch = region[nx][ny];
+
+                if (ch == '#') continue;
+
+                // valid step candidate from at[i]
+                next[i] = std::make_pair(nx,ny);
+
+            }
+
+            if (next != at) result.push_back(next); // a step was possible
+
+        }
+
+        std::print("\nnext:{}",result);
+
+        return result;
+    }; // vecs_neighbors
+
+    ```
+
+    * The trick is to NOT generate a candidate where no robot was able to step.
+    * My quick solution to this was to check for a change before pushing.
+

@@ -10,8 +10,16 @@
 
 using vec_t = std::pair<int,int>;
 
+const std::vector<vec_t> DPS {
+    {-1,0} // up
+    ,{0,1} // right
+    ,{1,0} // down
+    ,{0,-1} // left
+};
+
+
 namespace part1 {
-    
+
     auto solve_robot = [](auto const& region,vec_t start,vec_t end) -> size_t {
 
         auto const X = region.size();
@@ -29,12 +37,6 @@ namespace part1 {
         std::deque<state_t> q{};
         q.push_back(std::make_tuple(start,0)); // at start traveled 0 steps
         std::set<vec_t> visited{};
-        std::vector<vec_t> dps {
-            {-1,0} // up
-            ,{0,1} // right
-            ,{1,0} // down
-            ,{0,-1} // left
-        };
         while (q.size() > 0) {
             auto current = q.front();
             q.pop_front();
@@ -56,7 +58,7 @@ namespace part1 {
 
             // Explore
             auto [x,y] = at;
-            for (auto dp : dps) {
+            for (auto dp : DPS) {
                 auto [dx,dy] = dp;
                 auto nx = x+dx;
                 auto ny = y+dy;
@@ -116,6 +118,96 @@ namespace part1 {
 
     }; // solve_robot
 
+} // part1
+
+namespace part2 {
+
+    using vecs_t = std::vector<vec_t>;
+
+    auto vecs_neighbors = [](auto const& region,vecs_t at) -> std::vector<vecs_t> {
+        std::vector<vecs_t> result{};
+
+        // explore steps
+        for (auto step : DPS) {
+            auto [dx,dy] = step;
+
+            auto next = at; // default no step possible
+
+            // step those possible
+            for (int i=0;i<at.size();++i) {
+
+                auto [x,y] = at[i];
+
+                auto nx = x+dx;
+                auto ny = y+dy;
+
+                auto ch = region[nx][ny];
+
+                if (ch == '#') continue;
+
+                // valid step candidate from at[i]
+                next[i] = std::make_pair(nx,ny);
+
+            }
+
+            if (next != at) result.push_back(next); // a step was possible
+
+        }
+
+        std::print("\nnext:{}",result);
+
+        return result;
+    }; // vecs_neighbors
+
+    auto solve_robots = [](auto const& region,vecs_t robots,vecs_t shelters) -> size_t {
+        size_t result{0};
+
+        auto const X = region.size();
+        auto const Y = region[0].size();
+
+        auto start = robots;
+        auto end = shelters;
+
+        std::print("\n{} -> {}",start,end);
+        std::map<vecs_t,std::tuple<size_t,vecs_t>> tracked{}; // dijkstra pos -> distance,prev
+        tracked[start] = std::make_tuple(
+            std::numeric_limits<size_t>::max()
+            ,vecs_t{}
+        );
+        using state_t = std::tuple<vecs_t,size_t>; // pos,distance
+        std::deque<state_t> q{};
+        q.push_back(std::make_tuple(start,0)); // at start traveled 0 steps
+        std::set<vecs_t> visited{};
+
+        while (q.size() > 0) {
+            auto current = q.front();
+            q.pop_front();
+
+            std::print("\n{}",current);
+
+            auto [at,distance] = current;
+
+            // There?
+            if (at == end) {
+                result = distance;
+                std::print("\nEND {}",current);
+                break;
+            }
+
+            // visited?
+            if (visited.contains(at)) continue;
+            visited.insert(at);
+
+            // Explore
+            auto neighbors = vecs_neighbors(region,at);
+
+
+        } // while q
+
+
+        return result;
+    }; // solve_robots
+
 }
 
 int main(int argc,char* argv[]) {
@@ -134,16 +226,23 @@ int main(int argc,char* argv[]) {
                 if (region[r][c] == '@') robots.push_back(std::make_pair(r,c));
             }
         }
-        std::print("\n{} {}",shelters,robots);
+        std::print("\n@:{} S:{}",robots,shelters);
+
+        int part = 2;
 
         size_t result{};
 
-        for (int i=0;i<robots.size();++i) {
-            auto start = robots[i];
-            auto end = shelters[i];
-            auto best = part1::solve_robot(region,start,end);
-            result += best;
-            std::print("\nbest:{} -> result:{}",best,result);
+        if (part == 1) {
+            for (int i=0;i<robots.size();++i) {
+                auto start = robots[i];
+                auto end = shelters[i];
+                auto best = part1::solve_robot(region,start,end);
+                result += best;
+                std::print("\nbest:{} -> result:{}",best,result);
+            }
+        }
+        else {
+            result += part2::solve_robots(region,robots,shelters);
         }
 
         std::print("\n\nresult:{}",result);
