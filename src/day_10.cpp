@@ -35,8 +35,8 @@ int main(int argc,char* argv[]) {
     std::print("\n{} {}",shelters,robots);
 
     // Dijkstra
-    auto start = robots[0];
-    auto end = shelters[0];
+    auto start = robots[2];
+    auto end = shelters[2];
     std::print("\n{} -> {}",start,end);
     std::map<vec_t,std::tuple<size_t,vec_t>> tracked{}; // dijkstra pos -> distance,prev
     tracked[start] = std::make_tuple(
@@ -46,7 +46,7 @@ int main(int argc,char* argv[]) {
     using state_t = std::tuple<vec_t,size_t>; // pos,distance
     std::deque<state_t> q{};
     q.push_back(std::make_tuple(start,0)); // at start traveled 0 steps
-    std::set<state_t> seen{};
+    std::set<vec_t> visited{};
     std::vector<vec_t> dps {
         {-1,0} // up
         ,{0,1} // right
@@ -68,6 +68,10 @@ int main(int argc,char* argv[]) {
             break;
         }
 
+        // visited?
+        if (visited.contains(at)) continue;
+        visited.insert(at);
+
         // Explore
         auto [x,y] = at;
         for (auto dp : dps) {
@@ -87,7 +91,6 @@ int main(int argc,char* argv[]) {
             auto ch = region[nx][ny];
             if (ch=='#') continue;
 
-
             // expand tracked
             if (not tracked.contains(next)) {
                 // init
@@ -99,10 +102,10 @@ int main(int argc,char* argv[]) {
 
             // Better?
             auto& entry = tracked[next];
-            auto& [best,prev] = entry;
+            auto& [best,prev] = entry; // refs for in-place mutation below
             if (distance < best) {
-                best = distance;
-                prev = at;
+                best = distance; // mutate ref
+                prev = at; // mutate ref
 
                 std::print("\n{} <- {} tracked:{}",next,at,entry);
 

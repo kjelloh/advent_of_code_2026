@@ -137,3 +137,89 @@ I went ahead and designed a 'flood fill dijkstra'.
     }
 ```
 
+I now realize I have no protection against back tracking!
+
+* I am not using seen yet.
+* Here I often gets confused.
+* Where do I update seen?
+* Where do I check seen?
+
+So it should be simple. I don't know why I so often get this wrong?
+
+* We are to identify the situation that we know we do not need to revisit a position.
+* This is when we have 'sucked out' all information we need form it.
+* Can we do this already when we pop the current from the queue?
+
+    * No! We need to keep it out of seen until we have checked if it is already in there.
+    * So we need to process the position up until we know to explore its neighbors?
+
+* Now the point where I get confused is that I have two options where to check for 'seen'
+
+    * One is before we go ahead and explore neighbors
+    * The other is before we push a neighbor for exploration.
+    * To mee these seems to be the same situation?
+    * But I have had trouble with this.
+
+* So is there a difference in behavior if I check for seen on current or on next?
+
+AHA! I did it AGAIN!
+
+* I thought this was the thing to do after 'there?'
+
+```cpp
+
+        // There?
+        // ...
+
+        // seen?
+        if (seen.contains(current)) continue;
+        seen.insert(current);
+```
+
+* Problem is that I made seen look for 'same state'
+* And I chose state as both distance and position.
+* ANd as traveled distance goes up I WILL backtrack (longer and longer traveled)
+
+The correct thing to do is to only check for 'visited' position!
+
+```cpp
+    std::set<vec_t> visited{};
+    // ...
+    // while
+
+        // There?
+        // ...
+
+        // visited?
+        if (visited.contains(at)) continue;
+        visited.insert(at);
+```
+
+GREAT! Now I think I understand this! And our log shows no back tracking
+
+```text
+(5, 5) -> (1, 1)
+((5, 5), 0)
+(5, 4) <- (5, 5) tracked:(0, (5, 5))
+((5, 4), 1)
+(5, 5) <- (5, 4) tracked:(1, (5, 4))
+(5, 3) <- (5, 4) tracked:(1, (5, 4))
+((5, 5), 2)
+((5, 3), 2)
+(5, 2) <- (5, 3) tracked:(2, (5, 3))
+((5, 2), 3)
+(5, 1) <- (5, 2) tracked:(3, (5, 2))
+((5, 1), 4)
+(4, 1) <- (5, 1) tracked:(4, (5, 1))
+((4, 1), 5)
+(3, 1) <- (4, 1) tracked:(5, (4, 1))
+((3, 1), 6)
+(2, 1) <- (3, 1) tracked:(6, (3, 1))
+(3, 2) <- (3, 1) tracked:(6, (3, 1))
+((2, 1), 7)
+(1, 1) <- (2, 1) tracked:(7, (2, 1))
+((3, 2), 7)
+(3, 3) <- (3, 2) tracked:(7, (3, 2))
+((1, 1), 8)
+END ((1, 1), 8)
+```
