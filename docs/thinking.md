@@ -5,6 +5,15 @@ I find 'thinking by writing' is a valuable tool to figure stuff out and get a re
 * The puzzles can be read in full at [Advent of code 2026](https://adventofcode.com/2026/).
 * I aim at only using manual look-up at [cppreference.com](https://cppreference.com)
 
+## 20261210
+
+Today I went really basic and wrote my solution cpp-file from scratch.
+
+* No fancy template architecture
+* No fancy named types
+
+I felt free and confident! So far SO NICE to just do nothing more than just enough to progress with the problem! 
+
 ## 20261206
 
 Today I decided to add google test to my day project.
