@@ -1,5 +1,7 @@
 #include <print>
 #include <fstream>
+#include <map>
+#include <set>
 
 #include "in_to_string.cpp"
 #include "string_to_lines.cpp"
@@ -17,8 +19,13 @@ int main(int argc,char* argv[]) {
 
     }
 
-    std::vector<std::pair<int,int>> shelters{};
-    std::vector<std::pair<int,int>> robots{};
+    auto const X = region.size();
+    auto const Y = region[0].size();
+
+    size_t result{};
+    using vec_t = std::pair<int,int>;
+    std::vector<vec_t> shelters{};
+    std::vector<vec_t> robots{};
     for (uint r=0;r<region.size();++r) {
         for (uint c=0;c<region[0].size();++c) {
             if (region[r][c] == '@') shelters.push_back(std::make_pair(r,c));
@@ -26,6 +33,101 @@ int main(int argc,char* argv[]) {
         }
     }
     std::print("\n{} {}",shelters,robots);
+
+    // Dijkstra
+    auto start = robots[0];
+    auto end = shelters[0];
+    std::print("\n{} -> {}",start,end);
+    std::map<vec_t,std::tuple<size_t,vec_t>> tracked{}; // dijkstra pos -> distance,prev
+    tracked[start] = std::make_tuple(
+        std::numeric_limits<size_t>::max()
+        ,vec_t{}
+    );
+    using state_t = std::tuple<vec_t,size_t>; // pos,distance
+    std::deque<state_t> q{};
+    q.push_back(std::make_tuple(start,0)); // at start traveled 0 steps
+    std::set<state_t> seen{};
+    std::vector<vec_t> dps {
+        {-1,0} // up
+        ,{0,1} // right
+        ,{1,0} // down
+        ,{0,-1} // left
+    };
+    while (q.size() > 0) {
+        auto current = q.front();
+        q.pop_front();
+
+        std::print("\n{}",current);
+
+        auto [at,distance] = current;
+
+        // There?
+        if (at == end) {
+            result = distance;
+            std::print("\nEND {}",current);
+            break;
+        }
+
+        // Explore
+        auto [x,y] = at;
+        for (auto dp : dps) {
+            auto [dx,dy] = dp;
+            auto nx = x+dx;
+            auto ny = y+dy;
+
+            // Bounds (redundant? Bounded by '#')
+            if (nx > X) continue;
+            if (ny>Y) continue;
+            if (nx < 0) continue;
+            if (ny < 0) continue;
+
+            auto next = std::make_pair(nx,ny);
+
+            // obstacle
+            auto ch = region[nx][ny];
+            if (ch=='#') continue;
+
+
+            // expand tracked
+            if (not tracked.contains(next)) {
+                // init
+                tracked[next] = std::make_tuple(
+                    std::numeric_limits<size_t>::max() 
+                    ,vec_t{}
+                );
+            }
+
+            // Better?
+            auto& entry = tracked[next];
+            auto& [best,prev] = entry;
+            if (distance < best) {
+                best = distance;
+                prev = at;
+
+                std::print("\n{} <- {} tracked:{}",next,at,entry);
+
+                // Explore
+                q.push_back({
+                    next
+                    ,distance+1
+                });
+
+            }
+        }        
+    }
+
+    if (false) {
+        // path
+        std::vector<vec_t> path{};
+        size_t count{};
+        for (vec_t pos = end;pos != start;pos = std::get<1>(tracked[pos])) {
+            path.push_back(pos);
+            std::print("\npath:{}",path);
+            // if (++count > 2) break;
+        }
+    }
+
+    std::print("\n\nresult:{}",result);
 
     return 0;
 }
