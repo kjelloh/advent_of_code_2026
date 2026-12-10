@@ -26,15 +26,11 @@ int main(int argc,char* argv[]) {
         std::vector<vec_t> robots{};
         for (uint r=0;r<region.size();++r) {
             for (uint c=0;c<region[0].size();++c) {
-                if (region[r][c] == '@') shelters.push_back(std::make_pair(r,c));
-                if (region[r][c] == 'S') robots.push_back(std::make_pair(r,c));
+                if (region[r][c] == 'S') shelters.push_back(std::make_pair(r,c));
+                if (region[r][c] == '@') robots.push_back(std::make_pair(r,c));
             }
         }
         std::print("\n{} {}",shelters,robots);
-
-        // Dijkstra
-        auto start = robots[2];
-        auto end = shelters[2];
 
         auto solve_robot = [&region](vec_t start,vec_t end) -> size_t {
 
@@ -116,7 +112,7 @@ int main(int argc,char* argv[]) {
                         std::print("\n{} <- {} tracked:{}",next,at,entry);
 
                         // Explore
-                        q.push_back({
+                        q.push_front({
                             next
                             ,distance+1
                         });

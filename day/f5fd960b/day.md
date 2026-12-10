@@ -272,3 +272,69 @@ I like my new approach to solving these puzzles.
 
 * No premature fancy architecture or type-design.
 * Vanilla C++ containers makes std::print work on them out-of-the-box!
+
+Now for part 2 ALL robots react at the same time to the same instruction!
+
+* Every robot move if they can.
+* We are looking for the fewest instructions to broadcast to get ALL robots in their shelter!
+
+So in a way we have something that behaves like [Swedish BRIO marble labyrinth game](https://en.wikipedia.org/wiki/Labyrinth_(marble_game))?
+
+* The whole board can be tilted left, right, up, down.
+* A marble rolls by gravity as allowed to by the labyrinth walls.
+
+Only, we have three 'marbles' (robots') in play at the same time!
+
+Ok, maybe that does not help. Still, an interesting reflection I think.
+
+OH NO! I see a mistake from part 1!
+
+* I have mixed robots for shelters!
+
+```cpp
+    if (region[r][c] == '@') shelters.push_back(std::make_pair(r,c));
+    if (region[r][c] == 'S') robots.push_back(std::make_pair(r,c));
+```
+
+* Now for part 1 this had no effect.
+* I am not sure if it will have any effect on part 2
+    
+    * On the one hand it is the same best-path forward as backwards?
+    * On the other hand, if the possible choices starts out few, then ...
+    * Hm, NO I imagine we will not cut of exploring dead-ends regardless of if we arrive there early or late?
+    * We still cut off only for path that are longer then current best.
+    * On the other hand, my current search is a dfs (push back and pop front)!
+    * So as soon as we have one path, then dead-ends may be avoided when they get longer than the one we have found.
+
+* So given we use a dfs for part 2, does it matter if we go robot-to-shelter or teh reverse?
+
+I got the idea to see if the log size changes for different configurations of part 1?
+
+* If I fix so I identify robots and shelters as define I get 4535 lines of log
+* If I keep the mix-up (in effect searching from shelter to robot) I get 5137 lines of log?!
+* If I keep the mixup (search in reverse) and do a bfs (push and pop front) I get 4173 lines of log
+* If I then fix to search robot to shelter as defined with bfs (push and pop front) I get 4150 lines of log
+
+So something changes (larger search space going in reverse?)!
+
+* AND: bfs in the correct order produces the shortest log!
+* Does this matter?
+
+OK, I will leave these thoughts there for now. If I get into problems in part 2 I know I can tweak these details?!
+
+Can we use dijkstra dfs also for part 2? What needs to change?
+
+* We need to change visited to the combination of all robot positions at once.
+
+    * Only then do we now we have 'been is the same state' before.
+
+* We need to expand the steps to take to the union of all robots possible steps.
+* We still count the number of steps as 'distance'
+
+I suppose we can just go for it and see how it behaves?
+
+What can we reuse (or refactor out) from part 1?
+
+* The mechanism to generate 'next' positions to explore stays the same for a robot.
+
+    * So we can factor that out into a helper function and re-use.
