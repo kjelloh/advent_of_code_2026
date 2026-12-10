@@ -223,3 +223,52 @@ GREAT! Now I think I understand this! And our log shows no back tracking
 ((1, 1), 8)
 END ((1, 1), 8)
 ```
+
+No the task was to aggregate up this solution for one robot.
+
+* I made lambda solve_robot for what I had and called to to aggregate over robots and shelters
+
+```cpp
+        size_t result{};
+
+        for (int i=0;i<robots.size();++i) {
+            auto start = robots[i];
+            auto end = shelters[i];
+            auto best = solve_robot(start,end);
+            result += best;
+            std::print("\nbest:{} -> result:{}",best,result);
+
+        }
+
+        std::print("\n\nresult:{}",result);
+```
+
+* I made lambda solve_region for the code that solved for all robots and looped over input regions.
+
+```cpp
+    std::vector<size_t> results{};
+
+    for (auto const& section : sections) {
+        results.push_back(solve_region(section));
+    }
+
+    auto answer = std::accumulate(
+         results.begin()
+        ,results.end()
+        ,size_t{1}
+        ,[](auto acc, auto x){
+            acc *= x;
+            return acc;
+        }
+    );
+
+    std::print("\n\nanswer:{}",answer);
+
+```
+
+And this worked for part 1! GREAT!
+
+I like my new approach to solving these puzzles.
+
+* No premature fancy architecture or type-design.
+* Vanilla C++ containers makes std::print work on them out-of-the-box!
