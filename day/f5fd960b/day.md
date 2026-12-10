@@ -338,3 +338,23 @@ What can we reuse (or refactor out) from part 1?
 * The mechanism to generate 'next' positions to explore stays the same for a robot.
 
     * So we can factor that out into a helper function and re-use.
+    * The design of the dijkstra can be reused (but with changed 'position' and next mechanism)
+
+OH! Maybe I need to change less that I imagined?
+
+* In part 2 the 'position' is the tuple of the robots positions.
+* This makes 'next' for part 2 to become the union of the steps the robots can take
+
+    * Oh! Each robot can go in a different set of optional steps.
+    * But then, false alarm - A right step is a right step the same time for all robots (no permutation of step combinations allowed).
+
+Do I dare to refactor part 1 dijkstra to swap out what changes for part 2?
+
+* It could be a good exercise?
+* It could also be another of my urge to be 'fancy' which turns into a mess?
+
+You know what?
+
+* It is better if I first get part 2 to work.
+* THEN - refactor that to also work for part 1?
+
