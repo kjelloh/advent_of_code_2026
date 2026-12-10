@@ -443,5 +443,285 @@ As it turns out I feel part 2 dijkstra so far seems to be quite similar to part 
     * The trick is to NOT generate a candidate where no robot was able to step.
     * My quick solution to this was to check for a change before pushing.
 
+I now implemented a naive dijkstra that did NOT find the 21 step shortest path for the first example.
 
+```cpp
+        while (q.size() > 0) {
+            auto current = q.front();
+            q.pop_front();
 
+            std::print("\n{}",current);
+
+            auto [at,distance] = current;
+
+            // There?
+            if (at == end) {
+                result = distance;
+                std::print("\nEND {}",current);
+                break;
+            }
+
+            // visited?
+            if (visited.contains(at)) continue;
+            visited.insert(at);
+
+            // Explore
+            for (auto next : vecs_neighbors(region,at)) {
+
+                // expand tracked
+                if (not tracked.contains(next)) {
+                    // init
+                    tracked[next] = std::make_tuple(
+                        std::numeric_limits<size_t>::max() 
+                        ,vecs_t{}
+                    );
+                }
+
+                // Better?
+                auto& entry = tracked[next];
+                auto& [best,prev] = entry; // refs for in-place mutation below
+                if (distance < best) {
+                    best = distance; // mutate ref
+                    prev = at; // mutate ref
+
+                    std::print("\n{} <- {} tracked:{}",next,at,entry);
+
+                    // Explore
+                    q.push_front({
+                        next
+                        ,distance+1
+                    });
+                }
+            }
+        } // while q
+
+```
+
+Now when I think about this a little bit I realize I have the wrong 'visited'!
+
+* When we step the three robots in tandem we can come to the same 'position' with different distances!
+* So we can't give up just because the robots are in a position combination we have seen.
+* We must also check if we came there with a distance we have seen.
+
+It seems we should protect against back-tracking while still allow for a better path to a position we have visited?
+
+OK, now I am in this situation again where I simply can'ät grasp how the algorithm explores the search space!
+
+* At the end of the loop I print how many member seen has.
+* And it says 681.
+* The strange thing is that this does NOT change  if I remove the seen-check!
+* What is going on!
+
+OH WAIT!
+
+* I break the first time I reach end!
+* But I can't do that! I may very well end up there using a really BAD path!
+
+So I actually should exhaust all paths that still has a chance to get to end with a shorter path?
+
+* So I change the seen-mechanism so I allow coming back through a shorter path (skip worse paths)
+
+```cpp
+        std::map<vecs_t,size_t> seen{}; // pos -> distance
+        // while q
+
+            // ...
+
+            // seen a better?
+            if (seen.contains(at)) continue;
+            seen[at] = distance;
+
+```
+
+* And I actually remove the break on reaching end?
+
+No! I cant actually remove it.
+
+* I need to record the 'best so far'
+
+```cpp
+    // There?
+    if (at == end) {
+        result = std::min(distance,result);
+        std::print("\nEND {}",current);
+    }
+```
+
+I logged this and I actually find END only once?!! WHY?
+
+* It must mean I ignore paths that are in fact better?
+
+Now I expect I well never end if I remove the check for seen?
+
+* YES. If I remove the seen-check I never end.
+* This makes sense as I then allow coming back to the same state over and over.
+
+WAIT! I have another safe break.
+
+* Maybe we can come up with a path length limit that is just FOR SURE to large?
+* Can we hope for the manhattan distance start to end?
+* Or limit to the heigh+width of the region?
+
+OK, I still get result=0 But looking into the log I see that now we actually DO find the 21 step length path!
+
+* But I see a bug in my code!
+
+```cpp
+    size_t result{0};
+
+    // ...
+
+    // while q
+
+        // ...
+
+        // There?
+        if (at == end) {
+            result = std::min(distance,result);
+            std::print("\nEND {}",current);
+        }
+
+        // // seen a better?
+        // if (seen.contains(at)) continue;
+        seen[at] = distance;
+        if (distance > INVALID_PATH_LENGTH) continue; // Give up on evidently to long path
+
+```
+
+* I set result to 0 and then compare if distance to found END is better!
+* *SIGH* This is not the first time...
+* So I renamed and initiated to max size_t to be able to reduce it while we go
+
+```cpp
+        size_t best{std::numeric_limits<size_t>::max()};
+        // ...
+        size_t INVALID_PATH_LENGTH = X*Y;
+
+        // while q
+
+            // There?
+            if (at == end) {
+                best = std::min(distance,best);
+                std::print("\nEND {}",current);
+            }
+
+            // // seen a better?
+            // if (seen.contains(at)) continue;
+            seen[at] = distance;
+            if (distance > INVALID_PATH_LENGTH) continue; // Give up on evidently to long path
+
+```
+
+But now our search space is way TOO LARGE.
+
+* So how can we reduce it even more.
+* We use a hard coded confinement on length X*Y = 7*19 = 133
+* While we KNOW in the first example the shortest path is 21.
+* What can be a 'safe' limit?
+
+Or, what now happens if I put back the back-trace confinement on seen distance?
+
+* I tried to skip when same pos but longer path.
+* I also tried skipping paths already longer than a best found
+
+```cpp
+    if (distance > best) continue;
+
+    // seen a better?
+    if (seen.contains(at)) {
+        auto seen_distance = seen[at];
+        if (seen_distance < distance) continue; // skip / give up
+
+    }
+    seen[at] = distance;
+
+```
+
+But STILL nothing reduces the search space!
+
+* What am I missing?
+ What happens if I change to a dfs?
+
+ * Then maybe I can by pure luck fund a best early and thus drastically further searching then on? 
+
+ WAIT! I already have a dfs (push and pop front)!
+
+ * Is this why my skip based on best has no effect?
+ * It grows teeth only after the first best is found!
+
+ So will a bfs work better?
+
+ OH my! YES!!
+
+ It now manages to solve all three regions in the example.
+
+ BUT: It still never ends on the real input.
+
+ * WHat more ways to reduce the search space can I imagine?
+ * Can I memoize something?
+ * Can I throw more threads on it?
+    * Could be a fun exercise if nothing else?
+* Do I dare to lower the max path length cut-off?
+
+First I want to change the logging to I can inspect the processing of the real input.
+
+```cpp
+        size_t loop_count{};
+        while (q.size() > 0) {
+            auto current = q.front();
+            q.pop_front();
+
+            if (loop_count++ % 10000 == 0) std::print("\n{} next:{}",best,current);
+            // ...
+```
+
+* I can now see that as soon as one best is found the speed up is dramatic!
+* A Problem is that only the first region of the real input finds a best in a reasonable time.
+* So for the example our current pruning relies on finding a best and the finish quickly from there.
+* And a bfs on the example took a very long time finding any best.
+
+You know what? If I look at the real input I start to wonder?
+
+* Is it in fact so that all path to S only go left and down?
+
+Let'ä take a gamble!
+
+NO. That did not work.
+
+* ANd in hindsight how could it have?
+* We are combining all the robots into an aggregate.
+* ANd that aggregate needs to try and move in all directions even if for a single robot left and rights would be enough.
+
+OK, what else?
+
+Maybe I can iterate over longer and longer cut offs?
+
+* I can loop over longer and longer max length and make the dijkstra set a found flag and break on its first hit on end?
+
+This works but I need to also change the way we search.
+
+* Now we should dare the bfs again.
+* A reduction on max path may allow us to flood-fill our way to end in reasonable time?
+
+OK, it works on the example.
+
+* But it still takes just too long time to find any path to end.
+* So coming up from below does not solve the problem of the huge search space!
+
+I wonder if this problem would benefit from some heuristics on how we search?
+
+* Would some A-star approach work?
+* It is not evident how we could know what steps to 'prefer' when we move the convoluted robot-herd around?
+
+WAIT!
+
+* We may be able to transform the maze into 'steps' of the corridors?
+* If a robot is at the entrance of a corridor it will have to pass the whole corridor until it can make a new turn! 
+
+How hard would it be to locate all junctions?
+
+* AHA! Junctions are where you can go in more than two directions?
+* So what we can do is to pre-calculate the shortest paths between junctions.
+* Then make a graph with edges weighted with the distance between junctions.
+
+Now we are to find the best way to 'step' between junctions until all robots are at their shelter junction!

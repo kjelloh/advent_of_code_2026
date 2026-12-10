@@ -11,12 +11,11 @@
 using vec_t = std::pair<int,int>;
 
 const std::vector<vec_t> DPS {
-    {-1,0} // up
-    ,{0,1} // right
+    {0,-1} // left
     ,{1,0} // down
-    ,{0,-1} // left
+    ,{-1,0} // up
+    ,{0,1} // right
 };
-
 
 namespace part1 {
 
@@ -154,13 +153,13 @@ namespace part2 {
 
         }
 
-        std::print("\nnext:{}",result);
+        // std::print("\nnext:{}",result);
 
         return result;
     }; // vecs_neighbors
 
     auto solve_robots = [](auto const& region,vecs_t robots,vecs_t shelters) -> size_t {
-        size_t result{0};
+        size_t best{std::numeric_limits<size_t>::max()};
 
         auto const X = region.size();
         auto const Y = region[0].size();
@@ -168,73 +167,89 @@ namespace part2 {
         auto start = robots;
         auto end = shelters;
 
-        std::print("\n{} -> {}",start,end);
-        std::map<vecs_t,std::tuple<size_t,vecs_t>> tracked{}; // dijkstra pos -> distance,prev
-        tracked[start] = std::make_tuple(
-            std::numeric_limits<size_t>::max()
-            ,vecs_t{}
-        );
-        using state_t = std::tuple<vecs_t,size_t>; // pos,distance
-        std::deque<state_t> q{};
-        q.push_back(std::make_tuple(start,0)); // at start traveled 0 steps
-        std::set<vecs_t> visited{};
+        bool found{false};
 
-        while (q.size() > 0) {
-            auto current = q.front();
-            q.pop_front();
+        for (size_t max_path_length=5;not found;++max_path_length) {
 
-            std::print("\n{}",current);
+            std::print("\ntry:{} {} -> {} on {} x {}",max_path_length, start,end,X,Y);
+            std::map<vecs_t,std::tuple<size_t,vecs_t>> tracked{}; // dijkstra pos -> distance,prev
+            tracked[start] = std::make_tuple(
+                std::numeric_limits<size_t>::max()
+                ,vecs_t{}
+            );
+            using state_t = std::tuple<vecs_t,size_t>; // pos,distance
+            std::deque<state_t> q{};
+            q.push_back(std::make_tuple(start,0)); // at start traveled 0 steps
+            std::map<vecs_t,size_t> seen{}; // pos -> distance
 
-            auto [at,distance] = current;
+            size_t loop_count{};
+            while (q.size() > 0) {
+                auto current = q.front();
+                q.pop_front();
 
-            // There?
-            if (at == end) {
-                result = distance;
-                std::print("\nEND {}",current);
-                break;
-            }
+                if (loop_count++ % 10000 == 0) std::print("\n{} next:{}",loop_count,current);
 
-            // visited?
-            if (visited.contains(at)) continue;
-            visited.insert(at);
+                auto [at,distance] = current;
 
-            // Explore
-            for (auto next : vecs_neighbors(region,at)) {
-
-                // expand tracked
-                if (not tracked.contains(next)) {
-                    // init
-                    tracked[next] = std::make_tuple(
-                        std::numeric_limits<size_t>::max() 
-                        ,vecs_t{}
-                    );
+                // There?
+                if (at == end) {
+                    best = std::min(distance,best);
+                    std::print("\nEND {}",current);
+                    found = true;
+                    break;
                 }
 
-                // Better?
-                auto& entry = tracked[next];
-                auto& [best,prev] = entry; // refs for in-place mutation below
-                if (distance < best) {
-                    best = distance; // mutate ref
-                    prev = at; // mutate ref
+                if (distance > best) continue;
 
-                    std::print("\n{} <- {} tracked:{}",next,at,entry);
-
-                    // Explore
-                    q.push_front({
-                        next
-                        ,distance+1
-                    });
+                // seen a better?
+                if (seen.contains(at)) {
+                    auto seen_distance = seen[at];
+                    if (seen_distance < distance) continue; // skip / give up
 
                 }
-                
+                seen[at] = distance;
 
-            }
+                if (distance > max_path_length) continue; // Give up on evidently to long path
+
+                // Explore
+                for (auto next : vecs_neighbors(region,at)) {
+
+                    // expand tracked
+                    if (not tracked.contains(next)) {
+                        // init
+                        tracked[next] = std::make_tuple(
+                            std::numeric_limits<size_t>::max() 
+                            ,vecs_t{}
+                        );
+                    }
+
+                    // Better?
+                    auto& entry = tracked[next];
+                    auto& [best,prev] = entry; // refs for in-place mutation below
+                    if (distance < best) {
+                        best = distance; // mutate ref
+                        prev = at; // mutate ref
+
+                        // std::print("\n{} <- {} tracked:{}",next,at,entry);
+
+                        // Explore
+                        q.push_front({
+                            next
+                            ,distance+1
+                        });
+
+                    }
+                }
+            } // while q
+
+            std::print("\nseen:{}",seen.size());
+
+        } // for max_path_length
 
 
-        } // while q
 
 
-        return result;
+        return best;
     }; // solve_robots
 
 }
