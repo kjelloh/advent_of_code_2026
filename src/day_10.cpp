@@ -199,7 +199,36 @@ namespace part2 {
             visited.insert(at);
 
             // Explore
-            auto neighbors = vecs_neighbors(region,at);
+            for (auto next : vecs_neighbors(region,at)) {
+
+                // expand tracked
+                if (not tracked.contains(next)) {
+                    // init
+                    tracked[next] = std::make_tuple(
+                        std::numeric_limits<size_t>::max() 
+                        ,vecs_t{}
+                    );
+                }
+
+                // Better?
+                auto& entry = tracked[next];
+                auto& [best,prev] = entry; // refs for in-place mutation below
+                if (distance < best) {
+                    best = distance; // mutate ref
+                    prev = at; // mutate ref
+
+                    std::print("\n{} <- {} tracked:{}",next,at,entry);
+
+                    // Explore
+                    q.push_front({
+                        next
+                        ,distance+1
+                    });
+
+                }
+                
+
+            }
 
 
         } // while q

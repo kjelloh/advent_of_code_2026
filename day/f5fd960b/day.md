@@ -443,3 +443,5 @@ As it turns out I feel part 2 dijkstra so far seems to be quite similar to part 
     * The trick is to NOT generate a candidate where no robot was able to step.
     * My quick solution to this was to check for a change before pushing.
 
+
+
