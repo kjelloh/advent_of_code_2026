@@ -22,17 +22,17 @@
 
 using instr_t = std::vector<std::string>;
 
-bool do_eval(int64_t acc,instr_t instr) {
+bool do_eval(int64_t in,instr_t instr) {
     bool do_eval{true};
     if (instr.size()>5) {
         // if
         if (instr[6]=="acc") {
-            auto rhs = std::stoll(instr[8]);
-            do_eval = (instr[7] == ">")?(acc > rhs):(acc < rhs);
+            auto Y = std::stoll(instr[8]);
+            do_eval = (instr[7] == ">")?(in > Y):(in < Y);
         }
         else {
-            auto lhs = std::stoll(instr[8]);
-            do_eval = (instr[7] == ">")?(lhs > acc):(lhs<acc);
+            auto Y = std::stoll(instr[8]);
+            do_eval = (instr[7] == ">")?(Y > in):(Y < in);
         }
     }
     return do_eval;
