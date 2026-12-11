@@ -90,7 +90,7 @@ int main(int argc,char* argv[]) {
         program.push_back(instr);
     }
 
-    int part = 1;
+    int part = 2;
     if (part == 1) {
         for (auto const& instr : program) {
             auto candidate = eval(acc,instr);
@@ -99,20 +99,23 @@ int main(int argc,char* argv[]) {
         }
     }
     else {
+        // part 2
         int64_t out{2026};
         int64_t in{};
         for (int i=program.size()-1;i>=0;--i) {
             auto instr = program[i];
             int off = i-program.size()+1;
             in = reval(out,instr);
-            std::print("\n{:4} out:{:<4} {:<82} -> in:{}",off,out,instr,in);
 
-            auto out_again = eval(in,instr);
+            // std::print("\n{:4} out:{:<4} {:<82} -> in:{}",off,out,instr,in);
+            // // TEST
+            // auto out_again = eval(in,instr);
+            // if (out_again != out) {
+            //     break;
+            // }
 
-            // TEST
-            if (out_again != out) {
-                break;
-            }
+            auto possible = do_eval(in,instr);
+            std::print("\n{:4} out:{:<4} {:<82} -> {} in:{}",off,out,instr,possible,in);
 
             out = in;
         }

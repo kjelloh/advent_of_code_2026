@@ -276,4 +276,157 @@ DARN! I dod NOT READ the instructions.
 * out = in + X
 * out = X - in
 
+So now part 1 can be cleaned up.
 
+```cpp
+using instr_t = std::vector<std::string>;
+
+bool do_eval(int64_t in,instr_t instr) {
+    bool do_eval{true};
+    if (instr.size()>5) {
+        // if
+        if (instr[6]=="acc") {
+            auto Y = std::stoll(instr[8]);
+            do_eval = (instr[7] == ">")?(in > Y):(in < Y);
+        }
+        else {
+            auto Y = std::stoll(instr[8]);
+            do_eval = (instr[7] == ">")?(Y > in):(Y < in);
+        }
+    }
+    return do_eval;
+}
+
+int64_t eval(int64_t in,instr_t instr) {
+    int64_t out{};
+    if (instr[2]=="acc") {
+        // out = in + X
+        auto X = std::stoll(instr[4]);
+        out = in + X;
+    }
+    else {
+        // out = X - in
+        auto X = std::stoll(instr[2]);
+        out = X - in;
+    }
+
+    std::print("\neval({},{}) -> {}",in,instr,out);
+
+    return out;
+}
+
+// ...
+
+    if (part == 1) {
+        for (auto const& instr : program) {
+            auto candidate = eval(acc,instr);
+            if (do_eval(acc,instr)) acc = candidate;
+            std::print("\n{} ->  acc:{}",instr,acc);
+        }
+    }
+
+
+```
+
+
+And for part 2 we get a cleaner reval.
+
+```cpp
+int64_t reval(int64_t out,instr_t instr) {
+    int64_t in{};
+
+    auto op = instr[3];
+    if (instr[2] == "acc") {
+        // out = in + X
+        // in = out - X
+        auto X = std::stoll(instr[4]);
+        in = out -  X;
+    }
+    else {
+        // out = X - in
+        // in = X - out
+        auto X = std::stoll(instr[2]);
+        in = X - out;
+    }
+    
+    return in;
+
+}
+
+// ...
+
+    if (part == 1) {
+        // ...
+    }
+    else {
+        // part 2
+        int64_t out{2026};
+        int64_t in{};
+        for (int i=program.size()-1;i>=0;--i) {
+            auto instr = program[i];
+            int off = i-program.size()+1;
+            in = reval(out,instr);
+            std::print("\n{:4} out:{:<4} {:<82} -> in:{}",off,out,instr,in);
+
+            // TEST
+            auto out_again = eval(in,instr);
+            if (out_again != out) {
+                break;
+            }
+
+            out = in;
+        }
+    }
+```
+
+OK, so how do we backtrack taking the condition into account?
+
+* What happens with 'out = 4769 - in if in < 2385
+* AHA! The condition is already expressed as a condition on in!
+* So if we backtrack in to a value 2385 or larger, then this expression is disabled?
+
+So how can we think about this?
+
+* Our log says '-1 out:2385 ["acc", "=", "4769", "-", "acc", "if", "acc", "<", "2385"] -> in:2384'
+* So we require in:2384. And the condition is 'in < 2385'.
+* So this seems to mean that the in we require is 'valid'?
+
+I tried logging the do_eval value as we backtrack
+
+```cpp
+    // ...
+    auto possible = do_eval(in,instr);
+    std::print("\n{:4} out:{:<4} {:<82} -> {} in:{}",off,out,instr,possible,in);
+
+```
+
+And we now get some false.
+
+```text
+  0 out:2026 ["acc", "=", "acc", "+", "-359"]                                                   -> true in:2385
+  -1 out:2385 ["acc", "=", "4769", "-", "acc", "if", "acc", "<", "2385"]                         -> true in:2384
+  -2 out:2384 ["acc", "=", "acc", "+", "-1", "if", "acc", "<", "2384"]                           -> false in:2385
+  -3 out:2385 ["acc", "=", "4765", "-", "acc", "if", "acc", "<", "2382"]                         -> true in:2380
+  -4 out:2380 ["acc", "=", "acc", "+", "1", "if", "acc", ">", "2380"]                            -> false in:2379
+  -5 out:2379 ["acc", "=", "4773", "-", "acc", "if", "acc", ">", "2385"]                         -> true in:2394
+  -6 out:2394 ["acc", "=", "3937", "-", "acc"]                                                   -> true in:1543
+  -7 out:1543 ["acc", "=", "acc", "+", "-8", "if", "acc", ">", "1554"]                           -> false in:1551
+  -8 out:1551 ["acc", "=", "acc", "+", "513"]                                                    -> true in:1038
+  -9 out:1038 ["acc", "=", "2109", "-", "acc", "if", "acc", ">", "1055"]                         -> true in:1071
+ -10 out:1071 ["acc", "=", "1538", "-", "acc"]                                                   -> true in:467
+ -11 out:467  ["acc", "=", "acc", "+", "48", "if", "acc", "<", "460"]                            -> true in:419
+```
+
+* Take '-2 out:2384 ["acc", "=", "acc", "+", "-1", "if", "acc", "<", "2384"] '
+
+    * We require out:2384 which would mean in:2385.
+    * But for this in the instruction will NOT be evaluated.
+    * Which in turn means that this instruction can NOT be applied to generate out:2384.
+    * So when backtracking we should just skip it?
+
+I am confused.
+
+* Where do we get multiple in-values?
+* Is it by providing different input further up the stream to activate or deactivate downstream instructions?
+
+Yes, that must be it?
