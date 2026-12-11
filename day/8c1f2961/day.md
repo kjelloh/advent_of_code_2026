@@ -430,3 +430,39 @@ I am confused.
 * Is it by providing different input further up the stream to activate or deactivate downstream instructions?
 
 Yes, that must be it?
+
+I added so we keep out unchanged when we backtrack through a disabled instruction.
+
+```cpp
+            if (possible) out = in;
+```
+
+And now we get a start value 413.
+
+```text
+  0 out:2026 ["acc", "=", "acc", "+", "-359"]                                                   -> true in:2385
+  -1 out:2385 ["acc", "=", "4769", "-", "acc", "if", "acc", "<", "2385"]                         -> true in:2384
+  -2 out:2384 ["acc", "=", "acc", "+", "-1", "if", "acc", "<", "2384"]                           -> false in:2385
+  -3 out:2384 ["acc", "=", "4765", "-", "acc", "if", "acc", "<", "2382"]                         -> true in:2381
+  -4 out:2381 ["acc", "=", "acc", "+", "1", "if", "acc", ">", "2380"]                            -> false in:2380
+  -5 out:2381 ["acc", "=", "4773", "-", "acc", "if", "acc", ">", "2385"]                         -> true in:2392
+  -6 out:2392 ["acc", "=", "3937", "-", "acc"]                                                   -> true in:1545
+  -7 out:1545 ["acc", "=", "acc", "+", "-8", "if", "acc", ">", "1554"]                           -> false in:1553
+  -8 out:1545 ["acc", "=", "acc", "+", "513"]                                                    -> true in:1032
+  -9 out:1032 ["acc", "=", "2109", "-", "acc", "if", "acc", ">", "1055"]                         -> true in:1077
+ -10 out:1077 ["acc", "=", "1538", "-", "acc"]                                                   -> true in:461
+ -11 out:461  ["acc", "=", "acc", "+", "48", "if", "acc", "<", "460"]                            -> true in:413
+```
+
+BUT: In the puzzle 413 is NOT listed as a possible input value that produced 2026?
+
+I added a check and we have a bug somewhere.
+
+```cpp
+        // check
+        std::print("\neval({}) = {}",in,execute(in,program));
+
+        // eval(413) = 2029
+```
+
+We are slightly off.

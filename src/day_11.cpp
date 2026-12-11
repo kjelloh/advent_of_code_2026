@@ -77,6 +77,15 @@ int64_t reval(int64_t out,instr_t instr) {
 
 }
 
+uint64_t execute(uint64_t acc,std::vector<std::vector<std::string>> const& program) {
+    for (auto const& instr : program) {
+        auto candidate = eval(acc,instr);
+        if (do_eval(acc,instr)) acc = candidate;
+        std::print("\n{} ->  acc:{}",instr,acc);
+    }
+    return acc;
+}
+
 int main(int argc,char* argv[]) {
     std::print("\nHello from day 11");
     std::ifstream in{argv[1]};
@@ -97,6 +106,8 @@ int main(int argc,char* argv[]) {
             if (do_eval(acc,instr)) acc = candidate;
             std::print("\n{} ->  acc:{}",instr,acc);
         }
+        std::print("\n\np1:{}",acc);
+
     }
     else {
         // part 2
@@ -116,12 +127,13 @@ int main(int argc,char* argv[]) {
 
             auto possible = do_eval(in,instr);
             std::print("\n{:4} out:{:<4} {:<82} -> {} in:{}",off,out,instr,possible,in);
-
-            out = in;
+            if (possible) out = in;
         }
+
+        // check
+        std::print("\neval({}) = {}",in,execute(in,program));
     }
     
-    std::print("\n\nacc:{}",acc);
     std::println("\n\nBYE");
     return 0;
 }
