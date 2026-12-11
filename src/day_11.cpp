@@ -56,14 +56,28 @@ int main(int argc,char* argv[]) {
     auto s = in_to_string(in);
     auto lines = string_to_lines(s);
     int64_t acc{2026};
-    std::vector<std::string> program{};
+    std::vector<std::vector<std::string>> program{};
     for (auto line : lines) {
         auto tokens = to_splits_view(line,' ');
-        std::print("\n{}",tokens);
         std::vector<std::string> instr{tokens.begin(),tokens.end()};
-        acc = eval(acc,instr);
-        std::print(" -> acc:{}",acc);
+        program.push_back(instr);
     }
+
+    int part = 2;
+    if (part == 1) {
+        for (auto const& instr : program) {
+            acc = eval(acc,instr);
+            std::print("\n{} ->  acc:{}",instr,acc);
+        }
+    }
+    else {
+        for (int i=program.size()-1;i>=0;--i) {
+            auto instr = program[i];
+            int off = i-program.size()+1;
+            std::print("\n{} : {}",off,instr);
+        }
+    }
+    
     std::print("\n\nacc:{}",acc);
     std::println("\n\nBYE");
     return 0;

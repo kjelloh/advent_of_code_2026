@@ -2,6 +2,9 @@
 
 Today we are to run a funny looking program to produce an integer.
 
+* We are to start with an 'ID' as the inout
+* And run a 'program' that pridces an 'item number'
+
 See the full puzzle description here [Advent of code 2926 day 11](https://adventofcode.com/2026/day/11)
 
 An example program shows the instructions possible.
@@ -22,4 +25,131 @@ acc = acc + -359
 ```
 
 I wonder if a list of tokens could serve as the model of each instruction?
+
+YES, it worked!
+
+```cpp
+int64_t eval(int64_t acc,auto instr) {
+    auto op = instr[3];
+    bool do_eval{true};
+    if (instr.size()>5) {
+        // if
+        if (instr[6]=="acc") {
+            auto rhs = std::stoll(instr[8]);
+            do_eval = (instr[7] == ">")?(acc > rhs):(acc < rhs);
+        }
+        else {
+            auto lhs = std::stoll(instr[8]);
+            do_eval = (instr[7] == ">")?(lhs > acc):(lhs<acc);
+        }
+    }
+
+    if (not do_eval) return acc;
+
+
+    if (instr[2]=="acc") {
+        auto rhs = std::stoll(instr[4]);
+        acc = (instr[3] == "+")?acc+rhs:acc-rhs;
+    }
+    else {
+        auto lhs = std::stoll(instr[2]);
+        acc = (instr[3] == "+")?lhs+acc:lhs-acc;
+    }
+
+    return acc;
+}
+
+```
+
+This produces the answer for part 1 when applied to the program and starting with ID 2026.
+
+Now for part 2 we are to do the inverse.
+
+* We are searching for the inputs that produces the output 2026.
+* And want to know how many start values that will end up as 2026 by the program?
+* AND: The input can be any number, including negative ones!
+
+So, the search space is HUGE!
+
+How can we look at the program and figure out if and how the search space is actually smaller?
+
+* So the program adds or subtracts.
+* And it enables or disables operations based on current value (acc)
+
+It feels like we maybe can reason backwards to see what input that may map to 2026?
+
+```text
+-11:acc = acc + 48 if acc < 460
+-10: acc = 1538 - acc
+ -9: acc = 2109 - acc if acc > 1055
+ -8: acc = acc + 513
+ -7: acc = acc + -8 if acc > 1554
+ -6: acc = 3937 - acc
+ -5: acc = 4773 - acc if acc > 2385
+ -4: acc = acc + 1 if acc > 2380
+ -3: acc = 4765 - acc if acc < 2382
+ -2: acc = acc + -1 if acc < 2384
+ -1: acc = 4769 - acc if acc < 2385
+  0: acc = acc + -359
+```
+
+* In step 0 we shall get 2026 if we subtract 359 form the input.
+    * This mean the input is offset 359 to 'the right'
+    * to get out:2026 we must have in: 2026 + 359 = 2385
+* In step -1 we do nothing for in >= 2385
+    * So in -1 we cut the input range to in < 2385
+    * The operation is out=4769 - in.
+    * That is in=4769-out.
+    * To produce out:2385 we must have in: 4769-2385 = 2384
+    * 2384 is < 2385 so this is possible.
+* In step -2 we do nothing if in < 2384
+    * The operation is out=in + -1.
+    * So in=out - -1 (tricky with the sign)
+    * With required out=2384 we get in=2384+1 = 2385.
+    * This is NOT < 2384 so this is op is NOP.
+* In step -3
+    * out = 4765 - in -> in=4765-out.
+
+But I am missing something. We expect the input range to produce required out to GROW.
+
+* And yes it DOES.
+* When we have a condition that nullifies an op we actually and the whole range for which nothing happens as possible input!
+
+This far we have identified two things we need.
+
+* We need to evaluate the reverse of an instruction (what in produces an out)
+* And we need the notion of a range that can include +/- infinity.
+* And we need to iterate the program backwards to get possible input ranges.
+
+Lets start getting a taste of this.
+
+* I struggled to get indexing correct.
+
+    * But I wanted logging as 0,-1,-2...
+
+    ```cpp
+            for (int i=program.size()-1;i>=0;--i) {
+                auto instr = program[i];
+                int off = i-program.size()+1;
+                std::print("\n{} : {}",off,instr);
+            }
+
+            // Hello from day 11
+            // 0 : ["acc", "=", "acc", "+", "-359"]
+            // -1 : ["acc", "=", "4769", "-", "acc", "if", "acc", "<", "2385"]
+            // -2 : ["acc", "=", "acc", "+", "-1", "if", "acc", "<", "2384"]
+            // -3 : ["acc", "=", "4765", "-", "acc", "if", "acc", "<", "2382"]
+            // -4 : ["acc", "=", "acc", "+", "1", "if", "acc", ">", "2380"]
+            // -5 : ["acc", "=", "4773", "-", "acc", "if", "acc", ">", "2385"]
+            // -6 : ["acc", "=", "3937", "-", "acc"]
+            // -7 : ["acc", "=", "acc", "+", "-8", "if", "acc", ">", "1554"]
+            // -8 : ["acc", "=", "acc", "+", "513"]
+            // -9 : ["acc", "=", "2109", "-", "acc", "if", "acc", ">", "1055"]
+            // -10 : ["acc", "=", "1538", "-", "acc"]
+            // -11 : ["acc", "=", "acc", "+", "48", "if", "acc", "<", "460"]    
+            
+    ```
+
+
+
 
