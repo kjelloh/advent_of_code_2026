@@ -1,0 +1,70 @@
+#include <print>
+#include <fstream>
+#include <string>
+
+#include "in_to_string.cpp"
+#include "string_to_lines.cpp"
+#include "to_splits_view.cpp"
+
+// acc = acc + 48 if acc < 460 
+// acc = 1538 - acc
+// acc = 2109 - acc if acc > 1055
+// acc = acc + 513
+// acc = acc + -8 if acc > 1554
+// acc = 3937 - acc
+// acc = 4773 - acc if acc > 2385
+// acc = acc + 1 if acc > 2380
+// acc = 4765 - acc if acc < 2382
+// acc = acc + -1 if acc < 2384
+// acc = 4769 - acc if acc < 2385
+// acc = acc + -359
+
+
+int eval(auto acc,auto instr) {
+    auto op = instr[3];
+    bool do_eval{true};
+    if (instr.size()>5) {
+        // if
+        if (instr[6]=="acc") {
+            auto rhs = std::stoi(instr[8]);
+            do_eval = (instr[7] == ">")?(acc > rhs):(acc < rhs);
+        }
+        else {
+            auto lhs = std::stoi(instr[8]);
+            do_eval = (instr[7] == ">")?(lhs > acc):(lhs<acc);
+        }
+    }
+
+    if (not do_eval) return acc;
+
+
+    if (instr[2]=="acc") {
+        auto rhs = std::stoi(instr[4]);
+        acc = (instr[3] == "+")?acc+rhs:acc-rhs;
+    }
+    else {
+        auto lhs = std::stoi(instr[2]);
+        acc = (instr[3] == "+")?lhs+acc:lhs-acc;
+    }
+
+    return acc;
+}
+
+int main(int argc,char* argv[]) {
+    std::print("\nHello from day 11");
+    std::ifstream in{argv[1]};
+    auto s = in_to_string(in);
+    auto lines = string_to_lines(s);
+    int acc{2026};
+    std::vector<std::string> program{};
+    for (auto line : lines) {
+        auto tokens = to_splits_view(line,' ');
+        std::print("\n{}",tokens);
+        std::vector<std::string> instr{tokens.begin(),tokens.end()};
+        acc = eval(acc,instr);
+        std::print(" -> acc:{}",acc);
+    }
+    std::print("\n\nacc:{}",acc);
+    std::println("\n\nBYE");
+    return 0;
+}

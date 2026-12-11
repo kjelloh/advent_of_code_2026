@@ -1,4 +1,5 @@
 1. [--- Day 10: Icy Expanse ---](f5fd960b/day.md)
+1. [--- Day 11: Sprawling Warehouse ---](8c1f2961/day.md)
 1. [--- Day 1: Dusty Shed ---](76e6f2d2/day.md)
 1. [--- Day 2: Fulminating Farmland ---](0f737b60/day.md)
 1. [--- Day 3: Foggy Forest ---](224e6bf5/day.md)
