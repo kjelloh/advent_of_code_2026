@@ -20,17 +20,17 @@
 // acc = acc + -359
 
 
-int eval(auto acc,auto instr) {
+int64_t eval(int64_t acc,auto instr) {
     auto op = instr[3];
     bool do_eval{true};
     if (instr.size()>5) {
         // if
         if (instr[6]=="acc") {
-            auto rhs = std::stoi(instr[8]);
+            auto rhs = std::stoll(instr[8]);
             do_eval = (instr[7] == ">")?(acc > rhs):(acc < rhs);
         }
         else {
-            auto lhs = std::stoi(instr[8]);
+            auto lhs = std::stoll(instr[8]);
             do_eval = (instr[7] == ">")?(lhs > acc):(lhs<acc);
         }
     }
@@ -39,11 +39,11 @@ int eval(auto acc,auto instr) {
 
 
     if (instr[2]=="acc") {
-        auto rhs = std::stoi(instr[4]);
+        auto rhs = std::stoll(instr[4]);
         acc = (instr[3] == "+")?acc+rhs:acc-rhs;
     }
     else {
-        auto lhs = std::stoi(instr[2]);
+        auto lhs = std::stoll(instr[2]);
         acc = (instr[3] == "+")?lhs+acc:lhs-acc;
     }
 
@@ -55,7 +55,7 @@ int main(int argc,char* argv[]) {
     std::ifstream in{argv[1]};
     auto s = in_to_string(in);
     auto lines = string_to_lines(s);
-    int acc{2026};
+    int64_t acc{2026};
     std::vector<std::string> program{};
     for (auto line : lines) {
         auto tokens = to_splits_view(line,' ');
