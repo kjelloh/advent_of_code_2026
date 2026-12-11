@@ -150,6 +150,33 @@ Lets start getting a taste of this.
             
     ```
 
+Now, how can we reverse the instruction and produce, I suppose, a range of, valid inputs?
+
+* Maybe we can start with just reversing the instruction and get it to produce single in.
+
+    * We want to turn eval: in -> out to reval: out -> in?
+
+To get going I started device a chain of out -> in using a reverse eval.
+
+```cpp
+        int64_t out{2026};
+        int64_t in{};
+        for (int i=program.size()-1;i>=0;--i) {
+            auto instr = program[i];
+            int off = i-program.size()+1;
+            auto in = reval(out,instr);
+            std::print("\n{:4} out:{:<4} {:<82} -> in:{}",off,out,instr,in);
+            out = in;
+        }
+```
+
+I wonder, is it possible to parse an instruction and produce a 'reversed one'?
+
+* 'acc = acc + -359'
+    * Is 'out = in + -359'
+    * So 'in = out - -359'
+
+
 
 
 
