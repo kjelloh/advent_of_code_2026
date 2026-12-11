@@ -172,11 +172,108 @@ To get going I started device a chain of out -> in using a reverse eval.
 
 I wonder, is it possible to parse an instruction and produce a 'reversed one'?
 
-* 'acc = acc + -359'
-    * Is 'out = in + -359'
-    * So 'in = out - -359'
+* I refactored so eval is now separate from a new function do_eval.
 
+```cpp
+using instr_t = std::vector<std::string>;
 
+bool do_eval(int64_t acc,instr_t instr) {
+    bool do_eval{true};
+    if (instr.size()>5) {
+        // if
+        if (instr[6]=="acc") {
+            auto rhs = std::stoll(instr[8]);
+            do_eval = (instr[7] == ">")?(acc > rhs):(acc < rhs);
+        }
+        else {
+            auto lhs = std::stoll(instr[8]);
+            do_eval = (instr[7] == ">")?(lhs > acc):(lhs<acc);
+        }
+    }
+    return do_eval;
+}
 
+int64_t eval(int64_t acc,instr_t instr) {
+    int64_t result{};
+    if (instr[2]=="acc") {
+        auto rhs = std::stoll(instr[4]);
+        result = (instr[3] == "+")?acc+rhs:acc-rhs;
+    }
+    else {
+        auto lhs = std::stoll(instr[2]);
+        result = (instr[3] == "+")?lhs+acc:lhs-acc;
+    }
+
+    std::print("\neval({},{}) -> {}",acc,instr,result);
+
+    return result;
+}
+```
+
+* Then I could re-use eval with a 'reversed' instruction
+
+```cpp
+int64_t reval(int64_t out,instr_t instr) {
+    int64_t in{};
+
+    auto rinstr = instr;
+
+    auto op = instr[3];
+    if (instr[2] == "acc") {
+        auto rhs = std::stoll(instr[4]);
+        auto rop = (op=="+")?"-":"+";
+        rinstr[3] = rop;
+        rinstr[4] = std::to_string(rhs);
+        in = eval(out,rinstr);
+    }
+    else {
+        auto lhs = std::stoll(instr[2]);
+        in = lhs-out;
+    }
+    
+    return in;
+
+}
+
+```
+
+* And break my loop if the reversal is not what we expect.
+
+```cpp
+        for (int i=program.size()-1;i>=0;--i) {
+            auto instr = program[i];
+            int off = i-program.size()+1;
+            in = reval(out,instr);
+            std::print("\n{:4} out:{:<4} {:<82} -> in:{}",off,out,instr,in);
+
+            auto out_again = eval(in,instr);
+
+            // TEST
+            if (out_again != out) {
+                break;
+            }
+
+            out = in;
+        }
+
+```
+
+This passes with no breaks for all example instructions.
+
+* But I am confused?
+* It feels to easy?
+* We have the expression 'out = in op k' and 'out = k op in'
+
+    * out = in op k, in = out op -k, in = out rop k
+    * out = k op in
+        * out = k + in, in = out - k
+        * out = k - in, in = k - out
+        * But I always do out = k - in?
+
+DARN! I dod NOT READ the instructions.
+
+* We have only TWO expressions!
+* out = in + X
+* out = X - in
 
 

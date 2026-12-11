@@ -20,9 +20,9 @@
 // acc = 4769 - acc if acc < 2385
 // acc = acc + -359
 
+using instr_t = std::vector<std::string>;
 
-int64_t eval(int64_t acc,auto instr) {
-    auto op = instr[3];
+bool do_eval(int64_t acc,instr_t instr) {
     bool do_eval{true};
     if (instr.size()>5) {
         // if
@@ -35,58 +35,45 @@ int64_t eval(int64_t acc,auto instr) {
             do_eval = (instr[7] == ">")?(lhs > acc):(lhs<acc);
         }
     }
-
-    if (not do_eval) return acc;
-
-
-    if (instr[2]=="acc") {
-        auto rhs = std::stoll(instr[4]);
-        acc = (instr[3] == "+")?acc+rhs:acc-rhs;
-    }
-    else {
-        auto lhs = std::stoll(instr[2]);
-        acc = (instr[3] == "+")?lhs+acc:lhs-acc;
-    }
-
-    return acc;
+    return do_eval;
 }
 
-// acc = acc + 48 if acc < 460 
-// acc = 1538 - acc
-// acc = 2109 - acc if acc > 1055
-// acc = acc + 513
-// acc = acc + -8 if acc > 1554
-// acc = 3937 - acc
-// acc = 4773 - acc if acc > 2385
-// acc = acc + 1 if acc > 2380
-// acc = 4765 - acc if acc < 2382
-// acc = acc + -1 if acc < 2384
-// acc = 4769 - acc if acc < 2385
-// acc = acc + -359
+int64_t eval(int64_t in,instr_t instr) {
+    int64_t out{};
+    if (instr[2]=="acc") {
+        // out = in + X
+        auto X = std::stoll(instr[4]);
+        out = in + X;
+    }
+    else {
+        // out = X - in
+        auto X = std::stoll(instr[2]);
+        out = X - in;
+    }
 
-using instr_t = std::vector<std::string>;
-std::tuple<instr_t,int64_t> reval(int64_t out,instr_t instr) {
+    std::print("\neval({},{}) -> {}",in,instr,out);
+
+    return out;
+}
+
+int64_t reval(int64_t out,instr_t instr) {
     int64_t in{};
-
-    auto rinstr = instr; // reverse instruction
 
     auto op = instr[3];
     if (instr[2] == "acc") {
-        // acc = acc + -359 (out = in + rhs)
-        auto rhs = std::stoll(instr[4]);
-        // in = out - rhs
-        auto rop = (op=="+")?"-":"+";
-        rinstr[3] = rop;
-        rinstr[4] = std::to_string(rhs);
-        return std::make_tuple(rinstr,eval(out,rinstr));
+        // out = in + X
+        // in = out - X
+        auto X = std::stoll(instr[4]);
+        in = out -  X;
     }
     else {
-
+        // out = X - in
+        // in = X - out
+        auto X = std::stoll(instr[2]);
+        in = X - out;
     }
-
     
-    in = out-1; // Dummy
-    return std::make_tuple(instr,in);
+    return in;
 
 }
 
@@ -103,10 +90,11 @@ int main(int argc,char* argv[]) {
         program.push_back(instr);
     }
 
-    int part = 2;
+    int part = 1;
     if (part == 1) {
         for (auto const& instr : program) {
-            acc = eval(acc,instr);
+            auto candidate = eval(acc,instr);
+            if (do_eval(acc,instr)) acc = candidate;
             std::print("\n{} ->  acc:{}",instr,acc);
         }
     }
@@ -116,9 +104,16 @@ int main(int argc,char* argv[]) {
         for (int i=program.size()-1;i>=0;--i) {
             auto instr = program[i];
             int off = i-program.size()+1;
-            std::print("\n{:4} out:{:<4} {:<82}",off,out,instr,in);
-            auto [rinstr,in] = reval(out,instr);
-            std::print("\n{:4} {:<8} {:<82} -> in:{}",off,"",rinstr,in);
+            in = reval(out,instr);
+            std::print("\n{:4} out:{:<4} {:<82} -> in:{}",off,out,instr,in);
+
+            auto out_again = eval(in,instr);
+
+            // TEST
+            if (out_again != out) {
+                break;
+            }
+
             out = in;
         }
     }
