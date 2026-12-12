@@ -46,6 +46,7 @@ namespace test {
         auto s = in_to_string(in);
         auto expected = string_to_lines(s);
 
+        // Check room/grid sizes
         for (auto const& room : rooms){
             auto const& [id,pair] = room;
             auto const& [recursive,mundane] = pair;
@@ -66,38 +67,25 @@ namespace test {
         size_t R = T_recursive.size();
         size_t C = T_recursive[0].size();
 
-        size_t N=1; // expansion count
-
-        // one expansion gives expanded size R*R x C*C cells
-        size_t ER = std::pow(R,N+1);
-        size_t EC = std::pow(C,N+1);
-
         using expanded_row_t = std::vector<grid_t>;
         using expanded_grid_t = std::vector<expanded_row_t>;
-        // Tricky to pre-create and still have valid string_view:s
-        // Use a view of T_mundane as init grid:s
-        expanded_grid_t expanded(
-             ER
-            ,expanded_row_t(EC,T_mundane)
-        );
-
-        std::print("\n{}x{}",expanded.size(),expanded[0].size());
+        expanded_grid_t expanded{};
 
         for (auto const& row : std::get<0>(rooms.at('T'))) {
             expanded.push_back(expanded_row_t{});
             for (char c : row) {
                 auto [recursive,mundane] = rooms.at(c);
-
-                row_t expanded_row{};
-
-
+                expanded.back().push_back(mundane);
             }
 
         }
 
+        size_t ER = expanded.size();
+        size_t EC = expanded[0].size();
+
         std::print("\nexpanded:{}x{}",ER,EC);
 
-        bool matched = (ER == expected.size()) and (EC == expected[0].size());
+        bool matched = (expanded.size()*R == expected.size()) and (expanded[0].size()*C == expected[0].size());
 
         for (size_t er=0;er<expected.size();++er) {
             for (size_t ec=0;ec<expected[0].size();++ec) {
@@ -107,14 +95,12 @@ namespace test {
                 size_t room_r = er / R;
                 size_t room_c = ec / C;
  
-                // map to expanded grid (fold back to expanded room)
+                // map to expanded grid (fold back to source room)
                 size_t r = er % R;
                 size_t c = ec % C;
 
                 char x_ch = expanded[room_r][room_c][r][c];
-
-                std::print("\n({},{})='{}' -> ({}:{},{}:{})='{}",er,ec,ch,room_r,r,room_c,c,x_ch);
-
+                // std::print("\n({},{})='{}' -> ({}:{},{}:{})='{}",er,ec,ch,room_r,r,room_c,c,x_ch);
                 matched = matched and (ch == x_ch);
 
                 if (not matched) break;

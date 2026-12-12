@@ -271,6 +271,64 @@ I could now map the 'real world' coordinates into the expanded model
 
 ```
 
-Now we need to actually create the expanded grid
+Now we need to actually create the expanded grid.
 
+WAIT! I am confused!
 
+* I have now made the expanded into a 25x25 grid of ROOMS!
+* I am to do it the other way around!
+
+My expanded grid is made up of a grid of rooms. 
+
+```cpp
+        using expanded_row_t = std::vector<grid_t>;
+        using expanded_grid_t = std::vector<expanded_row_t>;
+```
+
+* So after one expansion I actually should have a 5x5 of rooms.
+* After the second expansion I should have 5^2 x 5^2 grid of rooms?
+
+    * Each 'cell' is expanded into a room.
+
+OK, all actually came out quote goos once I wrapped my head around al the little pieces.
+
+```cpp
+        using expanded_row_t = std::vector<grid_t>;
+        using expanded_grid_t = std::vector<expanded_row_t>;
+        expanded_grid_t expanded{};
+
+        for (auto const& row : std::get<0>(rooms.at('T'))) {
+            expanded.push_back(expanded_row_t{});
+            for (char c : row) {
+                auto [recursive,mundane] = rooms.at(c);
+                expanded.back().push_back(mundane);
+            }
+        }
+
+```
+
+And the reference into the expanded also became not so ugly?
+
+```cpp
+        for (size_t er=0;er<expected.size();++er) {
+            for (size_t ec=0;ec<expected[0].size();++ec) {
+                auto ch = expected[er][ec];
+
+                // map to expanded room index
+                size_t room_r = er / R;
+                size_t room_c = ec / C;
+ 
+                // map to expanded grid (fold back to source room)
+                size_t r = er % R;
+                size_t c = ec % C;
+
+                char x_ch = expanded[room_r][room_c][r][c];
+                // std::print("\n({},{})='{}' -> ({}:{},{}:{})='{}",er,ec,ch,room_r,r,room_c,c,x_ch);
+                matched = matched and (ch == x_ch);
+
+                if (not matched) break;
+
+            }
+        }
+
+```
