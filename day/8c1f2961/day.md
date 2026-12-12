@@ -556,3 +556,20 @@ E.g., '0,1,3,5,6,9,11'
 * Where we first just list the instructions we actually executed (follow mutated value chain)
 
 Then perhaps some more elaborated path: '0:M,1:M,2:=,3:M,4:=,...' // M mutated, = pass-through
+
+First I verified all example inout executes to 2026 ok.
+
+```cpp
+        // Test example
+        std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438, 441, 442, 447,
+448, 449, 450, 455, 456, 459, 460, 463, 464, 469, 470, 471, 472, 477,
+478, 481, 486, 489, 490, 495, 496, 497, 498, 503, 504, 507};
+        for (auto in : expected) {
+            auto out = execute(in,program);
+            if (out != 2026) {
+                std::print("\nERROR: in:{} produced out:{}",in,out);
+                return 0;
+            }
+            std::print("\nin:{} -> out:{} ok",in,out);
+        }
+```
