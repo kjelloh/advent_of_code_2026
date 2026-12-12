@@ -88,13 +88,14 @@ std::tuple<int64_t,path_t> execute(int64_t in,std::vector<std::vector<std::strin
         auto candidate = eval(in,instr);
         if (do_eval(in,instr)) {
             out = candidate;
-            path.push_back(std::to_string(i));
+            path.push_back(std::to_string(in));
         }
         else {
-            path.push_back(std::format("!{}",std::to_string(i)));
+            path.push_back(std::format("!{}",std::to_string(in)));
         }
         in = out;
     }
+    path.push_back(std::to_string(out));
     return std::make_tuple(out,path);
 }
 
