@@ -88,4 +88,189 @@ namespace test {
 
 ```
 
+I now ran into a design decision.
+
+* I use my pre-written 'parsers' that generates cheap string_view aggregates.
+* So I have no actual string copies so far.
+
+And I am already sure I will NOT be able to build the actual grid to explore.
+
+* I am to expand the grid eight times (puzzle description)
+* Which ends up being a 9765625x9765625 grid for the final room 'T'.
+
+That is a 10^14 tile grid!
+
+* One giga-tiles is 10^9 tiles
+* So 10^14 is 10^5 Giga-tiles.
+
+So this means I should actually keep my approach to NOT actually create any new grid data.
+
+* Can I somehow create the expansion based on my std::string_view snippet approach?
+
+So far I have initiated the expansion to the first expanded row.
+
+```cpp
+    bool test_0(rooms_t const& rooms) {
+        std::istringstream in{expected};
+        auto s = in_to_string(in);
+        auto expected = string_to_lines(s);
+
+        grid_t expanded{};
+        for (auto const& row : std::get<0>(rooms.at('T'))) {
+            expanded.push_back("");
+            for (char c : row) {
+                auto [recursive,mundane] = rooms.at(c);
+
+                row_t expanded_row{};
+
+
+            }
+
+        }
+
+        return (expanded == expected);
+    } // test_0
+
+```
+
+Maybe the simple design is to just make teh expanded row a vector of row_t?
+
+Let's try!
+
+* I now need to know if all rooms to expand are the same size?
+
+```cpp
+        for (auto const& room : rooms){
+            auto const& [id,pair] = room;
+            auto const& [recursive,mundane] = pair;
+            std::print(
+                "\n{} recursive:{}x{} mundane:{}x{}"
+                ,id
+                ,recursive.size()
+                ,recursive[0].size()
+                ,mundane.size()
+                ,mundane[0].size()
+            );
+        }
+```
+
+For the example I could see they are in fact ALL quadratic and the same size.
+
+```text
+2 recursive:5x5 mundane:5x5
+9 recursive:5x5 mundane:5x5
+T recursive:5x5 mundane:5x5
+t recursive:5x5 mundane:5x5
+```
+
+For my real input I could see they are in fact also ALL quadratic and the same size.
+
+```text
+2 recursive:19x19 mundane:19x19
+9 recursive:19x19 mundane:19x19
+B recursive:19x19 mundane:19x19
+C recursive:19x19 mundane:19x19
+D recursive:19x19 mundane:19x19
+F recursive:19x19 mundane:19x19
+G recursive:19x19 mundane:19x19
+H recursive:19x19 mundane:19x19
+J recursive:19x19 mundane:19x19
+K recursive:19x19 mundane:19x19
+M recursive:19x19 mundane:19x19
+N recursive:19x19 mundane:19x19
+P recursive:19x19 mundane:19x19
+Q recursive:19x19 mundane:19x19
+R recursive:19x19 mundane:19x19
+S recursive:19x19 mundane:19x19
+T recursive:19x19 mundane:19x19
+V recursive:19x19 mundane:19x19
+W recursive:19x19 mundane:19x19
+b recursive:19x19 mundane:19x19
+c recursive:19x19 mundane:19x19
+d recursive:19x19 mundane:19x19
+f recursive:19x19 mundane:19x19
+g recursive:19x19 mundane:19x19
+h recursive:19x19 mundane:19x19
+j recursive:19x19 mundane:19x19
+k recursive:19x19 mundane:19x19
+m recursive:19x19 mundane:19x19
+n recursive:19x19 mundane:19x19
+p recursive:19x19 mundane:19x19
+q recursive:19x19 mundane:19x19
+r recursive:19x19 mundane:19x19
+s recursive:19x19 mundane:19x19
+t recursive:19x19 mundane:19x19
+v recursive:19x19 mundane:19x19
+w recursive:19x19 mundane:19x19
+```
+
+Good news. I need to determine the rooms sizes only once.
+
+I now designed a test for expanded to be expected.
+
+* This was the right exercise!
+* I started by implementing the actual comparison first.
+* Int this turned out WELL as I had to be able to index into my 'virtual' expanded grid.
+
+I designed a model of the expanded grid as an aggregate of views into source grids
+
+```cpp
+
+        auto workshop = rooms.at('T');
+        auto const& [T_recursive,T_mundane] = workshop;
+
+        // All rooms the same size
+        size_t R = T_recursive.size();
+        size_t C = T_recursive[0].size();
+
+        size_t N=1; // expansion count
+
+        // one expansion gives expanded size R*R x C*C cells
+        size_t ER = std::pow(R,N+1);
+        size_t EC = std::pow(C,N+1);
+
+        using expanded_row_t = std::vector<grid_t>;
+        using expanded_grid_t = std::vector<expanded_row_t>;
+        // Tricky to pre-create and still have valid string_view:s
+        // Use a view of T_mundane as init grid:s
+        expanded_grid_t expanded(
+             ER
+            ,expanded_row_t(EC,T_mundane)
+        );
+```
+
+I could now map the 'real world' coordinates into the expanded model
+
+```cpp
+        std::print("\nexpanded:{}x{}",ER,EC);
+
+        bool matched = (ER == expected.size()) and (EC == expected[0].size());
+
+        for (size_t er=0;er<expected.size();++er) {
+            for (size_t ec=0;ec<expected[0].size();++ec) {
+                auto ch = expected[er][ec];
+
+                // map to expanded room index
+                size_t room_r = er / R;
+                size_t room_c = ec / C;
+ 
+                // map to expanded grid (fold back to expanded room)
+                size_t r = er % R;
+                size_t c = ec % C;
+
+                char x_ch = expanded[room_r][room_c][r][c];
+
+                std::print("\n({},{})='{}' -> ({}:{},{}:{})='{}",er,ec,ch,room_r,r,room_c,c,x_ch);
+
+                matched = matched and (ch == x_ch);
+
+                if (not matched) break;
+
+            }
+        }
+
+```
+
+Now we need to actually create the expanded grid
+
 
