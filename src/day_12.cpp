@@ -4,6 +4,8 @@
 #include <vector>
 #include <tuple>
 #include <sstream>
+#include <queue>
+#include <set>
 
 #include "in_to_string.cpp"
 #include "string_to_lines.cpp"
@@ -41,6 +43,106 @@ namespace test {
 #.####.####..###.####..##
 ##.####.####.####.####.##)";
 
+    using expanded_row_t = std::vector<grid_t>;
+    using expanded_grid_t = std::vector<expanded_row_t>;
+
+    bool test_1() {
+        bool result;
+
+        std::istringstream in{expected};
+        auto s = in_to_string(in);
+        auto grid = string_to_lines(s);
+
+        size_t R = grid.size();
+        size_t C = grid[0].size();
+
+        using vec_t = std::tuple<int64_t,int64_t>;
+        std::vector<vec_t> entries{};
+        for (size_t r=0;r<R;++r) {
+            if (grid[r][0] == '.') entries.push_back(vec_t{r,0});
+        }
+        std::print("\n{}",entries);
+        size_t best{std::numeric_limits<size_t>::max()};
+        for (auto start : entries) {
+            // dijkstra
+            std::map<vec_t,std::tuple<size_t,vec_t>> tracked{};
+            tracked[start] = std::make_tuple(
+                std::numeric_limits<size_t>::max()
+                ,vec_t{}
+            );
+            using state_t = std::tuple<vec_t,size_t>; // pos,distance
+            std::deque<state_t> q{};
+            q.push_back(std::make_tuple(start,0)); // at start traveled 0 steps
+            std::set<vec_t> visited{};
+            while (q.size() > 0) {
+                auto current = q.front();
+                q.pop_front();
+
+                std::print("\n{}",current);
+
+                auto [at,distance] = current;
+
+                // There?
+                auto [r,c] = at;
+                if (c == C-1) {
+                    std::print("\nEND: {} {}",distance,at);
+                    best = std::min(distance,best);
+                }
+
+                // visited?
+                if (visited.contains(at)) continue;
+                visited.insert(at);
+
+                // Explore
+                auto [x,y] = at;
+                for (auto dp : std::vector<vec_t>{{0,1},{1,0},{0,-1},{-1,0}}) {
+                    auto [dr,dc] = dp;
+                    auto nr = r+dr;
+                    auto nc = c+dc;
+
+                    if (nr<0) continue;
+                    if (nc<0) continue;
+                    if (nr>=R) continue;
+                    if (nc>=C) continue;
+
+                    if (grid[nr][nc] == '#') continue;
+
+                    // expand tracked
+                    auto next = vec_t{nr,nc};
+                    if (not tracked.contains(next)) {
+                        // init
+                        tracked[next] = std::make_tuple(
+                            std::numeric_limits<size_t>::max() 
+                            ,vec_t{}
+                        );
+                    }
+
+                    // Better?
+                    auto& entry = tracked[next];
+                    auto& [best,prev] = entry; // refs for in-place mutation below
+                    if (distance < best) {
+                        best = distance; // mutate ref
+                        prev = at; // mutate ref
+
+                        std::print("\n{} <- {} tracked:{}",next,at,entry);
+
+                        // Explore
+                        q.push_front({
+                            next
+                            ,distance+1
+                        });
+                    }
+
+                }
+
+            }
+            std::print("\nbest:{}",best);
+
+        }
+
+        return result;
+    }
+
     bool test_0(rooms_t const& rooms) {
         std::istringstream in{expected};
         auto s = in_to_string(in);
@@ -67,8 +169,6 @@ namespace test {
         size_t R = T_recursive.size();
         size_t C = T_recursive[0].size();
 
-        using expanded_row_t = std::vector<grid_t>;
-        using expanded_grid_t = std::vector<expanded_row_t>;
         expanded_grid_t expanded{};
 
         for (auto const& row : std::get<0>(rooms.at('T'))) {
@@ -130,6 +230,7 @@ int main(int argc,char * argv[]) {
             rooms[room_id] = std::make_tuple(sections[i+1],sections[i+2]);
         }
     }
-    std::print("\ntest:{}",test::test_0(rooms));
+    // std::print("\ntest:{}",test::test_0(rooms));
+    std::print("\ntest:{}",test::test_1());
     return 0;
 }

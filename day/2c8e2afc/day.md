@@ -332,3 +332,49 @@ And the reference into the expanded also became not so ugly?
         }
 
 ```
+
+So is this approach feasible?
+
+* We are to do eight recursive plus one mundane expansion.
+* This is nine expansions.
+* For the example we expand with a 5x5 room.
+* One expansion gets us expanded 5x5 grids.
+* Each expansion grows the expanded with a factor 5 on both directions.
+* 5^9 is roughly 2 million.
+* The real input grows with a factor 19. 19^9 is still 3,2*10^11 !
+
+So it seems we need more ways compress the representation!
+
+* So we now for each expanded row it is actually the input row repeated R times (5 vs 19 times)
+* So if we represent an expanded row as the pair row,count?
+
+```text
+    // expand row r the first time
+    (r,5)
+
+    // Expand that row r a second time
+    ((r,5),5)
+```
+
+NO! Now I get confused again!
+
+AND, I stray from the example that wants me to design a shortest path on the expanded grid I created.
+
+So let's do that!
+
+* Let us for now assume we actually need to somehow create a model of the full expanded showroom?
+* Then we need a shortest path algorithm that operates on such a model.
+
+Lets go with that and refactor when and if we feel we have to later?
+
+NO!
+
+* REMEMBER! Small steps! Easy to verify!
+
+So first operate on the simple example grid as-is.
+
+* Then refactor this to map coordinates to out expanded grid model as step 2. 
+
+I could re-use dijkstra from day 10. So I made test_1 find the shortest path through example.
+
+* It finds a 40 step path ok.
