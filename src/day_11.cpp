@@ -77,17 +77,22 @@ int64_t reval(int64_t out,instr_t instr) {
 
 }
 
-int64_t execute(int64_t in,std::vector<std::vector<std::string>> const& program,size_t start=0) {
+using path_t = std::vector<std::string>;
+std::tuple<int64_t,path_t> execute(int64_t in,std::vector<std::vector<std::string>> const& program,size_t start=0) {
     int64_t out{in};
+    path_t path{};
     for (int i=start;i<program.size();++i) {
         auto instr = program[i];
         auto candidate = eval(in,instr);
-        if (do_eval(in,instr)) out = candidate;
+        if (do_eval(in,instr)) {
+            out = candidate;
+            path.push_back(std::to_string(i));
+        }
         // std::print("\n\t{} ->  acc:{}",instr,acc);
         // std::print("\n{}: {} -> {} {}",i,in,out,instr);
         in = out;
     }
-    return out;
+    return std::make_tuple(out,path);
 }
 
 int main(int argc,char* argv[]) {
@@ -121,12 +126,12 @@ int main(int argc,char* argv[]) {
 448, 449, 450, 455, 456, 459, 460, 463, 464, 469, 470, 471, 472, 477,
 478, 481, 486, 489, 490, 495, 496, 497, 498, 503, 504, 507};
         for (auto in : expected) {
-            auto out = execute(in,program);
+            auto [out,path] = execute(in,program);
             if (out != 2026) {
                 std::print("\nERROR: in:{} produced out:{}",in,out);
                 return 0;
             }
-            std::print("\nin:{} -> out:{} ok",in,out);
+            std::print("\nin:{} -> out:{} ok path:{}",in,out,path);
         }
 
     }

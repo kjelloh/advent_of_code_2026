@@ -573,3 +573,74 @@ First I verified all example inout executes to 2026 ok.
             std::print("\nin:{} -> out:{} ok",in,out);
         }
 ```
+
+Then I made execute return the traveled path.
+
+```cpp
+using path_t = std::vector<std::string>;
+std::tuple<int64_t,path_t> execute(int64_t in,std::vector<std::vector<std::string>> const& program,size_t start=0) {
+    int64_t out{in};
+    path_t path{};
+    for (int i=start;i<program.size();++i) {
+        auto instr = program[i];
+        auto candidate = eval(in,instr);
+        if (do_eval(in,instr)) {
+            out = candidate;
+            path.push_back(std::to_string(i));
+        }
+        // std::print("\n\t{} ->  acc:{}",instr,acc);
+        // std::print("\n{}: {} -> {} {}",i,in,out,instr);
+        in = out;
+    }
+    return std::make_tuple(out,path);
+}
+```
+
+And we can no see what instructions was actually executed for each input value.
+
+```text
+in:412 -> out:2026 ok path:["0", "1", "2", "3", "5", "6", "8", "11"]
+in:415 -> out:2026 ok path:["0", "1", "2", "3", "5", "6", "7", "10", "11"]
+in:416 -> out:2026 ok path:["0", "1", "2", "3", "5", "6", "7", "11"]
+in:421 -> out:2026 ok path:["0", "1", "2", "3", "5", "7", "11"]
+in:422 -> out:2026 ok path:["0", "1", "2", "3", "5", "7", "10", "11"]
+in:423 -> out:2026 ok path:["0", "1", "2", "3", "4", "5", "6", "7", "10", "11"]
+in:424 -> out:2026 ok path:["0", "1", "2", "3", "4", "5", "6", "7", "11"]
+in:429 -> out:2026 ok path:["0", "1", "2", "3", "4", "5", "7", "11"]
+in:430 -> out:2026 ok path:["0", "1", "2", "3", "4", "5", "7", "10", "11"]
+in:433 -> out:2026 ok path:["0", "1", "2", "3", "4", "5", "8", "11"]
+in:438 -> out:2026 ok path:["0", "1", "3", "4", "5", "8", "11"]
+in:441 -> out:2026 ok path:["0", "1", "3", "4", "5", "7", "10", "11"]
+in:442 -> out:2026 ok path:["0", "1", "3", "4", "5", "7", "11"]
+in:447 -> out:2026 ok path:["0", "1", "3", "4", "5", "6", "7", "11"]
+in:448 -> out:2026 ok path:["0", "1", "3", "4", "5", "6", "7", "10", "11"]
+in:449 -> out:2026 ok path:["0", "1", "3", "5", "7", "10", "11"]
+in:450 -> out:2026 ok path:["0", "1", "3", "5", "7", "11"]
+in:455 -> out:2026 ok path:["0", "1", "3", "5", "6", "7", "11"]
+in:456 -> out:2026 ok path:["0", "1", "3", "5", "6", "7", "10", "11"]
+in:459 -> out:2026 ok path:["0", "1", "3", "5", "6", "8", "11"]
+in:460 -> out:2026 ok path:["1", "2", "3", "5", "6", "8", "11"]
+in:463 -> out:2026 ok path:["1", "2", "3", "5", "6", "7", "10", "11"]
+in:464 -> out:2026 ok path:["1", "2", "3", "5", "6", "7", "11"]
+in:469 -> out:2026 ok path:["1", "2", "3", "5", "7", "11"]
+in:470 -> out:2026 ok path:["1", "2", "3", "5", "7", "10", "11"]
+in:471 -> out:2026 ok path:["1", "2", "3", "4", "5", "6", "7", "10", "11"]
+in:472 -> out:2026 ok path:["1", "2", "3", "4", "5", "6", "7", "11"]
+in:477 -> out:2026 ok path:["1", "2", "3", "4", "5", "7", "11"]
+in:478 -> out:2026 ok path:["1", "2", "3", "4", "5", "7", "10", "11"]
+in:481 -> out:2026 ok path:["1", "2", "3", "4", "5", "8", "11"]
+in:486 -> out:2026 ok path:["1", "3", "4", "5", "8", "11"]
+in:489 -> out:2026 ok path:["1", "3", "4", "5", "7", "10", "11"]
+in:490 -> out:2026 ok path:["1", "3", "4", "5", "7", "11"]
+in:495 -> out:2026 ok path:["1", "3", "4", "5", "6", "7", "11"]
+in:496 -> out:2026 ok path:["1", "3", "4", "5", "6", "7", "10", "11"]
+in:497 -> out:2026 ok path:["1", "3", "5", "7", "10", "11"]
+in:498 -> out:2026 ok path:["1", "3", "5", "7", "11"]
+in:503 -> out:2026 ok path:["1", "3", "5", "6", "7", "11"]
+in:504 -> out:2026 ok path:["1", "3", "5", "6", "7", "10", "11"]
+in:507 -> out:2026 ok path:["1", "3", "5", "6", "8", "11"]
+```
+
+Now I think it would be interesting to see what input values travels the 'same path' to 2026?
+
+
