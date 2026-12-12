@@ -89,6 +89,9 @@ std::tuple<int64_t,path_t> execute(int64_t in,std::vector<std::vector<std::strin
             out = candidate;
             path.push_back(std::to_string(i));
         }
+        else {
+            path.push_back(std::format("!{}",std::to_string(i)));
+        }
         in = out;
     }
     return std::make_tuple(out,path);
@@ -132,9 +135,11 @@ int main(int argc,char* argv[]) {
                 std::print("\nERROR: in:{} produced out:{}",in,out);
                 return 0;
             }
-            std::print("\nin:{} -> out:{} ok path:{}",in,out,path);
         }
-        std::print("\n{} in produces {} different paths \n = {}",expected.size(),paths.size(),paths);
+        std::print("\n{} in produces {} different paths",expected.size(),paths.size());
+        for (auto const& path : paths) {
+            std::print("\n{}",path);
+        }
 
     }
     
