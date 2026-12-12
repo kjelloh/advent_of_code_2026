@@ -2,6 +2,7 @@
 #include <fstream>
 #include <string>
 #include <tuple>
+#include <set>
 
 #include "in_to_string.cpp"
 #include "string_to_lines.cpp"
@@ -88,8 +89,6 @@ std::tuple<int64_t,path_t> execute(int64_t in,std::vector<std::vector<std::strin
             out = candidate;
             path.push_back(std::to_string(i));
         }
-        // std::print("\n\t{} ->  acc:{}",instr,acc);
-        // std::print("\n{}: {} -> {} {}",i,in,out,instr);
         in = out;
     }
     return std::make_tuple(out,path);
@@ -125,14 +124,17 @@ int main(int argc,char* argv[]) {
         std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438, 441, 442, 447,
 448, 449, 450, 455, 456, 459, 460, 463, 464, 469, 470, 471, 472, 477,
 478, 481, 486, 489, 490, 495, 496, 497, 498, 503, 504, 507};
+        std::set<path_t> paths{};
         for (auto in : expected) {
             auto [out,path] = execute(in,program);
+            paths.insert(path);
             if (out != 2026) {
                 std::print("\nERROR: in:{} produced out:{}",in,out);
                 return 0;
             }
             std::print("\nin:{} -> out:{} ok path:{}",in,out,path);
         }
+        std::print("\n{} in produces {} different paths \n = {}",expected.size(),paths.size(),paths);
 
     }
     

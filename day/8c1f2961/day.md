@@ -643,4 +643,18 @@ in:507 -> out:2026 ok path:["1", "3", "5", "6", "8", "11"]
 
 Now I think it would be interesting to see what input values travels the 'same path' to 2026?
 
+```cpp
+        std::set<path_t> paths{};
+        for (auto in : expected) {
+            auto [out,path] = execute(in,program);
+            paths.insert(path);
+            if (out != 2026) {
+                std::print("\nERROR: in:{} produced out:{}",in,out);
+                return 0;
+            }
+            std::print("\nin:{} -> out:{} ok path:{}",in,out,path);
+        }
+        std::print("\n{} in produces {} different paths \n = {}",expected.size(),paths.size(),paths);
+```
 
+And to my surprise all paths are unique '40 in produces 40 different paths '! 
