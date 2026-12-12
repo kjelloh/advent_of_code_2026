@@ -5,8 +5,10 @@ sections_view to_sections_view(lines_view lines) {
     std::ranges::for_each(
         lines
         ,[&result](auto line){
-            if (line.size()==0 and result.back().size()>0) {
-                result.push_back(lines_view{});
+            if (line.size()==0) {
+                if (result.back().size()>0) {
+                    result.push_back(lines_view{});
+                }               
                 return;
             }
             result.back().push_back(line);            

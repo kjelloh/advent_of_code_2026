@@ -1,2 +1,2 @@
 cmake -S . -B build
-cmake --build build && ./build/day_11 "$@"
+cmake --build build && ./build/day_12 "$@"
