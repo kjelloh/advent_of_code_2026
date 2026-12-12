@@ -3,6 +3,7 @@
 #include <string>
 #include <tuple>
 #include <set>
+#include <bitset>
 
 #include "in_to_string.cpp"
 #include "string_to_lines.cpp"
@@ -137,8 +138,15 @@ int main(int argc,char* argv[]) {
             }
         }
         std::print("\n{} in produces {} different paths",expected.size(),paths.size());
+        using bit_path_t = std::bitset<12>;
+        std::vector<bit_path_t> bit_paths;
         for (auto const& path : paths) {
-            std::print("\n{}",path);
+            bit_path_t bit_path{};
+            for (int i=0;i<path.size();++i) {
+                auto e = path[i];
+                bit_path[i] = e.contains("!")?false:true;
+            }
+            std::print("\n{} {}",bit_path.to_string(),path);
         }
 
     }
