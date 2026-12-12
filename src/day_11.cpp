@@ -51,7 +51,7 @@ int64_t eval(int64_t in,instr_t instr) {
         out = X - in;
     }
 
-    std::print("\neval({},{}) -> {}",in,instr,out);
+    // std::print("\neval({},{}) -> {}",in,instr,out);
 
     return out;
 }
@@ -77,13 +77,17 @@ int64_t reval(int64_t out,instr_t instr) {
 
 }
 
-uint64_t execute(uint64_t acc,std::vector<std::vector<std::string>> const& program) {
-    for (auto const& instr : program) {
-        auto candidate = eval(acc,instr);
-        if (do_eval(acc,instr)) acc = candidate;
-        std::print("\n{} ->  acc:{}",instr,acc);
+int64_t execute(int64_t in,std::vector<std::vector<std::string>> const& program,size_t start=0) {
+    int64_t out{in};
+    for (int i=start;i<program.size();++i) {
+        auto instr = program[i];
+        auto candidate = eval(in,instr);
+        if (do_eval(in,instr)) out = candidate;
+        // std::print("\n\t{} ->  acc:{}",instr,acc);
+        std::print("\n{}: {} -> {} {}",i,in,out,instr);
+        in = out;
     }
-    return acc;
+    return out;
 }
 
 int main(int argc,char* argv[]) {
@@ -116,18 +120,34 @@ int main(int argc,char* argv[]) {
         for (int i=program.size()-1;i>=0;--i) {
             auto instr = program[i];
             int off = i-program.size()+1;
-            in = reval(out,instr);
 
-            // std::print("\n{:4} out:{:<4} {:<82} -> in:{}",off,out,instr,in);
-            // // TEST
-            // auto out_again = eval(in,instr);
-            // if (out_again != out) {
-            //     break;
-            // }
+            auto candidate = reval(out,instr);
+            auto possible = do_eval(candidate,instr);
 
-            auto possible = do_eval(in,instr);
-            std::print("\n{:4} out:{:<4} {:<82} -> {} in:{}",off,out,instr,possible,in);
-            if (possible) out = in;
+            std::print("\n{}: {}? <- {}",i,candidate,out);
+
+
+            // TEST
+            auto out_again = eval(candidate,instr);
+            if (out_again != out) {
+                std::print("\nout:{} vs out_again:{}",out,out_again);
+                return 0;
+            }
+
+            // check
+            auto forward_out = execute(candidate,program,i);
+            if (forward_out != 2026) {
+                std::print("\nforward_out:{} is not 2026",forward_out);
+                return 0;
+            }
+
+            if (possible) in = candidate;
+
+            // std::print("\n{:4} out:{:<4} {:<82} -> {} in:{}",off,out,instr,possible,in);
+            std::print("\n{}: {} <- {}",i,in,out);
+
+            out = in;
+
         }
 
         // check

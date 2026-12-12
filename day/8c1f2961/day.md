@@ -466,3 +466,93 @@ I added a check and we have a bug somewhere.
 ```
 
 We are slightly off.
+
+Forward:
+
+    2392 -> 2381
+    2381 -> 2382
+
+eval(2392,["acc", "=", "4773", "-", "acc", "if", "acc", ">", "2385"]) -> 2381
+        ["acc", "=", "4773", "-", "acc", "if", "acc", ">", "2385"] ->  acc:2381
+eval(2381,["acc", "=", "acc", "+", "1", "if", "acc", ">", "2380"]) -> 2382
+        ["acc", "=", "acc", "+", "1", "if", "acc", ">", "2380"] ->  acc:2382
+eval(2382,["acc", "=", "4765", "-", "acc", "if", "acc", "<", "2382"]) -> 2383
+        ["acc", "=", "4765", "-", "acc", "if", "acc", "<", "2382"] ->  acc:2382
+eval(2382,["acc", "=", "acc", "+", "-1", "if", "acc", "<", "2384"]) -> 2381
+        ["acc", "=", "acc", "+", "-1", "if", "acc", "<", "2384"] ->  acc:2381
+eval(2381,["acc", "=", "4769", "-", "acc", "if", "acc", "<", "2385"]) -> 2388
+        ["acc", "=", "4769", "-", "acc", "if", "acc", "<", "2385"] ->  acc:2388
+eval(2388,["acc", "=", "acc", "+", "-359"]) -> 2029
+        ["acc", "=", "acc", "+", "-359"] ->  acc:2029
+forward_out:2029 is not 2026
+
+Compared to backtrack.
+
+
+    2381 <- 2392
+
+   0 out:2026 ["acc", "=", "acc", "+", "-359"]                                                   -> true in:2385
+eval(2385,["acc", "=", "acc", "+", "-359"]) -> 2026
+        ["acc", "=", "acc", "+", "-359"] ->  acc:2026
+  -1 out:2385 ["acc", "=", "4769", "-", "acc", "if", "acc", "<", "2385"]                         -> true in:2384
+eval(2384,["acc", "=", "4769", "-", "acc", "if", "acc", "<", "2385"]) -> 2385
+        ["acc", "=", "4769", "-", "acc", "if", "acc", "<", "2385"] ->  acc:2385
+eval(2385,["acc", "=", "acc", "+", "-359"]) -> 2026
+        ["acc", "=", "acc", "+", "-359"] ->  acc:2026
+  -2 out:2384 ["acc", "=", "acc", "+", "-1", "if", "acc", "<", "2384"]                           -> false in:2385
+eval(2385,["acc", "=", "acc", "+", "-1", "if", "acc", "<", "2384"]) -> 2384
+        ["acc", "=", "acc", "+", "-1", "if", "acc", "<", "2384"] ->  acc:2385
+eval(2385,["acc", "=", "4769", "-", "acc", "if", "acc", "<", "2385"]) -> 2384
+        ["acc", "=", "4769", "-", "acc", "if", "acc", "<", "2385"] ->  acc:2385
+eval(2385,["acc", "=", "acc", "+", "-359"]) -> 2026
+        ["acc", "=", "acc", "+", "-359"] ->  acc:2026
+  -3 out:2384 ["acc", "=", "4765", "-", "acc", "if", "acc", "<", "2382"]                         -> true in:2381
+eval(2381,["acc", "=", "4765", "-", "acc", "if", "acc", "<", "2382"]) -> 2384
+        ["acc", "=", "4765", "-", "acc", "if", "acc", "<", "2382"] ->  acc:2384
+eval(2384,["acc", "=", "acc", "+", "-1", "if", "acc", "<", "2384"]) -> 2383
+        ["acc", "=", "acc", "+", "-1", "if", "acc", "<", "2384"] ->  acc:2384
+eval(2384,["acc", "=", "4769", "-", "acc", "if", "acc", "<", "2385"]) -> 2385
+        ["acc", "=", "4769", "-", "acc", "if", "acc", "<", "2385"] ->  acc:2385
+eval(2385,["acc", "=", "acc", "+", "-359"]) -> 2026
+        ["acc", "=", "acc", "+", "-359"] ->  acc:2026
+  -4 out:2381 ["acc", "=", "acc", "+", "1", "if", "acc", ">", "2380"]                            -> false in:2380
+eval(2380,["acc", "=", "acc", "+", "1", "if", "acc", ">", "2380"]) -> 2381
+        ["acc", "=", "acc", "+", "1", "if", "acc", ">", "2380"] ->  acc:2380
+eval(2380,["acc", "=", "4765", "-", "acc", "if", "acc", "<", "2382"]) -> 2385
+        ["acc", "=", "4765", "-", "acc", "if", "acc", "<", "2382"] ->  acc:2385
+eval(2385,["acc", "=", "acc", "+", "-1", "if", "acc", "<", "2384"]) -> 2384
+        ["acc", "=", "acc", "+", "-1", "if", "acc", "<", "2384"] ->  acc:2385
+eval(2385,["acc", "=", "4769", "-", "acc", "if", "acc", "<", "2385"]) -> 2384
+        ["acc", "=", "4769", "-", "acc", "if", "acc", "<", "2385"] ->  acc:2385
+eval(2385,["acc", "=", "acc", "+", "-359"]) -> 2026
+        ["acc", "=", "acc", "+", "-359"] ->  acc:2026
+  -5 out:2381 ["acc", "=", "4773", "-", "acc", "if", "acc", ">", "2385"]                         -> true in:2392
+
+Hm...
+
+I have now slept on it and I am starting to have a hunch this is something of a graph problem?
+
+* Each instruction maps an acc value in a range to a new acc value in another range?
+    * out = in + X : Is an edge from an in-range to an out range offset +X
+    * out = X - in : Is an edge from an in range to an out range offset X-in.
+* Then we have some form of range-splitting
+    * if acc < Y : maps mutated 'in' to range below Y, and in unchanged to a range above Y
+    * if acc > Y : maps mutated 'in' to range above Y, and 'in' unchanged to a range below Y
+    * And maps 'in'ä == Y to NIOTHING.
+
+If we can somehow travel such a graph the problem would become a 'connected graph' problem?
+
+* We would then like to start at the vertex '2026'
+* And explore vertices in the graph 'connected' to it.
+
+But I still hesitate to see what each vertex and edge actually 'is'?
+
+* I may get some feel for it if I run the program from each known 'connected' values stated in the example?
+* I could start off by listing what 'edges' we travel?
+* And I can at least start by listing the 'path' as each instruction as 'mutation' or 'pass-through'?
+
+E.g., '0,1,3,5,6,9,11'
+
+* Where we first just list the instructions we actually executed (follow mutated value chain)
+
+Then perhaps some more elaborated path: '0:M,1:M,2:=,3:M,4:=,...' // M mutated, = pass-through
