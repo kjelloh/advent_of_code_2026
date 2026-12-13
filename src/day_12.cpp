@@ -46,20 +46,78 @@ namespace test {
     using expanded_row_t = std::vector<grid_t>;
     using expanded_grid_t = std::vector<expanded_row_t>;
 
-    enum class ExpandType {
-         Unknown
-        ,Recursive
-        ,Nominal
-        ,Undefined
-    }; // Expand
+    // Recursive expand
+    expanded_grid_t to_rexpanded(rooms_t const& rooms) {
 
-    expanded_grid_t to_expanded(expanded_grid_t const& eg, ExpandType et) {
-        expanded_grid_t result{};
+        expanded_grid_t expanded{};
 
-        return result;
+        for (auto const& row : std::get<0>(rooms.at('T'))) {
+            expanded.push_back(expanded_row_t{});
+            for (char c : row) {
+                auto [recursive,mundane] = rooms.at(c);
+                expanded.back().push_back(recursive);
+            }
+
+        }
+
+        return expanded;
     }
 
-        const char* rexpected = R"(9222992299t9tt9t9tt992229
+
+    char const* rmexpected = R"(##.####.####.####.####.####.####.####.####.####.####.####.####.####.## -->
+###.##..###..###..#####.####.##..###..#####.####.###..####.###..###..#
+..#....#....#....#....#....#....#....#....#....#....#....#....#....#..
+#.#####..###..###..##.####.#####..###..##.####.####..###.####..###..##
+##.####.####.####.####.####.####.####.####.####.####.####.####.####.##   M
+##.####.####.####.####.####.####.####.####.####.####.####.####.####.##   o
+##..###..###..####.###..##..###..###..####..##..#####.###..##..####..#   r
+..#....#....#....#....#....#....#....#....#....#....#....#....#....#..   e
+#..###..###..###.####..####..###..###..##..####..##.####..####..##..##
+##.####.####.####.####.####.####.####.####.####.####.####.####.####.##   m
+##.####.####.####.####.####.####.####.####.####.####.####.####.####.##   a
+##..##..####..###..###..##..###..###..####..##..####..####.###..####.#   p
+..#....#....#....#....#....#....#....#....#....#....#....#....#....#..
+#..####..##..###..###..####..###..###..##..####..##..###.####..###.###   t
+##.####.####.####.####.####.####.####.####.####.####.####.####.####.##   h
+##.####.####.####.####.####.####.####.####.####.####.####.####.####.##   i
+##..####.###..##..#####.####.###..##..###..###..####..###..##..###..##   s
+..#....#....#....#....#....#....#....#....#....#....#....#....#....#..
+#..###.####..####..##.####.####..####..###..###..##..###..####..###..#   w
+##.####.####.####.####.####.####.####.####.####.####.####.####.####.##   a
+##.####.####.####.####.####.####.####.####.####.####.####.####.####.##   y
+###.###..###..####.###..##..#####.##..###..#####.####.###..###..##..##   !
+..#....#....#....#....#....#....#....#....#....#....#....#....#....#..
+#.####..###..###.####..####..##.#####..###..##.####.####..###..####..#
+##.####.####.####.####.####.####.####.####.####.####.####.####.####.##
+##.####.####.####.####.####.####.####.####.####.####.####.####.####.## -->
+                                                                      
+|                                                                    |
+V                         More map this way!                         V)";
+
+    bool test_3(rooms_t const& rooms) {
+
+        std::istringstream in{rmexpected};
+        auto s = in_to_string(in);
+        auto expected = string_to_lines(s);
+
+        auto workshop = rooms.at('T');
+
+        auto const& [T_recursive,T_mundane] = workshop;
+
+        // All rooms the same size
+        size_t R = T_recursive.size();
+        size_t C = T_recursive[0].size();
+
+        // Todo: expand to recursive type
+
+        bool matched{false};
+
+
+        return (matched);
+
+    }
+
+    const char* rexpected = R"(9222992299t9tt9t9tt992229
 ttt9t222t29t2tt9t2ttttt9t
 t2ttt222t2t9t9tt9t9tt2ttt
 t9t299t222tt22ttt22tt9t29
@@ -91,20 +149,6 @@ t9t29t9t29tt22tt9t29tt22t
         auto s = in_to_string(in);
         auto expected = string_to_lines(s);
 
-        // Check room/grid sizes
-        for (auto const& room : rooms){
-            auto const& [id,pair] = room;
-            auto const& [recursive,mundane] = pair;
-            std::print(
-                "\n{} recursive:{}x{} mundane:{}x{}"
-                ,id
-                ,recursive.size()
-                ,recursive[0].size()
-                ,mundane.size()
-                ,mundane[0].size()
-            );
-        }
-
         auto workshop = rooms.at('T');
         auto const& [T_recursive,T_mundane] = workshop;
 
@@ -112,16 +156,7 @@ t9t29t9t29tt22tt9t29tt22t
         size_t R = T_recursive.size();
         size_t C = T_recursive[0].size();
 
-        expanded_grid_t expanded{};
-
-        for (auto const& row : std::get<0>(rooms.at('T'))) {
-            expanded.push_back(expanded_row_t{});
-            for (char c : row) {
-                auto [recursive,mundane] = rooms.at(c);
-                expanded.back().push_back(recursive);
-            }
-
-        }
+        auto expanded = to_rexpanded(rooms);
 
         size_t ER = expanded.size();
         size_t EC = expanded[0].size();
@@ -342,6 +377,7 @@ int main(int argc,char * argv[]) {
     }
     // std::print("\ntest_0:{}",test::test_0(rooms));
     // std::print("\ntest_1:{}",test::test_1());
-    std::print("\ntest_2:{}",test::test_2(rooms));
+    // std::print("\ntest_2:{}",test::test_2(rooms));
+    std::print("\ntest_3:{}",test::test_3(rooms));
     return 0;
 }

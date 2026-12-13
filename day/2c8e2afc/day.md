@@ -393,3 +393,41 @@ OK. That was easy. I only had to change to expand with a recursive room instead 
 
         }
 ```
+
+Now let's try to do one recursive expansion and the a final mundane expansion.
+
+* Now my expanded type breaks down!
+* I fail to expand a grid of grids into grid of grids of grids!
+
+I can do the first recursive expansion with a helper function
+
+```cpp
+        // using expanded_row_t = std::vector<grid_t>;
+        // using expanded_grid_t = std::vector<expanded_row_t>;
+        auto rexpanded = to_rexpanded(rooms);
+```
+
+I can then loop over each grid of the rows of rexpanded.
+
+```cpp
+        for (auto const& rexpanded_row : rexpanded) {
+            // rexpanded_row is std::vector<grid_t>
+        }
+
+```
+
+But what type is the expanded grid now?
+
+* We have f0: char -> grid (expansion of room id to recursive or mundane grid)
+* We have f1: grid -> grid of grids (using f0 char -> grid on each room id in grid)
+* We have f2: grid of grids -> expanded grid-of-grids
+* We have f3: expanded grid-of-grids -> grid of expanded grid-of-grids
+
+DARN! My brain hurts! I always find it hard to grasp recursive relations!!
+
+Where can I look for input to untangle my thinking?
+
+* Ok, so my hunch was that what I need is a 'recursive type'.
+* That is, a type that implements the 'composite design pattern'.
+
+And some googling and chatGPT with my experience of implementing these types I started to try out a new expaned type.
