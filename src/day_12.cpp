@@ -144,6 +144,66 @@ t2tttt2tttt9t9tt2tttt9t9t
 t9t29t9t29tt22tt9t29tt22t
 9tt9t9tt9t9tt299tt9t9tt29)";
 
+    bool test_1(rooms_t const& rooms) {
+        std::istringstream in{rmexpected};
+        auto s = in_to_string(in);
+        auto lines = string_to_lines(s);
+        auto expected_grid = to_string_grid(lines);
+
+        // expand T with recursive rooms
+        auto const& [sr,sm] = rooms.at('T');
+        size_t S = sr.size(); // side
+
+        grid_t current = sr;
+        grid_t next{};
+        {
+            for (uint r=0;r<current.size();++r) {
+                auto const& row = current[r];
+                // Init S rows for each current row
+                for (uint i=0;i<S;++i) next.push_back(row_t{});
+                // Expand row id -> grid
+                for (auto const& id : row) {
+                    auto const& [next_r,next_m] = rooms.at(id);
+                    for (uint i=0;i<S;++i) {
+                        next[r*S+i] += next_r[i];
+                    }
+                }
+            }
+        }
+        current = next;
+        next.clear();
+        // expand current with mundane
+        {
+            for (uint r=0;r<current.size();++r) {
+                auto const& row = current[r];
+                // Init S rows for each current row
+                for (uint i=0;i<S;++i) next.push_back(row_t{});
+                // Expand row id -> grid
+                for (auto const& id : row) {
+                    auto const& [next_r,next_m] = rooms.at(id);
+                    for (uint i=0;i<S;++i) {
+                        next[r*S+i] += next_m[i];
+                    }
+                }
+            }
+        }
+        std::print("\n{} x{}",next.size(),next[0].size());
+        print_grid(next);
+
+
+        bool matches{true};
+        size_t ER = std::min(size_t{25},next.size());
+        size_t EC = std::min(size_t{70},next[0].size());
+        for (size_t r=0;r<ER;++r) {
+            for (size_t c=0;c<EC;++c) {
+                matches = matches and (expected_grid[r][c] == next[r][c]);
+            }
+        }
+
+        return matches;
+
+    }
+
 
 } // test
 
@@ -166,6 +226,6 @@ int main(int argc,char * argv[]) {
             );
         }
     }
-    std::print("\ntest_0:{}",test::test_0(rooms));
+    std::print("\ntest_1:{}",test::test_1(rooms));
     return 0;
 }

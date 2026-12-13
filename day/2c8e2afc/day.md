@@ -1,5 +1,75 @@
 # --- Day 12: Unfathomable Workshop ---
 
+## 20261213
+
+I started over with plain string grid 
+
+```cpp
+        // expand T with mundane rooms
+        auto const& [sr,sm] = rooms.at('T');
+        size_t S = sr.size(); // side
+        grid_t current = sr;
+        grid_t next{};
+        for (uint r=0;r<S;++r) {
+            auto const& row = current[r];
+            // Init S rows for each current row
+            for (uint i=0;i<S;++i) next.push_back(row_t{});
+            // Expand row id -> grid
+            for (auto const& id : row) {
+                auto const& [next_r,next_m] = rooms.at(id);
+                for (uint i=0;i<S;++i) {
+                    next[r*S+i] += next_m[i];
+                }
+            }
+        }
+```
+
+And we can 'repeat' this to do recursive followed by mundane
+
+```cpp
+        grid_t current = sr;
+        grid_t next{};
+        {
+            for (uint r=0;r<current.size();++r) {
+                auto const& row = current[r];
+                // Init S rows for each current row
+                for (uint i=0;i<S;++i) next.push_back(row_t{});
+                // Expand row id -> grid
+                for (auto const& id : row) {
+                    auto const& [next_r,next_m] = rooms.at(id);
+                    for (uint i=0;i<S;++i) {
+                        next[r*S+i] += next_r[i];
+                    }
+                }
+            }
+        }
+        current = next;
+        next.clear();
+        // expand current with mundane
+        {
+            for (uint r=0;r<current.size();++r) {
+                auto const& row = current[r];
+                // Init S rows for each current row
+                for (uint i=0;i<S;++i) next.push_back(row_t{});
+                // Expand row id -> grid
+                for (auto const& id : row) {
+                    auto const& [next_r,next_m] = rooms.at(id);
+                    for (uint i=0;i<S;++i) {
+                        next[r*S+i] += next_m[i];
+                    }
+                }
+            }
+        }
+
+```
+
+Where of course the only difference is that we pick recursive rooms in the first expansion and mundane rooms in the second.
+
+* So at least we can expand on pure string grids ok.
+
+BUT - We know this will NOT DO for the nine expansion on 19x19 sized rooms!
+
+
 ## 20261212
 
 WOW! Todays puzzle is a mouthful ([Advent of code 2026 day 1](https://adventofcode.com/2026/day/12))
