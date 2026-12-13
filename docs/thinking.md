@@ -5,6 +5,20 @@ I find 'thinking by writing' is a valuable tool to figure stuff out and get a re
 * The puzzles can be read in full at [Advent of code 2026](https://adventofcode.com/2026/).
 * I aim at only using manual look-up at [cppreference.com](https://cppreference.com)
 
+## 20261213
+
+I gave up on recursive data type for day 12.
+
+I DID IT AGAIN!
+
+* I decided on a fancy data type BEFORE I actually know what model I need?
+* I PROMISED myself to just follow the leads in the puzzle.
+* But I did NOT.
+
+I could have done all the initial steps using a plain string grid!
+
+* This would have allowed me to try up to the 125x125 grid with no storage nor data type problems.
+
 ## 20261210
 
 Today I went really basic and wrote my solution cpp-file from scratch.
