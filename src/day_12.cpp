@@ -6,6 +6,7 @@
 #include <sstream>
 #include <queue>
 #include <set>
+#include <variant>
 
 #include "in_to_string.cpp"
 #include "string_to_lines.cpp"
@@ -108,7 +109,63 @@ V                         More map this way!                         V)";
         size_t R = T_recursive.size();
         size_t C = T_recursive[0].size();
 
-        // Todo: expand to recursive type
+        // Recursive type
+        size_t N=R;
+        using id_t = char;
+        struct r_grid_t; // forward for recursive cell variant
+        using r_cell_t = std::variant<id_t,std::shared_ptr<r_grid_t>>;
+        struct r_grid_t {
+            using row_t = std::vector<r_cell_t>;
+            std::vector<row_t> grid{};
+        }; // r_grid_t
+
+        auto to_r_grid = [](grid_t const& grid) -> std::shared_ptr<r_grid_t> {
+            auto result = std::make_shared<r_grid_t>();
+            for (auto row : grid) {
+                result->grid.push_back(r_grid_t::row_t{});
+                for (auto id : row) {
+                    result->grid.back().push_back(id);
+                }
+            }
+            return result;
+        };
+
+        auto start = to_r_grid(T_recursive);
+        std::print("\n{} x {}",start->grid.size(),start->grid[0].size());
+
+        // recurse
+        r_grid_t recursed{};
+        for (auto const& r_row : start->grid) {
+            recursed.grid.push_back(r_grid_t::row_t{});
+            for (auto const& r_cell : r_row) {
+                if (std::holds_alternative<id_t>(r_cell)) {
+                    auto id = std::get<id_t>(r_cell);
+                    auto const& [recursive,mundane] = rooms.at(id);
+                    auto r_grid = to_r_grid(recursive);
+                    recursed.grid.back().push_back(r_grid);
+                }
+                else {
+                    throw std::runtime_error(std::format("Error: Expected only id_t in variant"));
+                }
+            }
+        }
+
+        // mundane
+        r_grid_t mundane{};
+        for (auto const& r_row : recursed.grid) {
+            mundane.grid.push_back(r_grid_t::row_t{}); // init new empty row
+            for (auto const& r_cell : r_row) {
+                if (std::holds_alternative<std::shared_ptr<r_grid_t>>(r_cell)) {
+                    // No. This is not the way to go for this puzzle.
+                }
+                else {
+                    throw std::runtime_error(std::format("Error: Expected only std::shared_ptr<r_grid_t> in variant"));
+                }
+                
+            }
+
+        }
+
 
         bool matched{false};
 

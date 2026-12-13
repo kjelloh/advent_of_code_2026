@@ -430,4 +430,68 @@ Where can I look for input to untangle my thinking?
 * Ok, so my hunch was that what I need is a 'recursive type'.
 * That is, a type that implements the 'composite design pattern'.
 
-And some googling and chatGPT with my experience of implementing these types I started to try out a new expaned type.
+And some googling and chatGPT with my experience of implementing these types I started to try out a new expanded type.
+
+So I implemented a recursive type based on std::variant and indirection with std::shared_ptr.
+
+```cpp
+        // Recursive type
+        size_t N=R;
+        using id_t = char;
+        struct r_grid_t; // forward for recursive cell variant
+        using r_cell_t = std::variant<id_t,std::shared_ptr<r_grid_t>>;
+        struct r_grid_t {
+            using row_t = std::vector<r_cell_t>;
+            std::vector<row_t> grid{};
+        }; // r_grid_t
+
+```
+
+And OK, we can expand the first degree grid -> grid-of-grids.
+
+```cpp
+        auto to_r_grid = [](grid_t const& grid) -> std::shared_ptr<r_grid_t> {
+            auto result = std::make_shared<r_grid_t>();
+            for (auto row : grid) {
+                result->grid.push_back(r_grid_t::row_t{});
+                for (auto id : row) {
+                    result->grid.back().push_back(id);
+                }
+            }
+            return result;
+        };
+
+        auto start = to_r_grid(T_recursive);
+        std::print("\n{} x {}",start->grid.size(),start->grid[0].size());
+
+        // recurse
+        r_grid_t recursed{};
+        for (auto const& r_row : start->grid) {
+            recursed.grid.push_back(r_grid_t::row_t{});
+            for (auto const& r_cell : r_row) {
+                if (std::holds_alternative<id_t>(r_cell)) {
+                    auto id = std::get<id_t>(r_cell);
+                    auto const& [recursive,mundane] = rooms.at(id);
+                    auto r_grid = to_r_grid(recursive);
+                    recursed.grid.back().push_back(r_grid);
+                }
+                else {
+                    throw std::runtime_error(std::format("Error: Expected only id_t in variant"));
+                }
+            }
+        }
+```
+
+But BOY, this is a clumsy and cumbersome type to work with!
+
+So NO! I do NOT think this is the way to go?!
+
+* I think we need so thing we can recurse also together with the best-path-finding?
+* So given we know the best path on one expansion level, we can extend to the expanded room?
+
+But I have to think more about this.
+
+* ALSO, I have done it AGAIN!
+* I have put work on a fancy data type instead of just building step-by-step as TERSE AS POSSIBLE!
+
+So Know Thyself! Know Thyself and learn?
