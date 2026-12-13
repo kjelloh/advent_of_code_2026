@@ -46,6 +46,116 @@ namespace test {
     using expanded_row_t = std::vector<grid_t>;
     using expanded_grid_t = std::vector<expanded_row_t>;
 
+    enum class ExpandType {
+         Unknown
+        ,Recursive
+        ,Nominal
+        ,Undefined
+    }; // Expand
+
+    expanded_grid_t to_expanded(expanded_grid_t const& eg, ExpandType et) {
+        expanded_grid_t result{};
+
+        return result;
+    }
+
+        const char* rexpected = R"(9222992299t9tt9t9tt992229
+ttt9t222t29t2tt9t2ttttt9t
+t2ttt222t2t9t9tt9t9tt2ttt
+t9t299t222tt22ttt22tt9t29
+9tt9t292299tt299tt299tt9t
+92299922299229992229t9tt9
+222t2ttt9t222t2ttt9t9t2tt
+222t2t2ttt222t2t2tttt9t9t
+9t222t9t299t222t9t29tt22t
+292299tt9t292299tt9t9tt29
+92tt992tt9t9tt99229992tt9
+2929t2929t9t2tt222t22929t
+TTt2TTTt2Tt9t9t222t2TTt2T
+ttt29ttt29tt22t9t222ttt29
+99t9t99t9t9tt292922999t9t
+t9tt9t9tt9t9tt99229992229
+9t2tt9t2tt9t2tt222t2ttt9t
+t9t9tt9t9tt9t9t222t2t2ttt
+tt22ttt22ttt22t9t222t9t29
+9tt299tt299tt29292299tt9t
+9222992229t9tt992229t9tt9
+ttt9tttt9t9t2ttttt9t9t2tt
+t2tttt2tttt9t9tt2tttt9t9t
+t9t29t9t29tt22tt9t29tt22t
+9tt9t9tt9t9tt299tt9t9tt29)";
+
+    bool test_2(rooms_t const& rooms) {
+
+        std::istringstream in{rexpected};
+        auto s = in_to_string(in);
+        auto expected = string_to_lines(s);
+
+        // Check room/grid sizes
+        for (auto const& room : rooms){
+            auto const& [id,pair] = room;
+            auto const& [recursive,mundane] = pair;
+            std::print(
+                "\n{} recursive:{}x{} mundane:{}x{}"
+                ,id
+                ,recursive.size()
+                ,recursive[0].size()
+                ,mundane.size()
+                ,mundane[0].size()
+            );
+        }
+
+        auto workshop = rooms.at('T');
+        auto const& [T_recursive,T_mundane] = workshop;
+
+        // All rooms the same size
+        size_t R = T_recursive.size();
+        size_t C = T_recursive[0].size();
+
+        expanded_grid_t expanded{};
+
+        for (auto const& row : std::get<0>(rooms.at('T'))) {
+            expanded.push_back(expanded_row_t{});
+            for (char c : row) {
+                auto [recursive,mundane] = rooms.at(c);
+                expanded.back().push_back(recursive);
+            }
+
+        }
+
+        size_t ER = expanded.size();
+        size_t EC = expanded[0].size();
+
+        std::print("\nexpanded:{}x{}",ER,EC);
+
+        bool matched = (expanded.size()*R == expected.size()) and (expanded[0].size()*C == expected[0].size());
+
+        for (size_t er=0;er<expected.size();++er) {
+            for (size_t ec=0;ec<expected[0].size();++ec) {
+                auto ch = expected[er][ec];
+
+                // map to expanded room index
+                size_t room_r = er / R;
+                size_t room_c = ec / C;
+ 
+                // map to expanded grid (fold back to source room)
+                size_t r = er % R;
+                size_t c = ec % C;
+
+                char x_ch = expanded[room_r][room_c][r][c];
+                // std::print("\n({},{})='{}' -> ({}:{},{}:{})='{}",er,ec,ch,room_r,r,room_c,c,x_ch);
+                matched = matched and (ch == x_ch);
+
+                if (not matched) break;
+
+            }
+        }
+
+        return (matched);
+
+
+    }
+
     bool test_1() {
         bool result;
 
@@ -230,7 +340,8 @@ int main(int argc,char * argv[]) {
             rooms[room_id] = std::make_tuple(sections[i+1],sections[i+2]);
         }
     }
-    // std::print("\ntest:{}",test::test_0(rooms));
-    std::print("\ntest:{}",test::test_1());
+    // std::print("\ntest_0:{}",test::test_0(rooms));
+    // std::print("\ntest_1:{}",test::test_1());
+    std::print("\ntest_2:{}",test::test_2(rooms));
     return 0;
 }

@@ -378,3 +378,18 @@ So first operate on the simple example grid as-is.
 I could re-use dijkstra from day 10. So I made test_1 find the shortest path through example.
 
 * It finds a 40 step path ok.
+
+Now let's tackle a recursive expansion.
+
+OK. That was easy. I only had to change to expand with a recursive room instead of a mundane room.
+
+```cpp
+        for (auto const& row : std::get<0>(rooms.at('T'))) {
+            expanded.push_back(expanded_row_t{});
+            for (char c : row) {
+                auto [recursive,mundane] = rooms.at(c);
+                expanded.back().push_back(recursive);
+            }
+
+        }
+```
