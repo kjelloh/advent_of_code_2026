@@ -39,6 +39,95 @@ grid_t to_expanded(size_t S,rooms_t const& rooms,grid_t const& current,ExpandTo 
 
 And used it in test of generating first and second example ok.
 
+Now tome to implement Dijkstra-on-grid again.
+
+```cpp
+            // Dijkstra
+            {
+                std::map<vec_t,std::tuple<size_t,vec_t>> tracked{}; // Dijkstra pos -> distance,prev
+                using state_t = std::tuple<vec_t,size_t>; // pos,distance
+                std::set<state_t> seen{};
+                std::deque<state_t> q{};
+                tracked[start] = std::make_tuple(
+                     0
+                    ,vec_t{}
+                );
+                q.push_front(std::make_tuple(start,0));
+                while (q.size()>0) {
+                    state_t current = q.front();
+                    q.pop_front();
+
+                    auto [at,traveled] = current;
+
+                    if (traveled >= best) continue;
+
+                    if (seen.contains(current)) continue;
+                    seen.insert(current);
+
+                    std::print("\n{}",current);
+
+                    auto [r,c] = at;
+
+                    // There?
+                    if (c == S-1) {
+                        best = std::min(best,traveled);
+                        std::print("\nthere:{} best:{}",current,best);
+                    }
+
+                    // explore
+                    for (auto dp : std::vector<vec_t>{{0,1},{1,0},{0,-1},{-1,0}}) {
+                        auto [dr,dc] = dp;
+                        auto nr = r + dr;
+                        auto nc = c + dc;
+
+                        if (nr > S) continue;
+                        if (nc > S) continue;
+                        if (nr < 0) continue;
+                        if (nc < 0) continue;
+
+                        if (grid[nr][nc] == '#') continue;
+
+                        vec_t next{nr,nc};
+
+                        // Tracked?
+                        if (not tracked.contains(next)) {
+                            tracked[next] = {std::numeric_limits<size_t>::max(),at};
+                        }
+
+                        // Better?
+                        auto& [td,prev] = tracked[next]; // ref to tracked distance, prev
+                        if (traveled+1 < td) {
+                            // new better
+                            td = traveled+1;
+                            prev = at;
+
+                            q.push_front(std::make_tuple(
+                                 next
+                                ,traveled+1
+                            ));
+                        }
+                    }
+
+                } // while q
+                std::print(" -> seen:{}",seen.size());
+            } // dijkstra
+
+```
+
+I am still not satisfied with my design.
+
+* Being a dijkstra I do not need seen?
+* And being a dijkstra I can actually terminate when I am at the end?
+
+    * A Dijkstra always filter out worse steps in a bfs.
+    * So those on q are always the best path to the stated position.
+    * Thus, when we reach end, this IS a best path
+    * There may be other equally good but we do not care?
+    * Or do we for our puzzle?
+    * We should register all possible best path alternative?
+
+ 
+
 ## 20261213
 
 I started over with plain string grid 
