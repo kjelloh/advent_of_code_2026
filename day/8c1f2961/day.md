@@ -1,5 +1,40 @@
 # --- Day 11: Sprawling Warehouse ---
 
+## 20261214
+
+I realized that all conditions can be rewritten on the same form above-or-below-splitpoint.
+
+* out = in + X, if acc < Y
+    * in = out - X
+    * out - X < Y
+    * out < Y + X
+* out = X - in, if acc < Y
+    * in = X -out
+    * X - out < Y
+    * X - Y < out
+    * Y - X > out
+    * out < Y - X
+* out = in + X, if acc > Y
+    * in = out - X
+    * out - X > Y
+    * out > Y + X
+* out = X - in, if acc > Y
+    * in = X -out
+    * X - out > Y
+    * X - Y > out
+    * Y - X < out
+    * out > Y - X
+
+So when backtracking out -> in we can determine the in-splitting
+
+* out < Y + X, in = out - X
+* out < Y - X, in = X - out
+* out > Y + X, in = out - X
+* out > Y - X, in = X - out
+
+Four cases of split.
+
+
 ## 20261212
 
 Hm...
@@ -12,7 +47,7 @@ I have now slept on it and I am starting to have a hunch this is something of a 
 * Then we have some form of range-splitting
     * if acc < Y : maps mutated 'in' to range below Y, and in unchanged to a range above Y
     * if acc > Y : maps mutated 'in' to range above Y, and 'in' unchanged to a range below Y
-    * And maps 'in'ä == Y to NIOTHING.
+    * And maps 'in'ä == Y to NOTHING.
 
 If we can somehow travel such a graph the problem would become a 'connected graph' problem?
 
