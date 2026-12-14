@@ -54,7 +54,16 @@ grid_t to_expanded(size_t S,rooms_t const& rooms,grid_t const& current,ExpandTo 
     return next;
 }
 
-size_t to_shortest_path(size_t S,vec_t start,grid_t const& grid) {
+enum class GridEdge {
+    Undefined
+    ,Left
+    ,Upper
+    ,Right
+    ,Bottom
+    ,Unknown
+}; // GridEdge
+
+size_t to_shortest_path(size_t S,vec_t start,grid_t const& grid,GridEdge exit_edge) {
     size_t best{std::numeric_limits<size_t>::max()};
     std::map<vec_t,std::tuple<size_t,vec_t>> tracked{}; // Dijkstra pos -> distance,prev
     using state_t = std::tuple<vec_t,size_t>; // pos,distance
@@ -75,7 +84,7 @@ size_t to_shortest_path(size_t S,vec_t start,grid_t const& grid) {
         auto [r,c] = at;
 
         // There?
-        if (c == S-1) {
+        if ((exit_edge == GridEdge::Right) and (c == S-1)) {
             best = std::min(best,traveled);
             std::print("\nthere:{} best:{}",current,best);
         }
@@ -275,7 +284,7 @@ t9t29t9t29tt22tt9t29tt22t
 
         // try entries
         for (auto const& start : entry) {
-            best = std::min(best,to_shortest_path(S,start,grid));
+            best = std::min(best,to_shortest_path(S,start,grid,GridEdge::Right));
         }
 
         return (best == 40);

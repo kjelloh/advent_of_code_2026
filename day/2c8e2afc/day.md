@@ -136,7 +136,7 @@ I am still not satisfied with my design.
 
  Let's begin by fonding out what paths through our rooms exists?
 
- 
+
 
 ## 20261213
 
@@ -207,6 +207,10 @@ Where of course the only difference is that we pick recursive rooms in the first
 
 BUT - We know this will NOT DO for the nine expansion on 19x19 sized rooms!
 
+* It seems we want to ask what best paths exists from one edge to another of a room?
+* In this way we can analyze a single room or an expanded room for possible best paths edge-to-edge?
+
+So we can refactor our helper to_shortest_path to take a start edge and an end edge?
 
 ## 20261212
 
