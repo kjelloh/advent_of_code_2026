@@ -75,8 +75,8 @@ size_t to_shortest_path(size_t S,vec_t start,grid_t const& grid,GridEdge exit_ed
         q.pop_front();
         auto [at,traveled] = current;
 
-        // prune?
-        if (traveled >= best) continue;
+        // // prune?
+        // if (traveled >= best) continue;
 
         // Log
         if (false) std::print("\n{}",current);
@@ -84,7 +84,10 @@ size_t to_shortest_path(size_t S,vec_t start,grid_t const& grid,GridEdge exit_ed
         auto [r,c] = at;
 
         // There?
-        if ((exit_edge == GridEdge::Right) and (c == S-1)) {
+        if (       (exit_edge == GridEdge::Right) and (c == S-1)
+                or (exit_edge == GridEdge::Upper) and (r == 0)
+                or (exit_edge == GridEdge::Left) and (c == 0)
+                or (exit_edge == GridEdge::Bottom) and (r == S-1)) {
             best = std::min(best,traveled);
             if (false) std::print("\nthere:{} best:{}",current,best);
         }
@@ -95,8 +98,8 @@ size_t to_shortest_path(size_t S,vec_t start,grid_t const& grid,GridEdge exit_ed
             auto nr = r + dr;
             auto nc = c + dc;
 
-            if (nr > S) continue;
-            if (nc > S) continue;
+            if (nr >= S) continue;
+            if (nc >= S) continue;
             if (nr < 0) continue;
             if (nc < 0) continue;
 
@@ -141,6 +144,11 @@ size_t to_shortest_path(size_t S,GridEdge entry_edge,grid_t const& grid,GridEdge
         case GridEdge::Upper: 
             for (uint c=0;c<S;++c) {
                 if (grid[0][c] == '.') entries.push_back(vec_t{0,c});
+            }
+        break;
+        case GridEdge::Bottom: 
+            for (uint c=0;c<S;++c) {
+                if (grid[S-1][c] == '.') entries.push_back(vec_t{S-1,c});
             }
         break;
         default: break;
@@ -327,7 +335,8 @@ t9t29t9t29tt22tt9t29tt22t
             auto blb = to_shortest_path(S,GridEdge::Left,grid,GridEdge::Bottom);
             auto bur = to_shortest_path(S,GridEdge::Upper,grid,GridEdge::Right);
             auto bub = to_shortest_path(S,GridEdge::Upper,grid,GridEdge::Bottom);
-            std::print("\n'{}' LU:{} LR:{} LB:{} UR:{} UB:{}",id,blu,blr,blb,bur,bub);
+            auto bbr = to_shortest_path(S,GridEdge::Bottom,grid,GridEdge::Right);
+            std::print("\n'{}' LU:{} LR:{} LB:{} UR:{} UB:{} BR:{}",id,blu,blr,blb,bur,bub,bbr);
 
         }
 
