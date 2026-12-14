@@ -1,5 +1,44 @@
 # --- Day 12: Unfathomable Workshop ---
 
+## 20261214
+
+GREAT! My approach is working now.
+
+Next is to design a shortest-path that we can throw at our expanded showroom.
+
+And we already know a flood-fill Dijkstra works for this. So now we have to implement it yet again.
+
+First I compressed the expand algorithm to a helepr function.
+
+```cpp
+enum class ExpandTo {
+    Unknown
+    ,Recursive
+    ,Mundane
+    ,Undefined
+}; // ExpandTo
+
+grid_t to_expanded(size_t S,rooms_t const& rooms,grid_t const& current,ExpandTo to) {
+    grid_t next{};
+    for (uint r=0;r<current.size();++r) {
+        auto const& row = current[r];
+        // Init S rows for each current row
+        for (uint i=0;i<S;++i) next.push_back(row_t{});
+        // Expand row id -> grid
+        for (auto const& id : row) {
+            auto const& [recursive,mundane] = rooms.at(id);
+            for (uint i=0;i<S;++i) {
+                if (to == ExpandTo::Recursive) next[r*S+i] += recursive[i];
+                else next[r*S+i] += mundane[i];;
+            }
+        }
+    }
+    return next;
+}
+```
+
+And used it in test of generating first and second example ok.
+
 ## 20261213
 
 I started over with plain string grid 

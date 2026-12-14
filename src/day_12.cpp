@@ -13,6 +13,7 @@
 #include "to_sections_view.cpp"
 #include "to_split_view.cpp"
 
+// helper view -> concrete strings (to allow for += expand)
 std::vector<std::string> to_string_grid(std::vector<std::string_view> lines) {
     std::vector<std::string> result{};
 
@@ -23,10 +24,34 @@ std::vector<std::string> to_string_grid(std::vector<std::string_view> lines) {
     return result;
 }
 
-
 using row_t = std::string;
 using grid_t = std::vector<row_t>;
 using rooms_t = std::map<char,std::tuple<grid_t,grid_t>>;
+
+enum class ExpandTo {
+    Unknown
+    ,Recursive
+    ,Mundane
+    ,Undefined
+}; // ExpandTo
+
+grid_t to_expanded(size_t S,rooms_t const& rooms,grid_t const& current,ExpandTo to) {
+    grid_t next{};
+    for (uint r=0;r<current.size();++r) {
+        auto const& row = current[r];
+        // Init S rows for each current row
+        for (uint i=0;i<S;++i) next.push_back(row_t{});
+        // Expand row id -> grid
+        for (auto const& id : row) {
+            auto const& [recursive,mundane] = rooms.at(id);
+            for (uint i=0;i<S;++i) {
+                if (to == ExpandTo::Recursive) next[r*S+i] += recursive[i];
+                else next[r*S+i] += mundane[i];;
+            }
+        }
+    }
+    return next;
+}
 
 namespace test {
     const char* expected  = R"(##.####.####.####.####.##
@@ -71,19 +96,7 @@ namespace test {
         auto const& [sr,sm] = rooms.at('T');
         size_t S = sr.size(); // side
         grid_t current = sr;
-        grid_t next{};
-        for (uint r=0;r<S;++r) {
-            auto const& row = current[r];
-            // Init S rows for each current row
-            for (uint i=0;i<S;++i) next.push_back(row_t{});
-            // Expand row id -> grid
-            for (auto const& id : row) {
-                auto const& [next_r,next_m] = rooms.at(id);
-                for (uint i=0;i<S;++i) {
-                    next[r*S+i] += next_m[i];
-                }
-            }
-        }
+        auto  next = to_expanded(S,rooms,current,ExpandTo::Mundane);
         return (expected_grid == next);
 
     }
@@ -155,41 +168,12 @@ t9t29t9t29tt22tt9t29tt22t
         size_t S = sr.size(); // side
 
         grid_t current = sr;
-        grid_t next{};
-        {
-            for (uint r=0;r<current.size();++r) {
-                auto const& row = current[r];
-                // Init S rows for each current row
-                for (uint i=0;i<S;++i) next.push_back(row_t{});
-                // Expand row id -> grid
-                for (auto const& id : row) {
-                    auto const& [next_r,next_m] = rooms.at(id);
-                    for (uint i=0;i<S;++i) {
-                        next[r*S+i] += next_r[i];
-                    }
-                }
-            }
-        }
+        auto next = to_expanded(S,rooms,current,ExpandTo::Recursive);
         current = next;
-        next.clear();
-        // expand current with mundane
-        {
-            for (uint r=0;r<current.size();++r) {
-                auto const& row = current[r];
-                // Init S rows for each current row
-                for (uint i=0;i<S;++i) next.push_back(row_t{});
-                // Expand row id -> grid
-                for (auto const& id : row) {
-                    auto const& [next_r,next_m] = rooms.at(id);
-                    for (uint i=0;i<S;++i) {
-                        next[r*S+i] += next_m[i];
-                    }
-                }
-            }
-        }
+        next = to_expanded(S,rooms,current,ExpandTo::Mundane);
+
         std::print("\n{} x{}",next.size(),next[0].size());
         print_grid(next);
-
 
         bool matches{true};
         size_t ER = std::min(size_t{25},next.size());
@@ -226,6 +210,7 @@ int main(int argc,char * argv[]) {
             );
         }
     }
+    // std::print("\ntest_0:{}",test::test_0(rooms));
     std::print("\ntest_1:{}",test::test_1(rooms));
     return 0;
 }
