@@ -126,6 +126,16 @@ I am still not satisfied with my design.
     * Or do we for our puzzle?
     * We should register all possible best path alternative?
 
+ Anyhow, maybe it is good enough for now?
+
+ Now what is next?
+
+ * We know what rooms we have!
+ * So what options do we have to travel rooms in the best way?
+ * Also, what options do we have to travel expanded rooms?
+
+ Let's begin by fonding out what paths through our rooms exists?
+
  
 
 ## 20261213
