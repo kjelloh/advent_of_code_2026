@@ -79,14 +79,14 @@ size_t to_shortest_path(size_t S,vec_t start,grid_t const& grid,GridEdge exit_ed
         if (traveled >= best) continue;
 
         // Log
-        std::print("\n{}",current);
+        if (false) std::print("\n{}",current);
 
         auto [r,c] = at;
 
         // There?
         if ((exit_edge == GridEdge::Right) and (c == S-1)) {
             best = std::min(best,traveled);
-            std::print("\nthere:{} best:{}",current,best);
+            if (false) std::print("\nthere:{} best:{}",current,best);
         }
 
         // explore
@@ -127,6 +127,31 @@ size_t to_shortest_path(size_t S,vec_t start,grid_t const& grid,GridEdge exit_ed
 
     return best;
 }
+
+size_t to_shortest_path(size_t S,GridEdge entry_edge,grid_t const& grid,GridEdge exit_edge) {
+    size_t best{std::numeric_limits<size_t>::max()};
+    std::vector<vec_t> entries{};
+    switch (entry_edge) {
+        case GridEdge::Left: {
+            for (uint r=0;r<S;++r) {
+                if (grid[r][0] == '.') entries.push_back(vec_t{r,0});
+            }
+        }
+        break;
+        case GridEdge::Upper: 
+            for (uint c=0;c<S;++c) {
+                if (grid[0][c] == '.') entries.push_back(vec_t{0,c});
+            }
+        break;
+        default: break;
+    }; // entry_edge
+    for (auto entry : entries) {
+        best = std::min(best,to_shortest_path(S,entry,grid,exit_edge));
+
+    }
+    return best;
+}
+
 
 namespace test {
     const char* example_0  = R"(##.####.####.####.####.##
@@ -288,6 +313,26 @@ t9t29t9t29tt22tt9t29tt22t
         }
 
         return (best == 40);
+    } // test_2
+
+    bool test_3(rooms_t const& rooms) {
+
+        for (auto const& [id,rm] : rooms) {
+            auto const& [recursive,mundane] = rm;
+            size_t S = recursive.size();
+            auto const& grid = mundane;
+
+            auto blu = to_shortest_path(S,GridEdge::Left,grid,GridEdge::Upper);
+            auto blr = to_shortest_path(S,GridEdge::Left,grid,GridEdge::Right);
+            auto blb = to_shortest_path(S,GridEdge::Left,grid,GridEdge::Bottom);
+            auto bur = to_shortest_path(S,GridEdge::Upper,grid,GridEdge::Right);
+            auto bub = to_shortest_path(S,GridEdge::Upper,grid,GridEdge::Bottom);
+            std::print("\n'{}' LU:{} LR:{} LB:{} UR:{} UB:{}",id,blu,blr,blb,bur,bub);
+
+        }
+
+        return false;
+
     }
 
 } // test
@@ -313,6 +358,7 @@ int main(int argc,char * argv[]) {
     }
     // std::print("\ntest_0:{}",test::test_0(rooms));
     // std::print("\ntest_1:{}",test::test_1(rooms));
-    std::print("\ntest_2:{}",test::test_2());
+    // std::print("\ntest_2:{}",test::test_2());
+    std::print("\ntest_r:{}",test::test_3(rooms));
     return 0;
 }
