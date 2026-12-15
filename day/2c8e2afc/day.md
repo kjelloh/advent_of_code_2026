@@ -1,5 +1,155 @@
 # --- Day 12: Unfathomable Workshop ---
 
+## 20261215
+
+I have now slept on it and got some insights (I think)
+
+* I want a way to model the notion of entry-to-exit-side.
+* I imagine I need this to explore a path from left to right of the expanded room.
+* Each known room can be explored by entering one side and exit another.
+* And we can determine best path for enter-to-exit-side for each mundane room.
+* From that we can 'expand' to determine best path enter-to-exit-side of expanded room.
+
+From solution videos I got inspired to use a single character to denote enter-exit-side pair.
+
+Maybe we can re-use the letters from a previous puzzle (the one with the PCB repairs)?
+
+* It was [day 9](https://adventofcode.com/2026/day/9)
+
+    * | is a vertical trace. It connects to the tiles above and below it.
+    * - is a horizontal trace. It connects to its left and right.
+    * F connects to the tile below it and the tile to the right.
+    * 7 connects to the tile below it and the tile to the left.
+    * L connects to the tile above it and the tile to the right.
+    * J connects to the tile above it and the tile to the left.
+
+* "|-F7LJ"
+
+So I want my existing algorithm that explores a grid for bets paths enter-to-exit side to return a found path with the determined shortest distance?
+
+* So I have a naming problem?
+* What is the 'trace' paired with the distance?
+* Is it a 'trace'?
+
+OK. I really have a very low confidence in me getting my code refactoring right. So I implemented a test_4 to generate the possible paths and their best distances using existing code (so it got a bit bloated).
+
+```cpp
+    bool test_4(rooms_t const& rooms) {
+        using best_trace_t = std::tuple<char,size_t>; // trace -> shortest distance
+
+        for (auto const& [id,rm] : rooms) {
+            std::vector<best_trace_t> possible{};
+
+            auto const& [recursive,mundane] = rm;
+            auto grid = mundane;
+            size_t S = grid.size();
+            auto NO_PATH = std::numeric_limits<size_t>::max();
+            for (auto trace : "|-F7LJ") {
+                switch (trace) {
+                    case '|': {
+                        auto bub = to_shortest_path(S,GridEdge::Upper,grid,GridEdge::Bottom);
+                        if (bub != NO_PATH) possible.push_back(best_trace_t{trace,bub});
+                    }
+                    break;
+                    case '-': {
+                        auto blr = to_shortest_path(S,GridEdge::Left,grid,GridEdge::Right);                        
+                        if (blr != NO_PATH) possible.push_back(best_trace_t{trace,blr});
+                    }
+                    break;
+                    case 'F': {
+                        auto bbr = to_shortest_path(S,GridEdge::Bottom,grid,GridEdge::Right);                        
+                        if (bbr != NO_PATH) possible.push_back(best_trace_t{trace,bbr});
+                    }
+                    break;
+                    case '7': {
+                        auto blb = to_shortest_path(S,GridEdge::Left,grid,GridEdge::Bottom);                        
+                        if (blb != NO_PATH) possible.push_back(best_trace_t{trace,blb});
+                    }
+                    break;
+                    case 'L': {
+                        auto bur = to_shortest_path(S,GridEdge::Upper,grid,GridEdge::Right);                        
+                        if (bur != NO_PATH) possible.push_back(best_trace_t{trace,bur});
+                    }
+                    break;
+                    case 'J': {
+                        auto blu = to_shortest_path(S,GridEdge::Left,grid,GridEdge::Upper);                        
+                        if (blu != NO_PATH) possible.push_back(best_trace_t{trace,blu});
+                    }
+                    break;
+
+                } // switch trace
+
+            } // for trace
+            std::print("\n'{}' possible:{}",id,possible);
+
+        } // for rooms
+
+
+        return false;
+    } // test_4
+
+```
+
+* Still, It seems to work and I get a more condensed result out.
+
+    ```text
+    '2' possible:[('F', 4), ('J', 4)]
+    '9' possible:[]
+    'T' possible:[('|', 6), ('-', 6), ('F', 4), ('7', 4), ('L', 4), ('J', 8)]
+    't' possible:[('7', 4), ('L', 4)]
+    ```
+
+    * '2' ok
+    * '9' all blocked ok
+    * 'T' ok
+    * 't' ok
+
+For my real input I now get some insights.
+
+```text
+'2' possible:[('J', 34)]
+'9' possible:[('-', 30)]
+'B' possible:[('|', 30), ('F', 30), ('L', 34)]
+'C' possible:[('|', 34), ('F', 26), ('L', 38)]
+'D' possible:[('7', 34)]
+'F' possible:[('L', 30)]
+'G' possible:[('|', 42), ('-', 38), ('F', 38), ('7', 30), ('L', 34), ('J', 42)]
+'H' possible:[('-', 34), ('F', 38), ('7', 42)]
+'J' possible:[('F', 34)]
+'K' possible:[('F', 30)]
+'M' possible:[('|', 34)]
+'N' possible:[('7', 30)]
+'P' possible:[('|', 30), ('7', 30), ('J', 30)]
+'Q' possible:[('-', 26), ('L', 38), ('J', 30)]
+'R' possible:[('F', 30)]
+'S' possible:[('|', 26), ('-', 30), ('F', 26), ('7', 30), ('L', 26), ('J', 26)]
+'T' possible:[('-', 30)]
+'V' possible:[]
+'W' possible:[('J', 30)]
+'b' possible:[('-', 26), ('L', 26), ('J', 30)]
+'c' possible:[]
+'d' possible:[('|', 26), ('7', 34), ('J', 30)]
+'f' possible:[('-', 34)]
+'g' possible:[('L', 30)]
+'h' possible:[('7', 38)]
+'j' possible:[('J', 30)]
+'k' possible:[('|', 42), ('-', 30), ('F', 26), ('7', 38), ('L', 34), ('J', 38)]
+'m' possible:[]
+'n' possible:[('|', 30)]
+'p' possible:[('-', 34), ('F', 42), ('7', 30)]
+'q' possible:[('|', 34), ('7', 34), ('J', 30)]
+'r' possible:[('-', 30), ('F', 26), ('7', 34)]
+'s' possible:[('L', 30)]
+'t' possible:[('|', 34), ('F', 30), ('L', 34)]
+'v' possible:[('|', 30)]
+'w' possible:[('-', 26), ('L', 30), ('J', 26)]
+```
+
+We are getting there?! Now what about the first recursive-to-mundane expansion?
+
+
+
+
 ## 20261214
 
 GREAT! My approach is working now.
@@ -202,9 +352,6 @@ I May have to think about a new return value type for my path searches?
 * Maybe tuple (start,end,distance)?
 
 Then I can maybe apply that for the puzzle solution?
-
-
-
 
 ## 20261213
 
