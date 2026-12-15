@@ -384,6 +384,40 @@ t9t29t9t29tt22tt9t29tt22t
         return true;
     }
 
+    bool test_6(rooms_t const& rooms) {
+        
+        using traced_t = std::map<char,size_t>; // map trace -> distance
+        using traceds_t = std::map<char,traced_t>; // lookup id -> traced
+
+        // first recursive from room 'T' recursive
+        auto const& [T_recursive,T_mundane] = rooms.at('T');
+        size_t S = std::get<0>(rooms.at('T')).size(); // awkward, but this is the scaling factor / room side size
+
+        traceds_t base_traceds{};
+        {
+            // First init all traced for the mundane rooms
+            for (auto const& [id,rm] : rooms) {
+                auto const& [recursive,mundane] = rm;
+
+                auto& traced = base_traceds[id]; // create and get ref to mutate in-place
+                for (auto trace : "-|JL7F") {
+                    if (auto maybe_best = to_shortest_path(trace,mundane)) {
+                        traced[trace] = maybe_best.value();
+                    }
+                }
+            }
+            std::print("\n0:{}",base_traceds);
+        }
+
+        using traceds_grid = std::vector<std::vector<traced_t>>; // grid of traced_t
+
+        // ??
+
+        traced_t next{};
+
+        return (next.contains('-') and next['-'] == 40);
+    }
+
 } // test
 
 int main(int argc,char * argv[]) {
@@ -409,6 +443,7 @@ int main(int argc,char * argv[]) {
     // std::print("\ntest_1:{}",test::test_1(rooms));
     // std::print("\ntest_2:{}",test::test_2());
     // std::print("\ntest_r:{}",test::test_4(rooms));
-    std::print("\ntest_5:{}",test::test_5(rooms));
+    // std::print("\ntest_5:{}",test::test_5(rooms));
+    std::print("\ntest_6:{}",test::test_6(rooms));
     return 0;
 }

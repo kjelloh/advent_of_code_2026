@@ -248,6 +248,125 @@ NO! My head hurts!
 
 Let's wet our appetite by implementing search of a grid of black-box-rooms from bottom mundane traces?
 
+So lets begin carefully?
+
+* I decided to use 'traced' as the model of a room as its possible traces through it.
+
+* For the expanded example we know the best path for the trace '-' (left to right) is 40 steps.
+
+```cpp
+    bool test_6(rooms_t const& rooms) {
+        using traced_t = std::map<char,size_t>; // map trace -> distance
+        traced_t next{};
+        return (next.contains('-') and next['-'] == 40);
+    }
+```
+
+So now we can try to implement a search algorithm that fins all traces on a grid of smaller 'traced'?
+
+* NO! I still get confused! Too many conflicting dimensions?
+* And I think I fails to write the program as long as I can't 'talk' about the algorithm.
+* And to be able to talk about the algorithm I need to have invented the terms and what types to represent those terms?
+
+I think I need to start by creating the 'traced' for each mundane room?
+
+* Is this a special case?
+* I crated it as 'base_traceds' for now.
+
+```cpp
+        using traced_t = std::map<char,size_t>; // map trace -> distance
+        using traceds_t = std::map<char,traced_t>; // lookup id -> traced
+
+        // first recursive from room 'T' recursive
+        auto const& [T_recursive,T_mundane] = rooms.at('T');
+        size_t S = std::get<0>(rooms.at('T')).size(); // awkward, but this is the scaling factor / room side size
+
+        traceds_t base_traceds{};
+        {
+            // First init all traced for the mundane rooms
+            for (auto const& [id,rm] : rooms) {
+                auto const& [recursive,mundane] = rm;
+
+                auto& traced = base_traceds[id]; // create and get ref to mutate in-place
+                for (auto trace : "-|JL7F") {
+                    if (auto maybe_best = to_shortest_path(trace,mundane)) {
+                        traced[trace] = maybe_best.value();
+                    }
+                }
+            }
+            std::print("\n0:{}",base_traceds);
+        }
+
+        using traceds_grid = std::vector<std::vector<traced_t>>; // grid of traced_t
+
+        // ??
+
+        traced_t next{};
+
+        return (next.contains('-') and next['-'] == 40);
+
+```
+
+* It seems to output something I can use?
+
+```text
+0:{'2': {'F': 4, 'J': 4}, '9': {}, 'T': {'-': 6, '7': 4, 'F': 4, 'J': 8, 'L': 4, '|': 6}, 't': {'7': 4, 'L': 4}}
+```
+
+* I can now expand room 'T' recursive map into a grid of traced_t?
+
+I now have some still missing pieces to this puzzle.
+
+* I need to expand each id in room 'T' recursive map and create an traceds_grid?
+
+    * Now 'traceds_grid' is not a good name as it kind-of sounds like a grid of traceds.
+    * But it is a grid of traced_t.
+    * But traced_grid_t sounds like a 'traced grid'.
+    * DARN! How complicated can it be?
+
+Anyhow, what shall I call the expanded grid?
+
+* First I think this is still a special case?
+
+    * We are expanding and id to a traced.
+    * But in the next iteration we are to expand a grid of traced?
+    * But where did the id's go?
+
+My brain STILL does not 'see' how the recursion happens?
+
+* First we 'lift' a mundane room to a 'traced'.
+* Then we expand an id on a recursive map to a 'lifted' mundane room.
+* But these operations seems to go in opposite directions?
+* A 'lift' shrinks a room to a traced.
+* But 'expand' turns and 'id' to a 'traced'.
+
+I can't afford to drill down from the top. Because then I will have created a super-huge grid before I even get to the traced mundane room at the bottom.
+
+* So I need to somehow back-track bottom up?
+* I fell I should be able to identify this back-tracking from the example?
+* If we can figure out how we back-track to the 'T' room recursive room?
+* But a traced room does NOT KNOW what recursive room needs it?
+* I can image I am at level 0 recursive room.
+* Then I can expand it to a grid of 'traced' by looking them up in my base_traceds.
+* But then to turn the new grid-of-traceds I need to apply THE SEARCH!!
+* It is THE SEARCH that allows me to compress THE WHOLE GRID to a new traced!
+
+OK, so I now understand the search-to-traced step.
+
+* But how do I apply the cerated traced fo the next hight up recursion?
+* What is the connection between level 1 and level 0 of expanding the recursive map?
+
+So there must be some form of top-down drilling to follow the id->id->id down the expansions?
+
+* Maybe we can make it check for the top-level to ask for the traced for an id?
+* The question could be get_traced(id,level-1)?
+* The get_traced can now look up the recursive map for room id and expand it to a grid of traced.
+* This in turn results in a call to get_traced(id´,level-2)?
+
+So get_traced is in fact recursive?
+
+* And the terminating condition is level==0 in which case it can just return the base_traceds[id]?
+
 ## 20261214
 
 GREAT! My approach is working now.
@@ -256,7 +375,7 @@ Next is to design a shortest-path that we can throw at our expanded showroom.
 
 And we already know a flood-fill Dijkstra works for this. So now we have to implement it yet again.
 
-First I compressed the expand algorithm to a helepr function.
+First I compressed the expand algorithm to a helper function.
 
 ```cpp
 enum class ExpandTo {
