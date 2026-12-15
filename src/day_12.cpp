@@ -344,6 +344,22 @@ t9t29t9t29tt22tt9t29tt22t
 
     }
 
+    std::optional<size_t> to_shortest_path(char trace,grid_t const& grid) {
+        size_t S = grid.size();
+        auto NO_PATH = std::numeric_limits<size_t>::max();
+        size_t candidate = std::numeric_limits<size_t>::max();
+        switch (trace) {
+            case '|': candidate = to_shortest_path(S,GridEdge::Upper,grid,GridEdge::Bottom);break;
+            case '-': candidate = to_shortest_path(S,GridEdge::Left,grid,GridEdge::Right);break;
+            case 'F': candidate = to_shortest_path(S,GridEdge::Bottom,grid,GridEdge::Right);break;
+            case '7': candidate = to_shortest_path(S,GridEdge::Left,grid,GridEdge::Bottom);break;
+            case 'L': candidate = to_shortest_path(S,GridEdge::Upper,grid,GridEdge::Right);break;
+            case 'J': candidate = to_shortest_path(S,GridEdge::Left,grid,GridEdge::Upper); break;
+        } // switch trace
+        if (candidate != NO_PATH) return candidate;
+        return std::nullopt;
+    }
+
     bool test_4(rooms_t const& rooms) {
         using best_trace_t = std::tuple<char,size_t>; // trace -> shortest distance
 
@@ -355,40 +371,10 @@ t9t29t9t29tt22tt9t29tt22t
             size_t S = grid.size();
             auto NO_PATH = std::numeric_limits<size_t>::max();
             for (auto trace : "|-F7LJ") {
-                switch (trace) {
-                    case '|': {
-                        auto bub = to_shortest_path(S,GridEdge::Upper,grid,GridEdge::Bottom);
-                        if (bub != NO_PATH) possible.push_back(best_trace_t{trace,bub});
-                    }
-                    break;
-                    case '-': {
-                        auto blr = to_shortest_path(S,GridEdge::Left,grid,GridEdge::Right);                        
-                        if (blr != NO_PATH) possible.push_back(best_trace_t{trace,blr});
-                    }
-                    break;
-                    case 'F': {
-                        auto bbr = to_shortest_path(S,GridEdge::Bottom,grid,GridEdge::Right);                        
-                        if (bbr != NO_PATH) possible.push_back(best_trace_t{trace,bbr});
-                    }
-                    break;
-                    case '7': {
-                        auto blb = to_shortest_path(S,GridEdge::Left,grid,GridEdge::Bottom);                        
-                        if (blb != NO_PATH) possible.push_back(best_trace_t{trace,blb});
-                    }
-                    break;
-                    case 'L': {
-                        auto bur = to_shortest_path(S,GridEdge::Upper,grid,GridEdge::Right);                        
-                        if (bur != NO_PATH) possible.push_back(best_trace_t{trace,bur});
-                    }
-                    break;
-                    case 'J': {
-                        auto blu = to_shortest_path(S,GridEdge::Left,grid,GridEdge::Upper);                        
-                        if (blu != NO_PATH) possible.push_back(best_trace_t{trace,blu});
-                    }
-                    break;
-
-                } // switch trace
-
+                if (auto maybe_best = to_shortest_path(trace,grid)) possible.push_back(best_trace_t{
+                     trace
+                    ,maybe_best.value()
+                });
             } // for trace
             std::print("\n'{}' possible:{}",id,possible);
 
