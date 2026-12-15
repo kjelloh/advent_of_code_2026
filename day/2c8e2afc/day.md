@@ -147,8 +147,106 @@ For my real input I now get some insights.
 
 We are getting there?! Now what about the first recursive-to-mundane expansion?
 
+* Now I carefully took the next step and examined all possible traces though first 'zoomed' rooms.
 
+    * This is basically the last step room recursive -> mundane
 
+    ```cpp
+            for (auto const& [id,rm] : rooms) {
+                std::vector<best_trace_t> possible{};
+                auto const& [recursive,mundane] = rm;
+                size_t S = recursive.size();
+
+                auto current = recursive;            
+                auto next = to_expanded(S,rooms,current,ExpandTo::Mundane);
+                current = next;
+
+                for (auto trace : "|-JL7F") {
+                    if (auto maybe_best = to_shortest_path(trace,current)) {
+                        possible.push_back(best_trace_t{trace,maybe_best.value()});
+                    }
+                }
+                std::print("\n'{}' {}",id,possible);
+            }
+    ```
+
+    * I can at least confirm we still get 40 steps across on 'T' (as in example)
+
+    ```text
+    '2' [('J', 24), ('F', 24)]
+    '9' []
+    'T' [('-', 40)]
+    't' [('L', 24), ('7', 24)]    
+    ```
+
+WOW! My Dijkstra is SUPER SLOWon the real input! These are on 19^2 = 361 x 361 squares.
+
+```text
+'2' [('J', 1008)]
+'9' [('-', 1346)]
+'B' [('|', 954), ('L', 926), ('F', 920)]
+'C' [('|', 880), ('L', 1116), ('F', 958)]
+'D' [('7', 1098)]
+'F' [('L', 1012)]
+'G' [('|', 1098), ('-', 942), ('J', 892), ('L', 1028), ('7', 1012), ('F', 1082)]
+'H' [('-', 984), ('7', 892), ('F', 912)]
+'J' [('F', 964)]
+'K' [('F', 1148)]
+'M' [('|', 954)]
+'N' [('7', 918)]
+'P' [('|', 900), ('J', 1016), ('7', 880)]
+'Q' [('-', 1058), ('J', 836), ('L', 1042)]
+'R' [('F', 1126)]
+'S' [('|', 1066), ('-', 872), ('J', 1034), ('L', 1000), ('7', 876), ('F', 904)]
+'T' [('-', 1240)]
+'V' []
+'W' [('J', 946)]
+'b' [('-', 832), ('J', 898), ('L', 1080)]
+'c' []
+'d' [('|', 938), ('J', 856), ('7', 864)]
+'f' [('-', 1000)]
+'g' [('L', 1090)]
+'h' [('7', 926)]
+'j' [('J', 962)]
+'k' [('|', 938), ('-', 1024), ('J', 1040), ('L', 1016), ('7', 946), ('F', 918)]
+'m' []
+'n' [('|', 988)]
+'p' [('-', 992), ('7', 1020), ('F', 876)]
+'q' [('|', 1102), ('J', 1128), ('7', 1074)]
+'r' [('-', 970), ('7', 940), ('F', 1134)]
+'s' [('L', 1004)]
+'t' [('|', 938), ('L', 930), ('F', 876)]
+'v' [('|', 938)]
+'w' [('-', 868), ('J', 1070), ('L', 848)]
+```
+
+I suppose I could now make my path-finder more efficient?
+
+* I could search for all possible best paths at once?
+    * For now I apply a single dijktsra on each entry on each side left,upper,bottom separately.
+* On the other hand, I have a hunch I really only need to apply it to mundane rooms?
+    * For each expansion I can explore rooms as black-boxes with known traces and length?
+
+So next step is to implement a best-path that takes a model of found traces through each room?
+
+* It seems we now create a grid of rooms with known traces?
+* We are then to implement a shortest-path through those rooms?
+* The next is now to extend current position with the available traces though adjacent rooms?
+* It seems we now actually HAVE a model of back-box-rooms in ANY state of expansion?
+
+But my brain STILL fails to grasp the recursion!
+
+* What is the 'id' of the black-box-room?
+    * Is it the id of the id -> mundane expansion step?
+
+Can we see the recursive pattern if we examine the expansion steps we have studied so far?
+
+* level 1: id -> mundane gives us the traces through mundane room with id.
+* level 2: id -> recursive -> mundane
+
+NO! My head hurts!
+
+Let's wet our appetite by implementing search of a grid of black-box-rooms from bottom mundane traces?
 
 ## 20261214
 

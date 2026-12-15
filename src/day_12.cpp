@@ -323,27 +323,6 @@ t9t29t9t29tt22tt9t29tt22t
         return (best == 40);
     } // test_2
 
-    bool test_3(rooms_t const& rooms) {
-
-        for (auto const& [id,rm] : rooms) {
-            auto const& [recursive,mundane] = rm;
-            size_t S = recursive.size();
-            auto const& grid = mundane;
-
-            auto blu = to_shortest_path(S,GridEdge::Left,grid,GridEdge::Upper);
-            auto blr = to_shortest_path(S,GridEdge::Left,grid,GridEdge::Right);
-            auto blb = to_shortest_path(S,GridEdge::Left,grid,GridEdge::Bottom);
-            auto bur = to_shortest_path(S,GridEdge::Upper,grid,GridEdge::Right);
-            auto bub = to_shortest_path(S,GridEdge::Upper,grid,GridEdge::Bottom);
-            auto bbr = to_shortest_path(S,GridEdge::Bottom,grid,GridEdge::Right);
-            std::print("\n'{}' LU:{} LR:{} LB:{} UR:{} UB:{} BR:{}",id,blu,blr,blb,bur,bub,bbr);
-
-        }
-
-        return false;
-
-    }
-
     std::optional<size_t> to_shortest_path(char trace,grid_t const& grid) {
         size_t S = grid.size();
         auto NO_PATH = std::numeric_limits<size_t>::max();
@@ -360,8 +339,9 @@ t9t29t9t29tt22tt9t29tt22t
         return std::nullopt;
     }
 
+    using best_trace_t = std::tuple<char,size_t>; // trace -> shortest distance
+
     bool test_4(rooms_t const& rooms) {
-        using best_trace_t = std::tuple<char,size_t>; // trace -> shortest distance
 
         for (auto const& [id,rm] : rooms) {
             std::vector<best_trace_t> possible{};
@@ -381,8 +361,28 @@ t9t29t9t29tt22tt9t29tt22t
         } // for rooms
 
 
-        return false;
+        return true;
     } // test_4
+
+    bool test_5(rooms_t const& rooms) {
+        for (auto const& [id,rm] : rooms) {
+            std::vector<best_trace_t> possible{};
+            auto const& [recursive,mundane] = rm;
+            size_t S = recursive.size();
+
+            auto current = recursive;            
+            auto next = to_expanded(S,rooms,current,ExpandTo::Mundane);
+            current = next;
+
+            for (auto trace : "|-JL7F") {
+                if (auto maybe_best = to_shortest_path(trace,current)) {
+                    possible.push_back(best_trace_t{trace,maybe_best.value()});
+                }
+            }
+            std::print("\n'{}' side:{} {}",id,current.size(),possible);
+        }
+        return true;
+    }
 
 } // test
 
@@ -408,7 +408,7 @@ int main(int argc,char * argv[]) {
     // std::print("\ntest_0:{}",test::test_0(rooms));
     // std::print("\ntest_1:{}",test::test_1(rooms));
     // std::print("\ntest_2:{}",test::test_2());
-    std::print("\ntest_r:{}",test::test_3(rooms));
-    std::print("\ntest_r:{}",test::test_4(rooms));
+    // std::print("\ntest_r:{}",test::test_4(rooms));
+    std::print("\ntest_5:{}",test::test_5(rooms));
     return 0;
 }
