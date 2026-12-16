@@ -399,26 +399,26 @@ t9t29t9t29tt22tt9t29tt22t
         }
         seen[{id,level}]; // init
 
-        if (level==0) {
-           // trace bottom level mundane
-            for (auto const& [id,rm] : rooms) {
-                auto const& [recursive,mundane] = rm;
+        auto const& [recursive,mundane] = rooms.at(id);
 
-                for (auto trace : "-|JL7F") {
-                    if (auto maybe_best = to_shortest_path(trace,mundane)) {
-                        seen[{id,level}][trace] = maybe_best.value();
-                    }
+        if (level==0) {
+           // trace single mundane
+           std::print("\nmundane:{}",mundane);
+            for (auto trace : "-|JL7F") {
+                if (auto maybe_best = to_shortest_path(trace,mundane)) {
+                    std::print("\n!{}:{} {}:{}",id,level,trace,maybe_best.value());
+                    result[trace] = maybe_best.value();
                 }
             }
-            std::print("\nseen[{},{}]",id,level,seen[{id,level}]);
         }
         else {
-            // expand by recursive then compress to traced SxS grid
+            // level > 0 (expand recursive room 'id' to grid-of-traced, then compress it to new traced)
+
+            // first expand
             traceds_grid expanded(
                  S
                 ,std::vector<traced_t>(S,traced_t{})
             );
-            auto const& [recursive,_] = rooms.at(id);
             for (uint r=0;r<S;++r) {
                 for (uint c=0;c<S;++c) {
                     char id = recursive[r][c];
@@ -429,8 +429,12 @@ t9t29t9t29tt22tt9t29tt22t
             if (level==1) {
                 std::print("\nexpanded:{}",expanded);
             }
+
+            // Then compress it to a new traced
+            // TODO: Dijkstra on expanded
         }
 
+        seen[{id,level}] = result;
         return result;
     }
 
@@ -442,7 +446,7 @@ t9t29t9t29tt22tt9t29tt22t
         auto traced = to_traced(S,'T',1,rooms,seen);
         std::print("\ntraced:{}",traced);
 
-        return false;
+        return traced.contains('-') and (traced['-'] == 40);
     }
 
 } // test

@@ -237,6 +237,72 @@ seen[T,0]
 traced:{}
 ```
 
+WAIT! I have gotten my level 0 incorrect.
+
+* At level 0 we are to trace a single mundane room (not all mundane rooms)
+
+    * Although it should not hurt (still, I want my code to be true to its semantics)
+
+So the first bug was NOT actually printing seen entry.
+
+```cpp
+    // actually print seen entry!
+    std::print("\nseen['{}',{}] = {}",id,level,seen[{id,level}]);
+```
+
+The second bug was that my to_traced did NOT set result!
+
+* I made level 0 create result in-place
+
+```cpp
+            for (auto trace : "-|JL7F") {
+                if (auto maybe_best = to_shortest_path(trace,mundane)) {
+                    std::print("\n!{}:{} {}:{}",id,level,trace,maybe_best.value());
+                    result[trace] = maybe_best.value();
+                }
+            }
+```
+
+* And also update seen just before return
+
+```cpp
+        seen[{id,level}] = result;
+        return result;
+```
+
+Now, next is to actually implement the dijkstra on a grid-of-traced!
+
+```cpp
+        else {
+            // level > 0 (expand recursive room 'id' to grid-of-traced, then compress it to new traced)
+
+            // first expand
+            traceds_grid expanded(
+                 S
+                ,std::vector<traced_t>(S,traced_t{})
+            );
+            for (uint r=0;r<S;++r) {
+                for (uint c=0;c<S;++c) {
+                    char id = recursive[r][c];
+                    expanded[r][c] = to_traced(S,id,level-1,rooms,seen); // recurse
+                }
+            }
+
+            if (level==1) {
+                std::print("\nexpanded:{}",expanded);
+            }
+
+            // Then compress it to a new traced
+            // TODO: Dijkstra on expanded
+        }
+```
+
+So that we can test against example.
+
+```cpp
+        auto traced = to_traced(S,'T',1,rooms,seen);
+        return traced.contains('-') and (traced['-'] == 40);
+```
 
 ## 20261215
 
