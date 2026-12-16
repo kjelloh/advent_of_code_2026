@@ -384,9 +384,20 @@ t9t29t9t29tt22tt9t29tt22t
         return true;
     }
 
+    using traced_t = std::map<char,size_t>; // Compressed room into possible trace -> distance
+
+    using pos_t = std::tuple<vec_t,GridEdge>; // position r,c and edge
+
+    using state_t = traced_t;
+    using seen_t = std::map<std::tuple<char,size_t>,state_t>; // lookup id,level -> traced_t
+
+    traced_t get_traced(char id,size_t level,seen_t& seen) {
+        traced_t result{};
+        return result;
+    }
+
     bool test_6(rooms_t const& rooms) {
         
-        using traced_t = std::map<char,size_t>; // map trace -> distance
         using traceds_t = std::map<char,traced_t>; // lookup id -> traced
 
         // first recursive from room 'T' recursive

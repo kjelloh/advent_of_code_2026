@@ -1,5 +1,110 @@
 # --- Day 12: Unfathomable Workshop ---
 
+## 20261216
+
+I am slowly wrapping my head around this problem.
+
+* But BOY - recursion is NOT my strong suite!
+* And before I can imagine the algorithm in my head visually I can't write it.
+* And before I have named the things that goes into the algorithm I also can't write it.
+
+But now I have gotten so far as to realize I can compress each room into a 'traced'.
+
+* So traced is just a map from a trace and its length through a room.
+* With that we can compress a grid of 'traced' into a new traced.
+
+Now we need a way to define where we are on a grid of traced rooms.
+
+* We now travel between edges between rooms.
+* Or rather, we travel between entry edges of rooms.
+* And we take a short-cut by choosing a trace trough adjacent rooms.
+* And we end end up at an exit edge of a room.
+
+OK, so do we have what we need to explore traces through a grid of traced rooms?
+
+* Our 'traced' tells us what traces entry-edge-to-exit-edge exists.
+* So we know where such traces start and where they end.
+* So what we need is to know at what edge we 'are'?
+
+So a position that can work is a grid row and column and an entry edge?
+
+* Now edges are always between traced rooms.
+* So if we only care about what entry edge we are at, we can be an left,right,upper or lower edge?
+
+Lazy me can't help to imagine we could get away with only travel between left an d upper edges?
+
+* This works well if we exit at a lower or right edge?
+    * Then we always have one step into next room upper or left edge?
+* But if we exit at left or upper edge.
+    * The the corresponding entry edge is adjacent traced right or bottom edge.
+    * If we only can be 'at' left or upper edge this is in one way ok.
+    * But it becomes awkward to enter upper or left traced through its right or lower edge.
+    * We have an asymmetry!
+
+So it seem we need to travel from any entry to any exit edges of the traced on the grid?
+
+* So we need a position that pairs the position on the grid of our traced plus the entry edge?
+
+I fleshed out an initila design that I think I will need for the search of bets path through a grid of 'traced'?
+
+```cpp
+    using traced_t = std::map<char,size_t>; // Compressed room into possible trace -> distance
+
+    using pos_t = std::tuple<vec_t,GridEdge>; // position r,c and edge
+
+    using state_t = int; // dummy state so far
+    using seen_t = std::set<state_t>;
+
+    traced_t get_traced(char id,size_t level,seen_t& seen) {
+        traced_t result{};
+        return result;
+    }
+```
+
+* So I failed to figure out the 'state' I need to track during search?
+* We need the state to be able to memoize information we already have computed.
+* We have a limited set of rooms.
+    * Four in the example and 
+* AHA! We already developed something closed to what we need in
+
+    ```cpp         
+        using traceds_t = std::map<char,traced_t>; // lookup id -> traced 
+    ```
+
+    * It contains lookups like: '2' possible:[('F', 4), ('J', 4)]
+
+* But we need to also distinguish on what 'level' teh traced belongs?
+* So we can imagine a state that maps a pair id,level to its 'traced'?
+
+```cpp
+    using seen_t = std::map<std::tuple<char,size_t>,state_t>; // lookup id,level -> traced_t
+```
+
+Now maybe I can use this to guide and optimize the best-path search?
+
+* I can memoize a traced for and id on a level when I compute it?
+* OH! But I can not prevent back-tracking with it!
+
+So I also need a 'seen' that can detect if I am 'back' at a 'position' I already explored?
+
+* Now I imagine my search will be a dijkstra?
+* In this way I can explore from a 'frontier' of currently shortest-to-here positions?
+* This means my dijkstra table must track a position and current-shortest distance there?
+* And this we need only as a scratchpad while compressing a grid-of-traced to a traced.
+
+I wonder is we need a 'seen' cross levels?
+
+* As of how I currently understand this problem, NO.
+* On each 'level' of expansion we only have 36 (input) or Four (example) rooms to compress into a traced.
+* So we need to memoize these to reduce computation on that level grid-to-traced.
+* But I fail to see I may ever get some other 'same' computations?
+* That would be something like level M: id_x -> traced and id_y: somehow resulting in the same traced?
+    * OK, I cant rule that out?
+    * But then I already reduce an SxS (5x5 vd 19x19) grid to four vs 36 computations (example vs real input)
+    * And that is enough for now?
+
+OK. so with a Dijkstra being a bfs we need no 'seen' other that the dijktra tracked table?
+
 ## 20261215
 
 I have now slept on it and got some insights (I think)
