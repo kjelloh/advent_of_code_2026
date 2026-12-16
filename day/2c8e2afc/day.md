@@ -370,7 +370,115 @@ Do they?
 
 * Or do I need to add something to the model of traced to ensure the start-end positions line up with adjacent traced?
 
+You know what? I think I will assume they line up.
 
+* I should be able to add a separate 'check-if-aligned' later if I seem to need to?
+
+DARN! How do we detect the end?
+
+* We have row,column,edge to indicate what traced we ar 'at'.
+* And we we a grid with SxS such traced.
+* This means we have an offset between 'where we are' and where the 'outside' of the grid is?
+* When we are at column S-1 we have the last column of traced still to travel!
+* So we must then be able to explore also the traces through the traced in column (and row) S-1.
+
+Or am I thinking wrong here?
+
+* AHA! I can be at eny edge of a traced.
+* So I am at the 'end' if I am at column S-a AND right edge.
+
+    * The same goes for row 0 edge upper, row S-1 edge bottom.
+
+Now I encountered another situation where I fail to see why my code does not do what I think it does?
+
+* The std::print does not compile?
+
+```cpp
+    auto const& [at,distance] = current;
+    auto [r,c,edge] = at;
+
+    // There?
+    if (    (c == S-1 and edge == RoomEdge::Right)
+            or (r == S-1 and edge == RoomEdge::Bottom)
+            or (c == 0 and edge == RoomEdge::Left)
+            or (r == 0 and edge == RoomEdge::Upper)) {
+
+        std::print("\nEND:{}",at);
+
+    }
+
+```
+
+DARN! It was my enum RoomEdge!
+
+I could add a formatter?
+
+```cpp
+enum class RoomEdge {
+    Undefined
+    ,Left
+    ,Upper
+    ,Right
+    ,Bottom
+    ,Unknown
+}; // RoomEdge
+template<>
+struct std::formatter<RoomEdge> : std::formatter<int> {
+    auto format(RoomEdge e, auto& ctx) const {
+        return std::formatter<int>::format(std::to_underlying(e), ctx);
+    }
+};
+```
+
+YES, that works.
+
+But I think I can just be less 'fancy' and use single char from "LRTB" (left,right,top.bottom)?
+
+WHY do I STILL not know my C++?
+
+* I changed RoomEdge to char.
+
+```cpp
+using RoomEdge = char;
+```
+
+* I still have my to_shortest_path overload.
+
+```cpp
+size_t to_shortest_path(size_t S,vec_t start,grid_t const& grid,RoomEdge exit_edge) {
+    // ...
+```
+
+* But now the compiler no longer finds it for my updated calls
+
+```cpp
+            case '|': candidate = to_shortest_path(S,'T',grid,'B');break;
+
+    // /Users/kjell-olovhogdahl/Documents/GitHub/advent_of_code_2026/src/day_12.cpp:324:35: error: no matching function for call to 'to_shortest_path'
+    //   324 |             case '|': candidate = to_shortest_path(S,'T',grid,'B');break;
+    //       |                                   ^~~~~~~~~~~~~~~~
+    // /Users/kjell-olovhogdahl/Documents/GitHub/advent_of_code_2026/src/day_12.cpp:319:27: note: candidate function not viable: requires 2 arguments, but 4 were provided            
+```
+
+WHY!
+
+OH DEAR!
+
+* The call site was inside namespace test.
+* When RoomEdge was my user type the compiler considered the outer namespace where it was defined.
+* And thus it saw and found the outer namespace to_shortest_path.
+* But when I changed to_shortest_path to take built in type char this dod NOT happen.
+* So my outer namespace to_shortest_path was NOT seen nor considered or found by the compiler!
+
+The solution can be to bring in the to_shortest_path.
+
+```cpp
+            using ::to_shortest_path; // Make compiler see outer namespace overload!
+            case '|': candidate = to_shortest_path(S,'T',grid,'B');break;
+
+```
+
+YES. Now I can continue!
 
 ## 20261215
 

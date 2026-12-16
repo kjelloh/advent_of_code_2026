@@ -54,14 +54,7 @@ grid_t to_expanded(size_t S,rooms_t const& rooms,grid_t const& current,ExpandTo 
     return next;
 }
 
-enum class RoomEdge {
-    Undefined
-    ,Left
-    ,Upper
-    ,Right
-    ,Bottom
-    ,Unknown
-}; // RoomEdge
+using RoomEdge = char;
 
 size_t to_shortest_path(size_t S,vec_t start,grid_t const& grid,RoomEdge exit_edge) {
     size_t best{std::numeric_limits<size_t>::max()};
@@ -84,10 +77,10 @@ size_t to_shortest_path(size_t S,vec_t start,grid_t const& grid,RoomEdge exit_ed
         auto [r,c] = at;
 
         // There?
-        if (       (exit_edge == RoomEdge::Right) and (c == S-1)
-                or (exit_edge == RoomEdge::Upper) and (r == 0)
-                or (exit_edge == RoomEdge::Left) and (c == 0)
-                or (exit_edge == RoomEdge::Bottom) and (r == S-1)) {
+        if (       (exit_edge == 'R') and (c == S-1)
+                or (exit_edge == 'T') and (r == 0)
+                or (exit_edge == 'L') and (c == 0)
+                or (exit_edge == 'B') and (r == S-1)) {
             best = std::min(best,traveled);
             if (false) std::print("\nthere:{} best:{}",current,best);
         }
@@ -135,18 +128,18 @@ size_t to_shortest_path(size_t S,RoomEdge entry_edge,grid_t const& grid,RoomEdge
     size_t best{std::numeric_limits<size_t>::max()};
     std::vector<vec_t> entries{};
     switch (entry_edge) {
-        case RoomEdge::Left: {
+        case 'L': {
             for (uint r=0;r<S;++r) {
                 if (grid[r][0] == '.') entries.push_back(vec_t{r,0});
             }
         }
         break;
-        case RoomEdge::Upper: 
+        case 'T': 
             for (uint c=0;c<S;++c) {
                 if (grid[0][c] == '.') entries.push_back(vec_t{0,c});
             }
         break;
-        case RoomEdge::Bottom: 
+        case 'B': 
             for (uint c=0;c<S;++c) {
                 if (grid[S-1][c] == '.') entries.push_back(vec_t{S-1,c});
             }
@@ -317,7 +310,7 @@ t9t29t9t29tt22tt9t29tt22t
 
         // try entries
         for (auto const& start : entry) {
-            best = std::min(best,to_shortest_path(S,start,grid,RoomEdge::Right));
+            best = std::min(best,to_shortest_path(S,start,grid,'R'));
         }
 
         return (best == 40);
@@ -328,12 +321,13 @@ t9t29t9t29tt22tt9t29tt22t
         auto NO_PATH = std::numeric_limits<size_t>::max();
         size_t candidate = std::numeric_limits<size_t>::max();
         switch (trace) {
-            case '|': candidate = to_shortest_path(S,RoomEdge::Upper,grid,RoomEdge::Bottom);break;
-            case '-': candidate = to_shortest_path(S,RoomEdge::Left,grid,RoomEdge::Right);break;
-            case 'F': candidate = to_shortest_path(S,RoomEdge::Bottom,grid,RoomEdge::Right);break;
-            case '7': candidate = to_shortest_path(S,RoomEdge::Left,grid,RoomEdge::Bottom);break;
-            case 'L': candidate = to_shortest_path(S,RoomEdge::Upper,grid,RoomEdge::Right);break;
-            case 'J': candidate = to_shortest_path(S,RoomEdge::Left,grid,RoomEdge::Upper); break;
+            using ::to_shortest_path; // Make compiler see outer namespace overload!
+            case '|': candidate = to_shortest_path(S,'T',grid,'B');break;
+            case '-': candidate = to_shortest_path(S,'L',grid,'R');break;
+            case 'F': candidate = to_shortest_path(S,'B',grid,'R');break;
+            case '7': candidate = to_shortest_path(S,'L',grid,'B');break;
+            case 'L': candidate = to_shortest_path(S,'T',grid,'R');break;
+            case 'J': candidate = to_shortest_path(S,'L',grid,'T'); break;
         } // switch trace
         if (candidate != NO_PATH) return candidate;
         return std::nullopt;
@@ -428,7 +422,6 @@ t9t29t9t29tt22tt9t29tt22t
             }
 
             // Then compress it to a new traced
-            using pos_t = std::tuple<vec_t,RoomEdge>; // position r,c and edge
 
             for (char trace : "-|JL7F") {
                 // Dijkstra for trace
@@ -436,33 +429,55 @@ t9t29t9t29tt22tt9t29tt22t
                 RoomEdge exit_edge{};
                 switch(trace) {
                     case '-': 
-                        entry_edge = RoomEdge::Left;
-                        exit_edge = RoomEdge::Right;
+                        entry_edge = 'L';
+                        exit_edge = 'R';
                         break;
                     case '|': 
-                        entry_edge = RoomEdge::Upper;
-                        exit_edge = RoomEdge::Bottom;
+                        entry_edge = 'T';
+                        exit_edge = 'B';
                         break;
                     case 'J': 
-                        entry_edge = RoomEdge::Left;
-                        exit_edge = RoomEdge::Upper;
+                        entry_edge = 'L';
+                        exit_edge = 'T';
                         break;
                     case 'L': 
-                        entry_edge = RoomEdge::Upper;
-                        exit_edge = RoomEdge::Right;
+                        entry_edge = 'T';
+                        exit_edge = 'R';
                         break;
                     case '7': 
-                        entry_edge = RoomEdge::Left;
-                        exit_edge = RoomEdge::Bottom;
+                        entry_edge = 'L';
+                        exit_edge = 'B';
                         break;
                     case 'F': 
-                        entry_edge = RoomEdge::Bottom;
-                        exit_edge = RoomEdge::Right;
+                        entry_edge = 'B';
+                        exit_edge = 'R';
                         break;
                 }; // switch trace
+                using pos_t = std::tuple<size_t,size_t,RoomEdge>; // position r,c and edge
                 std::map<pos_t,std::tuple<size_t,pos_t>> tracked{}; // pos -> distance, prev
+                pos_t start_pos{0,0,entry_edge};
+                tracked[start_pos] = std::make_tuple(0,start_pos);
                 using state_t = std::tuple<pos_t,size_t>;
                 std::deque<state_t> q{};
+                state_t start{start_pos,0};
+                q.push_front(start);
+                while (q.size() > 0) {
+                    auto current = q.front(); q.pop_front();
+
+                    auto const& [at,distance] = current;
+                    auto [r,c,edge] = at;
+
+                    // There?
+                    if (    (c == S-1 and edge == 'R')
+                         or (r == S-1 and edge == 'B')
+                         or (c == 0 and edge == 'L')
+                         or (r == 0 and edge == 'T')) {
+
+                        std::print("\nEND:{}",at);
+
+                    }
+                }
+
             }
 
         }
