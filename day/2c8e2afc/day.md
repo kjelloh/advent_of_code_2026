@@ -304,6 +304,74 @@ So that we can test against example.
         return traced.contains('-') and (traced['-'] == 40);
 ```
 
+I now introduced the code to find all possible traces through a grid-of-traced.
+
+* But I am disappointed at all the boiler plate? 
+
+```cpp
+            for (char trace : "-|JL7F") {
+                // Dijkstra for trace
+                RoomEdge entry_edge{};
+                RoomEdge exit_edge{};
+                switch(trace) {
+                    case '-': 
+                        entry_edge = RoomEdge::Left;
+                        exit_edge = RoomEdge::Right;
+                        break;
+                    case '|': 
+                        entry_edge = RoomEdge::Upper;
+                        exit_edge = RoomEdge::Bottom;
+                        break;
+                    case 'J': 
+                        entry_edge = RoomEdge::Left;
+                        exit_edge = RoomEdge::Upper;
+                        break;
+                    case 'L': 
+                        entry_edge = RoomEdge::Upper;
+                        exit_edge = RoomEdge::Right;
+                        break;
+                    case '7': 
+                        entry_edge = RoomEdge::Left;
+                        exit_edge = RoomEdge::Bottom;
+                        break;
+                    case 'F': 
+                        entry_edge = RoomEdge::Bottom;
+                        exit_edge = RoomEdge::Right;
+                        break;
+                }; // switch trace
+                std::map<pos_t,std::tuple<size_t,pos_t>> tracked{}; // pos -> distance, prev
+                using state_t = std::tuple<pos_t,size_t>;
+                std::deque<state_t> q{};
+            }
+```
+
+* Is there a better way to model where to start and where to end?
+* I have seen youtube videos of others solutions and I saw nothing like this?
+
+This happens to me OFTEN!
+
+* I somehow design code that is cumbersome?
+* Like here where I need to search edge-to-edge
+* Still pick an actual start position and detect an end position.
+
+What it I first gather all entries?
+
+* NO! I actually have NO entries anymore!
+* I model current room as a 'traced'.
+
+AHA! I have not yet checked if expanded rooms allign!
+
+* I kind-of assumed I could compress an expanded room into a traced without keeping track of start end end positions!
+* It makes sense shortest path starts and ends on the middle of an edge?
+* All mundane rooms have only a middle entry on each side.
+* And for searching on grid-of-traced to work the implied actual grid must have expanded rooms entries to line up!
+
+Do they?
+
+* Or do I need to add something to the model of traced to ensure the start-end positions line up with adjacent traced?
+
+
+
 ## 20261215
 
 I have now slept on it and got some insights (I think)

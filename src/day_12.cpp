@@ -54,16 +54,16 @@ grid_t to_expanded(size_t S,rooms_t const& rooms,grid_t const& current,ExpandTo 
     return next;
 }
 
-enum class GridEdge {
+enum class RoomEdge {
     Undefined
     ,Left
     ,Upper
     ,Right
     ,Bottom
     ,Unknown
-}; // GridEdge
+}; // RoomEdge
 
-size_t to_shortest_path(size_t S,vec_t start,grid_t const& grid,GridEdge exit_edge) {
+size_t to_shortest_path(size_t S,vec_t start,grid_t const& grid,RoomEdge exit_edge) {
     size_t best{std::numeric_limits<size_t>::max()};
     std::map<vec_t,std::tuple<size_t,vec_t>> tracked{}; // Dijkstra pos -> distance,prev
     using state_t = std::tuple<vec_t,size_t>; // pos,distance
@@ -84,10 +84,10 @@ size_t to_shortest_path(size_t S,vec_t start,grid_t const& grid,GridEdge exit_ed
         auto [r,c] = at;
 
         // There?
-        if (       (exit_edge == GridEdge::Right) and (c == S-1)
-                or (exit_edge == GridEdge::Upper) and (r == 0)
-                or (exit_edge == GridEdge::Left) and (c == 0)
-                or (exit_edge == GridEdge::Bottom) and (r == S-1)) {
+        if (       (exit_edge == RoomEdge::Right) and (c == S-1)
+                or (exit_edge == RoomEdge::Upper) and (r == 0)
+                or (exit_edge == RoomEdge::Left) and (c == 0)
+                or (exit_edge == RoomEdge::Bottom) and (r == S-1)) {
             best = std::min(best,traveled);
             if (false) std::print("\nthere:{} best:{}",current,best);
         }
@@ -131,22 +131,22 @@ size_t to_shortest_path(size_t S,vec_t start,grid_t const& grid,GridEdge exit_ed
     return best;
 }
 
-size_t to_shortest_path(size_t S,GridEdge entry_edge,grid_t const& grid,GridEdge exit_edge) {
+size_t to_shortest_path(size_t S,RoomEdge entry_edge,grid_t const& grid,RoomEdge exit_edge) {
     size_t best{std::numeric_limits<size_t>::max()};
     std::vector<vec_t> entries{};
     switch (entry_edge) {
-        case GridEdge::Left: {
+        case RoomEdge::Left: {
             for (uint r=0;r<S;++r) {
                 if (grid[r][0] == '.') entries.push_back(vec_t{r,0});
             }
         }
         break;
-        case GridEdge::Upper: 
+        case RoomEdge::Upper: 
             for (uint c=0;c<S;++c) {
                 if (grid[0][c] == '.') entries.push_back(vec_t{0,c});
             }
         break;
-        case GridEdge::Bottom: 
+        case RoomEdge::Bottom: 
             for (uint c=0;c<S;++c) {
                 if (grid[S-1][c] == '.') entries.push_back(vec_t{S-1,c});
             }
@@ -317,7 +317,7 @@ t9t29t9t29tt22tt9t29tt22t
 
         // try entries
         for (auto const& start : entry) {
-            best = std::min(best,to_shortest_path(S,start,grid,GridEdge::Right));
+            best = std::min(best,to_shortest_path(S,start,grid,RoomEdge::Right));
         }
 
         return (best == 40);
@@ -328,12 +328,12 @@ t9t29t9t29tt22tt9t29tt22t
         auto NO_PATH = std::numeric_limits<size_t>::max();
         size_t candidate = std::numeric_limits<size_t>::max();
         switch (trace) {
-            case '|': candidate = to_shortest_path(S,GridEdge::Upper,grid,GridEdge::Bottom);break;
-            case '-': candidate = to_shortest_path(S,GridEdge::Left,grid,GridEdge::Right);break;
-            case 'F': candidate = to_shortest_path(S,GridEdge::Bottom,grid,GridEdge::Right);break;
-            case '7': candidate = to_shortest_path(S,GridEdge::Left,grid,GridEdge::Bottom);break;
-            case 'L': candidate = to_shortest_path(S,GridEdge::Upper,grid,GridEdge::Right);break;
-            case 'J': candidate = to_shortest_path(S,GridEdge::Left,grid,GridEdge::Upper); break;
+            case '|': candidate = to_shortest_path(S,RoomEdge::Upper,grid,RoomEdge::Bottom);break;
+            case '-': candidate = to_shortest_path(S,RoomEdge::Left,grid,RoomEdge::Right);break;
+            case 'F': candidate = to_shortest_path(S,RoomEdge::Bottom,grid,RoomEdge::Right);break;
+            case '7': candidate = to_shortest_path(S,RoomEdge::Left,grid,RoomEdge::Bottom);break;
+            case 'L': candidate = to_shortest_path(S,RoomEdge::Upper,grid,RoomEdge::Right);break;
+            case 'J': candidate = to_shortest_path(S,RoomEdge::Left,grid,RoomEdge::Upper); break;
         } // switch trace
         if (candidate != NO_PATH) return candidate;
         return std::nullopt;
@@ -389,8 +389,6 @@ t9t29t9t29tt22tt9t29tt22t
 
     traced_t to_traced(size_t S,char id,size_t level,rooms_t const& rooms, seen_t& seen) {
         traced_t result{};
-        using pos_t = std::tuple<vec_t,GridEdge>; // position r,c and edge
-        using traceds_grid = std::vector<std::vector<traced_t>>; // grid of traced_t
 
         std::print("\nto_traced {}:{} seen:{}",id,level,seen.size());
 
@@ -400,6 +398,8 @@ t9t29t9t29tt22tt9t29tt22t
         seen[{id,level}]; // init
 
         auto const& [recursive,mundane] = rooms.at(id);
+
+        using traceds_grid = std::vector<std::vector<traced_t>>; // grid of traced_t
 
         if (level==0) {
            // trace single mundane
@@ -414,6 +414,7 @@ t9t29t9t29tt22tt9t29tt22t
         else {
             // level > 0 (expand recursive room 'id' to grid-of-traced, then compress it to new traced)
 
+
             // first expand
             traceds_grid expanded(
                  S
@@ -426,12 +427,44 @@ t9t29t9t29tt22tt9t29tt22t
                 }
             }
 
-            if (level==1) {
-                std::print("\nexpanded:{}",expanded);
+            // Then compress it to a new traced
+            using pos_t = std::tuple<vec_t,RoomEdge>; // position r,c and edge
+
+            for (char trace : "-|JL7F") {
+                // Dijkstra for trace
+                RoomEdge entry_edge{};
+                RoomEdge exit_edge{};
+                switch(trace) {
+                    case '-': 
+                        entry_edge = RoomEdge::Left;
+                        exit_edge = RoomEdge::Right;
+                        break;
+                    case '|': 
+                        entry_edge = RoomEdge::Upper;
+                        exit_edge = RoomEdge::Bottom;
+                        break;
+                    case 'J': 
+                        entry_edge = RoomEdge::Left;
+                        exit_edge = RoomEdge::Upper;
+                        break;
+                    case 'L': 
+                        entry_edge = RoomEdge::Upper;
+                        exit_edge = RoomEdge::Right;
+                        break;
+                    case '7': 
+                        entry_edge = RoomEdge::Left;
+                        exit_edge = RoomEdge::Bottom;
+                        break;
+                    case 'F': 
+                        entry_edge = RoomEdge::Bottom;
+                        exit_edge = RoomEdge::Right;
+                        break;
+                }; // switch trace
+                std::map<pos_t,std::tuple<size_t,pos_t>> tracked{}; // pos -> distance, prev
+                using state_t = std::tuple<pos_t,size_t>;
+                std::deque<state_t> q{};
             }
 
-            // Then compress it to a new traced
-            // TODO: Dijkstra on expanded
         }
 
         seen[{id,level}] = result;
