@@ -105,6 +105,139 @@ I wonder is we need a 'seen' cross levels?
 
 OK. so with a Dijkstra being a bfs we need no 'seen' other that the dijktra tracked table?
 
+```cpp
+    using traced_t = std::map<char,size_t>; // Compressed room into possible trace -> distance
+    traced_t get_traced(char id,size_t level) {
+        traced_t result{};
+        using pos_t = std::tuple<vec_t,GridEdge>; // position r,c and edge
+        using state_t = traced_t;
+        return result;
+    }
+```
+
+DARN! NO! This does NOT work!
+
+* As we are recursing with a function the memoization cant be in a local seen.
+* Such a 'seen' will NOT survive between multiple calls from parent 'level'.
+* So it seems we have no choice but to keep a reference to a 'top seen' for all levels to share?
+
+Ok, lets try that.
+
+Now I get confused AGAIN!
+
+* I imagined a test to check that I get a recursed 'T' to contain a trace left-to-right of length 40.
+
+```cpp
+        size_t S = std::get<0>(rooms.at('T')).size(); // awkward, but this is the scaling factor / room side size
+        seen_t seen{};
+
+        auto traced = to_traced(S,'T',1,rooms,seen);
+        std::print("\ntraced:{}",traced);
+```
+
+With my first attempt at to_traced.
+
+```cpp
+    traced_t to_traced(size_t S,char id,size_t level,rooms_t const& rooms, seen_t& seen) {
+        traced_t result{};
+        using pos_t = std::tuple<vec_t,GridEdge>; // position r,c and edge
+        using traceds_grid = std::vector<std::vector<traced_t>>; // grid of traced_t
+
+        std::print("\nto_traced {}:{} seen:{}",id,level,seen.size());
+
+        if (seen.contains({id,level})) {
+            return seen.at({id,level});
+        }
+        seen[{id,level}]; // init
+
+        if (level==0) {
+           // trace bottom level mundane
+            for (auto const& [id,rm] : rooms) {
+                auto const& [recursive,mundane] = rm;
+
+                for (auto trace : "-|JL7F") {
+                    if (auto maybe_best = to_shortest_path(trace,mundane)) {
+                        seen[{id,level}][trace] = maybe_best.value();
+                    }
+                }
+            }
+            std::print("\nseen[{},{}]",id,level,seen[{id,level}]);
+        }
+        else {
+            // expand by recursive then compress to traced SxS grid
+            traceds_grid expanded(
+                 S
+                ,std::vector<traced_t>(S,traced_t{})
+            );
+            auto const& [recursive,_] = rooms.at(id);
+            for (uint r=0;r<S;++r) {
+                for (uint c=0;c<S;++c) {
+                    char id = recursive[r][c];
+                    expanded[r][c] = to_traced(S,id,level-1,rooms,seen); // recurse
+                }
+            }
+
+            if (level==1) {
+                std::print("\nexpanded:{}",expanded);
+            }
+        }
+
+        return result;
+    }
+```
+
+But I get an empty result.
+
+```text
+
+to_traced T:1 seen:0
+to_traced 9:0 seen:1
+seen[9,0]
+to_traced 2:0 seen:5
+to_traced t:0 seen:5
+to_traced t:0 seen:5
+to_traced 9:0 seen:5
+to_traced 2:0 seen:5
+to_traced 9:0 seen:5
+to_traced 2:0 seen:5
+to_traced 9:0 seen:5
+to_traced t:0 seen:5
+to_traced T:0 seen:5
+to_traced T:0 seen:5
+to_traced t:0 seen:5
+to_traced 2:0 seen:5
+to_traced T:0 seen:5
+to_traced t:0 seen:5
+to_traced t:0 seen:5
+to_traced t:0 seen:5
+to_traced 2:0 seen:5
+to_traced 9:0 seen:5
+to_traced 9:0 seen:5
+to_traced 9:0 seen:5
+to_traced t:0 seen:5
+to_traced 9:0 seen:5
+to_traced t:0 seen:5
+expanded:[[{}, {'F': 4, 'J': 4}, {'7': 4, 'L': 4}, {'7': 4, 'L': 4}, {}], [{'F': 4, 'J': 4}, {}, {'F': 4, 'J': 4}, {}, {'7': 4, 'L': 4}], [{'-': 6, '7': 4, 'F': 4, 'J': 8, 'L': 4, '|': 6}, {'-': 6, '7': 4, 'F': 4, 'J': 8, 'L': 4, '|': 6}, {'7': 4, 'L': 4}, {'F': 4, 'J': 4}, {'-': 6, '7': 4, 'F': 4, 'J': 8, 'L': 4, '|': 6}], [{'7': 4, 'L': 4}, {'7': 4, 'L': 4}, {'7': 4, 'L': 4}, {'F': 4, 'J': 4}, {}], [{}, {}, {'7': 4, 'L': 4}, {}, {'7': 4, 'L': 4}]]
+traced:{}
+
+```
+
+* Also, I think I have somehow failed to get the recursion correct to to_traced can work also on level 0?
+
+```cpp
+        auto traced = to_traced(S,'T',0,rooms,seen);
+        std::print("\ntraced:{}",traced);
+```
+
+* But now I get an empty seen?
+
+```text
+to_traced T:0 seen:0
+seen[T,0]
+traced:{}
+```
+
+
 ## 20261215
 
 I have now slept on it and got some insights (I think)
