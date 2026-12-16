@@ -480,6 +480,65 @@ The solution can be to bring in the to_shortest_path.
 
 YES. Now I can continue!
 
+Now we have to figure out how to explore adjacent traced?
+
+```cpp
+    // Explore
+    for (auto dp : std::vector<vec_t>{{0,1},{1,0},{0,-1},{-1,0}}) {
+        auto [dr,dc] = dp;
+        auto nr = r+dr;
+        auto nc = c+dc;
+
+        if (nr > S-1) continue;
+        if (nc > S-1) continue;
+        if (nr<0) continue;
+        if (nc<0) continue;
+
+        auto adjacent_traced = expanded[nr][nc];
+        for (auto possible : adjacent_traced) {
+
+            auto [candidate_trace,candidate_distance] = possible;
+
+
+        }
+
+    }
+```
+
+* But we have to be careful?
+* For each edge we can only go to the adjacent traced of that edge!
+* So if we are at 'R' (right) edge, we can only explore r,c+1!
+    * And for edge 'L' we can only explore r,c-1
+    * ...
+
+Now question is if Dijkstra tracked prevent us from back-tracking?
+
+* It should as we only go back to same position if we find shorter path there?
+* So we are safe to push such 'next' if they are better!
+
+So in this case we only have four alternatives so we can just as well find them with a switch?
+
+WAIT!
+
+* We are to explore the traced we ARE AT!
+* NOT the adjacent one!
+
+Maybe somthing like this?
+
+```cpp
+    // Explore CURRENT traced to see what next edge we can reach (and to what cost)
+    switch (edge) {
+        case 'L': break; // At left (can travel '-' to 'R','J' to 'T','7' to 'B')
+        case 'R': break; // At right (can travel '-' to 'L', 'L' to 'R','F' to 'B')
+        case 'T': break; // At top (can travel '|' to 'B', 'J' to 'L', 'L' to 'R') 
+        case 'B': break; // At bottom (can travel '|' to 'T', '7' to 'L', 'F' to 'R')
+    }
+```
+
+You know what? I am starting to HATE this puzzle?!!
+
+* So DARN convoluted?
+
 ## 20261215
 
 I have now slept on it and got some insights (I think)

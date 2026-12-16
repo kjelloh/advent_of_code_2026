@@ -422,7 +422,6 @@ t9t29t9t29tt22tt9t29tt22t
             }
 
             // Then compress it to a new traced
-
             for (char trace : "-|JL7F") {
                 // Dijkstra for trace
                 RoomEdge entry_edge{};
@@ -468,17 +467,29 @@ t9t29t9t29tt22tt9t29tt22t
                     auto [r,c,edge] = at;
 
                     // There?
-                    if (    (c == S-1 and edge == 'R')
-                         or (r == S-1 and edge == 'B')
-                         or (c == 0 and edge == 'L')
-                         or (r == 0 and edge == 'T')) {
+                    if (    (c == S-1 and edge == 'R' and exit_edge == 'R')
+                         or (r == S-1 and edge == 'B' and exit_edge == 'B')
+                         or (c == 0 and edge == 'L' and exit_edge == 'L')
+                         or (r == 0 and edge == 'T' and exit_edge == 'T')) {
 
-                        std::print("\nEND:{}",at);
-
+                        result[trace] = distance;
+                        std::print("\nEND:{}",at);                                                
+                        break; // Dijkstra, bfs = first END is the best we can do
                     }
-                }
 
-            }
+                    // Explore CURRENT traced to see what next edge we can reach (and to what cost)
+                    switch (edge) {
+                        case 'L': break; // At left (can travel '-' to 'R','J' to 'T','7' to 'B')
+                        case 'R': break; // At right (can travel '-' to 'L', 'L' to 'R','F' to 'B')
+                        case 'T': break; // At top (can travel '|' to 'B', 'J' to 'L', 'L' to 'R') 
+                        case 'B': break; // At bottom (can travel '|' to 'T', '7' to 'L', 'F' to 'R')
+                    }
+
+
+
+                } // while q
+
+            } // for trace
 
         }
 
