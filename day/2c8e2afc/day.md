@@ -649,7 +649,24 @@ And YES - I already have a bug.
 * I need three separate ifs for each case!
 * All three traces can be possible to explore!
 
-I think I just have to design my code better to ensure I make to hard-to-find bugs in this crucial part of the code! 
+I think I just have to design my code better to ensure I make to hard-to-find bugs in this crucial part of the code!
+
+WAIT again!
+
+* We assume to find traces between middle points on also on expanded room?
+* Otherwise we do not get the nice (and simpler) alignment of compressed grid-of-traced to single traced.
+* Does this mean we should start our dijkstra at the middle traced?
+* And end only on middle traced on any of the other three edges?
+
+This puzzle just gets slipping out of my hands?
+
+* I just fail to get a grip on it?!!
+
+You know what?
+
+* I can first implement Dijkstra edge-to-edge and try all entry edge entries.
+* And see how many paths we cna find to any ot the other edges.
+* It will then show if the example have any paths that does not go center to center edge-to-edge?
 
 ## 20261215
 

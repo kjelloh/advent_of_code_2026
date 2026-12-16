@@ -381,6 +381,7 @@ t9t29t9t29tt22tt9t29tt22t
     using traced_t = std::map<char,size_t>; // Compressed room into possible trace -> distance
     using seen_t = std::map<std::tuple<char,size_t>,traced_t>; // lookup id,level -> traced_t
 
+    // Compress room with id at required level to a traced_t.
     traced_t to_traced(size_t S,char id,size_t level,rooms_t const& rooms, seen_t& seen) {
         traced_t result{};
 
@@ -410,14 +411,14 @@ t9t29t9t29tt22tt9t29tt22t
 
 
             // first expand
-            traceds_grid expanded(
+            traceds_grid grid_of_traced(
                  S
                 ,std::vector<traced_t>(S,traced_t{})
             );
             for (uint r=0;r<S;++r) {
                 for (uint c=0;c<S;++c) {
                     char id = recursive[r][c];
-                    expanded[r][c] = to_traced(S,id,level-1,rooms,seen); // recurse
+                    grid_of_traced[r][c] = to_traced(S,id,level-1,rooms,seen); // recurse
                 }
             }
 
@@ -452,6 +453,7 @@ t9t29t9t29tt22tt9t29tt22t
                         exit_edge = 'R';
                         break;
                 }; // switch trace
+                
                 using pos_t = std::tuple<size_t,size_t,RoomEdge>; // position r,c and edge
                 std::map<pos_t,std::tuple<size_t,pos_t>> tracked{}; // pos -> distance, prev
                 pos_t start_pos{0,0,entry_edge};
@@ -461,7 +463,9 @@ t9t29t9t29tt22tt9t29tt22t
                 state_t start{start_pos,0};
                 q.push_front(start);
                 while (q.size() > 0) {
-                    auto current = q.front(); q.pop_front();
+                    state_t current = q.front(); q.pop_front();
+
+                    std::print("\n{} {}",q.size(),current);
 
                     auto const& [at,distance] = current;
                     auto [r,c,edge] = at;
@@ -478,82 +482,7 @@ t9t29t9t29tt22tt9t29tt22t
                     }
 
                     // Explore CURRENT traced to see what next edge we can reach (and to what cost)
-                    auto traced = expanded[r][c];
-                    switch (edge) {
-                        case 'L': {
-                            // At left (can travel '-','J' and '7')
-                            if (traced.contains('-')) {
-                                pos_t next_pos{r,c+1,'L'}; // left of right traced
-                                state_t next{next_pos,distance+traced['-']+1};
-                                q.push_front(next);
-                            }
-                            if (traced.contains('J')) {
-                                pos_t next_pos{r-1,c,'B'}; // bottom ov traced above
-                                state_t next{next_pos,distance+traced['J']+1};
-                                q.push_front(next);
-                            }
-                            if (traced.contains('7')) {
-                                pos_t next_pos{r-1,c,'T'}; // top of traced below 
-                                state_t next{next_pos,distance+traced['7']+1};
-                                q.push_front(next);
-                            }
-                        }
-                        break;
-                        case 'R': 
-                            // At right (can travel '-', 'L' or 'F')
-                            if (traced.contains('-')) {
-                                pos_t next_pos{r,c-1,'R'}; // Right of left traced
-                                state_t next{next_pos,distance+traced['-']+1};
-                                q.push_front(next);
-                            }
-                            if (traced.contains('L')) {
-                                pos_t next_pos{r-1,c,'B'}; // bottom ov above
-                                state_t next{next_pos,distance+traced['L']+1};
-                                q.push_front(next);
-                            }
-                            if (traced.contains('F')) {
-                                pos_t next_pos{r+1,c,'T'}; // top of below
-                                state_t next{next_pos,distance+traced['F']+1};
-                                q.push_front(next);
-                            }
-                            break;
-                        case 'T': 
-                            // At top (can travel '|' , 'J' , 'L' ) 
-                            if (traced.contains('|')) {
-                                pos_t next_pos{r+1,c,'T'}; // top of traced below
-                                state_t next{next_pos,distance+traced['|']+1};
-                                q.push_front(next);
-                            }
-                            if (traced.contains('J')) {
-                                pos_t next_pos{r,c-1,'R'}; // right of left traced
-                                state_t next{next_pos,distance+traced['J']+1};
-                                q.push_front(next);
-                            }
-                            if (traced.contains('L')) {
-                                pos_t next_pos{r,c+1,'L'}; // left or right traced
-                                state_t next{next_pos,distance+traced['L']+1};
-                                q.push_front(next);
-                            }
-                            break;
-                        case 'B': 
-                            // At bottom (can travel '|', '7', 'F')
-                            if (traced.contains('|')) {
-                                pos_t next_pos{r-1,c,'B'}; // bottom of traced above
-                                state_t next{next_pos,distance+traced['|']+1};
-                                q.push_front(next);
-                            }
-                            if (traced.contains('7')) {
-                                pos_t next_pos{r,c-1,'R'}; // right of left traced
-                                state_t next{next_pos,distance+traced['7']+1};
-                                q.push_front(next);
-                            }
-                            if (traced.contains('F')) {
-                                pos_t next_pos{r,c+1,'L'}; // left or right traced
-                                state_t next{next_pos,distance+traced['F']+1};
-                                q.push_front(next);
-                            }
-                            break;
-                    }
+                    auto traced = grid_of_traced[r][c];
 
                 } // while q
 
