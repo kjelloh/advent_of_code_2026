@@ -478,14 +478,82 @@ t9t29t9t29tt22tt9t29tt22t
                     }
 
                     // Explore CURRENT traced to see what next edge we can reach (and to what cost)
+                    auto traced = expanded[r][c];
                     switch (edge) {
-                        case 'L': break; // At left (can travel '-' to 'R','J' to 'T','7' to 'B')
-                        case 'R': break; // At right (can travel '-' to 'L', 'L' to 'R','F' to 'B')
-                        case 'T': break; // At top (can travel '|' to 'B', 'J' to 'L', 'L' to 'R') 
-                        case 'B': break; // At bottom (can travel '|' to 'T', '7' to 'L', 'F' to 'R')
+                        case 'L': {
+                            // At left (can travel '-','J' and '7')
+                            if (traced.contains('-')) {
+                                pos_t next_pos{r,c+1,'L'}; // left of right traced
+                                state_t next{next_pos,distance+traced['-']+1};
+                                q.push_front(next);
+                            }
+                            if (traced.contains('J')) {
+                                pos_t next_pos{r-1,c,'B'}; // bottom ov traced above
+                                state_t next{next_pos,distance+traced['J']+1};
+                                q.push_front(next);
+                            }
+                            if (traced.contains('7')) {
+                                pos_t next_pos{r-1,c,'T'}; // top of traced below 
+                                state_t next{next_pos,distance+traced['7']+1};
+                                q.push_front(next);
+                            }
+                        }
+                        break;
+                        case 'R': 
+                            // At right (can travel '-', 'L' or 'F')
+                            if (traced.contains('-')) {
+                                pos_t next_pos{r,c-1,'R'}; // Right of left traced
+                                state_t next{next_pos,distance+traced['-']+1};
+                                q.push_front(next);
+                            }
+                            if (traced.contains('L')) {
+                                pos_t next_pos{r-1,c,'B'}; // bottom ov above
+                                state_t next{next_pos,distance+traced['L']+1};
+                                q.push_front(next);
+                            }
+                            if (traced.contains('F')) {
+                                pos_t next_pos{r+1,c,'T'}; // top of below
+                                state_t next{next_pos,distance+traced['F']+1};
+                                q.push_front(next);
+                            }
+                            break;
+                        case 'T': 
+                            // At top (can travel '|' , 'J' , 'L' ) 
+                            if (traced.contains('|')) {
+                                pos_t next_pos{r+1,c,'T'}; // top of traced below
+                                state_t next{next_pos,distance+traced['|']+1};
+                                q.push_front(next);
+                            }
+                            if (traced.contains('J')) {
+                                pos_t next_pos{r,c-1,'R'}; // right of left traced
+                                state_t next{next_pos,distance+traced['J']+1};
+                                q.push_front(next);
+                            }
+                            if (traced.contains('L')) {
+                                pos_t next_pos{r,c+1,'L'}; // left or right traced
+                                state_t next{next_pos,distance+traced['L']+1};
+                                q.push_front(next);
+                            }
+                            break;
+                        case 'B': 
+                            // At bottom (can travel '|', '7', 'F')
+                            if (traced.contains('|')) {
+                                pos_t next_pos{r-1,c,'B'}; // bottom of traced above
+                                state_t next{next_pos,distance+traced['|']+1};
+                                q.push_front(next);
+                            }
+                            if (traced.contains('7')) {
+                                pos_t next_pos{r,c-1,'R'}; // right of left traced
+                                state_t next{next_pos,distance+traced['7']+1};
+                                q.push_front(next);
+                            }
+                            if (traced.contains('F')) {
+                                pos_t next_pos{r,c+1,'L'}; // left or right traced
+                                state_t next{next_pos,distance+traced['F']+1};
+                                q.push_front(next);
+                            }
+                            break;
                     }
-
-
 
                 } // while q
 

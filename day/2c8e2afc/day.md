@@ -539,6 +539,118 @@ You know what? I am starting to HATE this puzzle?!!
 
 * So DARN convoluted?
 
+OK, now I have eaten and gained some energy.
+
+* It annoys me that the parts does not 'compose'?
+* Do I model the problem in an inefficient way?
+* I think I have seen a youtube video with a Claude code solution.
+* I did not (nor the the presenter) red the code.
+* But in python it was quite short?
+* I saw nothing about switching on edge and choosing direction?
+
+Ok, I no better idea for now so I just have to carefully to the stepping curren to next.
+
+* If we are current at a row and column and an entry edge.
+* We are to pick candidates to travel the traced at our position.
+* We can be at any od the four side.
+* And for each side we can travel to any of the other three other sides.
+* The distance to the exist side is given by the traced we traveled.
+* We then take one more step to end up at the adjacent side of the next traced.
+
+This seems like a log of figuring out to get it correct?
+
+OK, this is just HORRIBLE!!
+
+```cpp
+    // Explore CURRENT traced to see what next edge we can reach (and to what cost)
+    auto traced = expanded[r][c];
+    switch (edge) {
+        case 'L': {
+            // At left (can travel '-','J' and '7')
+            if (traced.contains('-')) {
+                pos_t next_pos{r,c+1,'L'}; // left of right traced
+                state_t next{next_pos,distance+traced['-']+1};
+                q.push_front(next);
+            }
+            else if (traced.contains('J')) {
+                pos_t next_pos{r-1,c,'B'}; // bottom ov traced above
+                state_t next{next_pos,distance+traced['J']+1};
+                q.push_front(next);
+            }
+            else if (traced.contains('7')) {
+                pos_t next_pos{r-1,c,'T'}; // top of traced below 
+                state_t next{next_pos,distance+traced['7']+1};
+                q.push_front(next);
+            }
+        }
+        break;
+        case 'R': 
+            // At right (can travel '-', 'L' or 'F')
+            if (traced.contains('-')) {
+                pos_t next_pos{r,c-1,'R'}; // Right of left traced
+                state_t next{next_pos,distance+traced['-']+1};
+                q.push_front(next);
+            }
+            else if (traced.contains('L')) {
+                pos_t next_pos{r-1,c,'B'}; // bottom ov above
+                state_t next{next_pos,distance+traced['J']+1};
+                q.push_front(next);
+            }
+            else if (traced.contains('F')) {
+                pos_t next_pos{r+1,c,'T'}; // top of below
+                state_t next{next_pos,distance+traced['F']+1};
+                q.push_front(next);
+            }
+            break;
+        case 'T': 
+            // At top (can travel '|' , 'J' , 'L' ) 
+            if (traced.contains('|')) {
+                pos_t next_pos{r+1,c,'T'}; // top of traced below
+                state_t next{next_pos,distance+traced['|']+1};
+                q.push_front(next);
+            }
+            else if (traced.contains('J')) {
+                pos_t next_pos{r,c-1,'R'}; // right of left traced
+                state_t next{next_pos,distance+traced['J']+1};
+                q.push_front(next);
+            }
+            else if (traced.contains('L')) {
+                pos_t next_pos{r,c+1,'L'}; // left or right traced
+                state_t next{next_pos,distance+traced['L']+1};
+                q.push_front(next);
+            }
+            break;
+        case 'B': 
+            // At bottom (can travel '|', '7', 'F')
+            if (traced.contains('|')) {
+                pos_t next_pos{r-1,c,'B'}; // bottom of traced above
+                state_t next{next_pos,distance+traced['|']+1};
+                q.push_front(next);
+            }
+            else if (traced.contains('7')) {
+                pos_t next_pos{r,c-1,'R'}; // right of left traced
+                state_t next{next_pos,distance+traced['7']+1};
+                q.push_front(next);
+            }
+            else if (traced.contains('F')) {
+                pos_t next_pos{r,c+1,'L'}; // left or right traced
+                state_t next{next_pos,distance+traced['F']+1};
+                q.push_front(next);
+            }
+            break;
+    }
+
+```
+
+I have SUPER LOW confidence I can get that mess correct?!
+
+And YES - I already have a bug.
+
+* I need three separate ifs for each case!
+* All three traces can be possible to explore!
+
+I think I just have to design my code better to ensure I make to hard-to-find bugs in this crucial part of the code! 
+
 ## 20261215
 
 I have now slept on it and got some insights (I think)
