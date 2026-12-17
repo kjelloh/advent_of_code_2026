@@ -440,11 +440,9 @@ t9t29t9t29tt22tt9t29tt22t
         return {{target_r,target_c,target_edge},target_distance};
     }
 
-    // Compress room with id at required level to a traced_t.
+    // DFS - Compress room with id at required level to a traced_t.
     traced_t to_traced(size_t S,char id,size_t level,rooms_t const& rooms, seen_t& seen) {
         traced_t result{};
-
-        std::print("\nto_traced {}:{} seen:{}",id,level,seen.size());
 
         if (seen.contains({id,level})) {
             return seen.at({id,level});
@@ -489,7 +487,7 @@ t9t29t9t29tt22tt9t29tt22t
 
                 auto [entry_edge,exit_edge] = to_pipe(trace);
 
-                std::print("\n{} {}:{} -> {}?",level,trace,entry_edge,exit_edge);
+                // std::print("\n{} {}:{} -> {}?",level,trace,entry_edge,exit_edge);
 
                 std::map<pos_t,std::tuple<size_t,pos_t>> tracked{}; // pos -> distance, prev
 
@@ -521,7 +519,7 @@ t9t29t9t29tt22tt9t29tt22t
                 while (q.size() > 0) {
                     state_t current = q.top(); q.pop();
 
-                    std::print("\n{} {}",level,current);
+                    // std::print("\n{} {}",level,current);
 
                     auto const& [at,distance] = current;
 
@@ -542,7 +540,7 @@ t9t29t9t29tt22tt9t29tt22t
                     auto traced = grid_of_traced[r][c];
                     for (auto step : to_steps(at,traced)) {
 
-                        std::print(" step:{}",step);
+                        // std::print(" step:{}",step);
 
                         auto [step_cost,step_exit_edge] = step;
 
@@ -554,7 +552,7 @@ t9t29t9t29tt22tt9t29tt22t
                                     or (exit_edge == 'T' and r == 0)    /* top */ )    ){
 
                             result[trace] = distance + step_cost;
-                            std::print("\nEND:{}",at);                                                
+                            // std::print("\nEND:{}",at);                                                
                             break; // Dijkstra, bfs = first END is the best we can do
                         }
 
@@ -562,7 +560,7 @@ t9t29t9t29tt22tt9t29tt22t
                         auto candidate = to_next(current,step);
                         auto [candidate_pos,candidate_distance] = candidate;
 
-                        std::print(" candidate:{}",candidate);
+                        // std::print(" candidate:{}",candidate);
 
                         // Valid?
                         auto [nr,nc,ne] = candidate_pos;
@@ -589,7 +587,7 @@ t9t29t9t29tt22tt9t29tt22t
 
                             q.push(candidate);
 
-                            std::print(" push:{}",candidate);
+                            // std::print(" push:{}",candidate);
 
                         } // if better
 
@@ -602,6 +600,8 @@ t9t29t9t29tt22tt9t29tt22t
         }
 
         seen[{id,level}] = result;
+        std::print("\nto_traced {}:'{}' seen:{} -> traced:{}",level,id,seen.size(),result);
+
         return result;
     }
 

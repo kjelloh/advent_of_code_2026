@@ -689,6 +689,8 @@ At first I now thought this do not work?
 
 NOW my code produces the right distance left to right for first recursion!!
 
+AND! It also now produces correct result for example all eight recursions AND for the full input!
+
 ## 20261216
 
 I am slowly wrapping my head around this problem.
