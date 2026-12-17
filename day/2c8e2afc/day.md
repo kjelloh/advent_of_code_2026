@@ -287,6 +287,284 @@ Now I got github pages build error!
 
 *SIGH!* Everything is so FRAGILE and OVER ENGINEERED (And does NOT COMPOSE!)
 
+I now asked chatGPT to bug-check my code.
+
+* I added actually queuing the next better candidate (which I already new was missing)
+
+```cpp
+    // Better?
+    // ...
+    if (candidate_best < tracked_best) {
+        // ...
+        q.push({candidate_next,candidate_best});
+
+    }
+```
+
+* But then AI also spotted I needed to skip queued candidates that later turns out to be worse
+
+    * We can at one stage push candidates we think is better
+    * But then later push better ones
+    * So we need to interrogate our popped current to dismiss those.
+
+```cpp
+    // Stale?
+    if (auto [tracked_best,tracked_prev] = tracked.at(at); distance != tracked_best) {
+        // Skip, this candidate has gone stale.
+        // Dijstra is designed to always explore from tracked best position so far.
+        // So a popped candidate that differs was once best but is no longer (stale)
+        // I imagine we could skip all distance > tracked_best?
+        // But the 'no equal' is supposedly (chatGPT) the semantically more accurate predicate?
+        continue;
+    }
+```
+
+So now we have a design that so far may become a correct dijkstra!
+
+A side note.
+
+* We can debug this algorithm by studying the expanded example?
+* The expanded room in the middle of the left edge is room 'T'
+
+```text
+##.##
+##..#
+..#..
+#...#
+##.##
+```
+
+* And we already have generated the traced for 'T'.
+
+```text
+'T' {'-': 6, '7': 4, 'F': 4, 'J': 8, 'L': 4, '|': 6}
+```
+
+* Which means we expect all these to be pushed as candidates.
+
+```text
+1 ((2, 0, 'L'), 0)
+1 ((3, 0, 'B'), 4) // '7': 4
+1 ((2, 1, 'R'), 6) // '-': 6
+1 ((1, 0, 'T'), 8) // 'J': 8
+```
+
+AHA! I now remember I have also realized that I must always explore both current and adjacent traced!
+
+* This is because I can get to an edge on current from which a new edge on the same traced can be reached!
+
+    * So it is possible to say go from left to upper (but not left to right).
+    * But it IS possible to go top to right?
+
+NO! This is NOT true.
+
+* If there is a trace A -> B and B -> C.
+* THEN, it is always true that there is a trace A -> C?!
+* But maybe I need to explore them separately?
+
+    * Can it be better to go A -> B -> C (two steps)
+    * Than to go A -> C (one step)?
+    * NO! If C lays on the shortest path, then going there in one step must be better?
+    * Best case is A -> B -> C is at least one step more than A -> C directly?
+
+It is truly obvious how my brain never had to deal with this stuff during my software development carrier?
+
+OK, we actually have this option for room 'T'?
+
+```text
+      C             'T' {'-': 6, '7': 4, 'F': 4, 'J': 8, 'L': 4, '|': 6}
+    ##.##           A -> B = 6
+    ##..#           B -> C = 4
+  A ..#.. B         A -> B -> C = 10
+    #...#           A -> C = 8 (less that 10!)
+    ##.##
+      D
+```
+
+OK, Gaining understanding and grasping the algorithm and problem domain.
+
+What is next?
+
+* Stepping?
+* next?
+
+I started with to_next as I imagined this would back-track back to what is required for the step type?
+
+```cpp
+    state_t to_next(pos_t at,step_t step) {
+        return {};
+    }
+
+    // ...
+
+    // Dijkstra explore
+    auto candidate = to_next(at,step);
+    auto [candidate_next,candidate_cost] = candidate;
+```
+
+* It seems that to_next of course returns tye next state.
+* But then I am a little off in that I so far had it return the step cost, not the end distance?
+
+I adjusted so to_next now returns the full next state.
+
+* This caused me to tweak the variables and their names for the 'better?' mechanism.
+
+```cpp
+    // Explore
+    auto traced = grid_of_traced[r][c];
+    for (auto step : to_steps()) {
+
+        auto candidate = to_next(at,step);
+        auto [candidate_pos,candidate_distance] = candidate;
+
+        // tracked?
+        if (not tracked.contains(candidate_pos)) {
+            // init
+            tracked[candidate_pos] = std::make_tuple(
+                std::numeric_limits<size_t>::max() 
+                ,pos_t{}
+            );
+        } // if not tracked
+
+        // Better?
+        auto& tracked_next = tracked[candidate_pos];
+        auto& [tracked_best,tracked_prev] = tracked_next; // refs for in-place mutation below
+        if (candidate_distance < tracked_best) {
+            tracked_best = candidate_distance; // mutate ref
+            tracked_prev = at; // mutate ref
+
+            q.push(candidate);
+
+        } // if better
+
+    } // for steps
+
+```
+
+* Now to_next return is split into candidate_pos and candidate_distance.
+* And if candidate distance is better than tracked best we can update tracked and push candidate.
+
+This seems to converge quite nicely to clear reading code?
+
+So what is to_next todo now?
+
+I decided to make to_next always step into the adjacent traced.
+
+```cpp
+    state_t to_next(state_t current,step_t step) {
+        auto [at,distance] = current;
+        auto const& [r,c,edge] = at;
+        auto [cost,exit_edge] = step;
+        auto target_distance = distance + cost + 1; // +1 to enter adjacent traced
+        auto target_r = r;
+        auto target_c = c;
+        auto target_edge = edge;
+        switch(exit_edge) {
+            case 'L' : 
+                target_edge = 'R';
+                ++target_c;
+                break;
+            case 'T' : 
+                target_edge = 'B';
+                ++target_r;
+                break;
+            case 'R' : 
+                target_edge = 'L';
+                --target_c;
+                break;
+            case 'B' : 
+                target_edge = 'T';
+                --target_r;
+                break;
+        }
+        return {{target_r,target_c,target_edge},target_distance};
+    }
+```
+
+* We now see the dge is actually directed.
+* So left-to-right is of course different from right-to-left.
+* But our design is at least able to pick that up!
+
+For this to work we introduce a dependency that to_steps only returns VALID steps.
+
+So this is getting overwhelming now (late afternoon). But I came up with a to_steps.
+
+```cpp
+    using step_t = std::tuple<size_t,RoomEdge>; // step cost,end edge
+    std::vector<step_t> to_steps(pos_t at, traced_t const& traced) {
+        std::vector<step_t> result{};
+        // Which trace is possible from at?
+        auto [r,c,edge] = at;
+        for (auto [trace,cost] : traced) {
+            auto [lhs,rhs] = to_pipe(trace);
+            if (edge == lhs) result.push_back({cost,rhs});
+            else if (edge == rhs) result.push_back({cost,lhs});
+        }
+        return result;
+    }
+```
+
+* With the to_pipe it basically boiled dow to se if eny edge matches.
+* And if so define the possible step top end at the other edge with the traced cost.
+
+Now my code produces a segment fault.
+
+* This is because I have no guards against going off-grid!
+
+```cpp
+    // Explore
+    auto traced = grid_of_traced[r][c];
+    for (auto step : to_steps(at,traced)) {
+
+        auto candidate = to_next(current,step);
+        auto [candidate_pos,candidate_distance] = candidate;
+
+        // Valid?
+        auto [nr,nc,ne] = candidate_pos;
+        if (nr < 0) continue;
+        if (nr > S-1) continue;
+        if (nc < 0) continue;
+        if (nc > S-1) continue;
+
+```
+
+Now the algorithm actually ends (but finds only path left-to-bottom '7)?
+
+```text
+1 -:L -> R?
+1 ((2, 0, 'L'), 0)
+1 ((3, 0, 'B'), 9)
+1 ((3, 1, 'R'), 14)
+1 ((4, 1, 'B'), 19)
+1 ((1, 0, 'T'), 5)
+1 ((1, 1, 'R'), 10)
+1 |:T -> B?
+1 ((0, 2, 'T'), 0)
+1 ((0, 1, 'L'), 5)
+1 ((1, 1, 'B'), 10)
+1 J:L -> T?
+1 ((2, 0, 'L'), 0)
+1 ((3, 0, 'B'), 9)
+1 ((3, 1, 'R'), 14)
+1 ((4, 1, 'B'), 19)
+1 ((1, 0, 'T'), 5)
+1 ((1, 1, 'R'), 10)
+1 L:T -> R?
+1 ((0, 2, 'T'), 0)
+1 ((0, 1, 'L'), 5)
+1 ((1, 1, 'B'), 10)
+1 7:L -> B?
+1 ((2, 0, 'L'), 0)
+1 ((3, 0, 'B'), 9)
+1 ((3, 1, 'R'), 14)
+1 ((4, 1, 'B'), 19)
+END:(4, 1, 'B')
+1 F:B -> R?
+1 ((4, 2, 'B'), 0)
+1 ((4, 3, 'R'), 5)
+traced:{'7': 19}
+```
+
 ## 20261216
 
 I am slowly wrapping my head around this problem.
