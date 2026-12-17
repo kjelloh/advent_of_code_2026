@@ -1,5 +1,155 @@
 # --- Day 12: Unfathomable Workshop ---
 
+## 20261217
+
+I now think I know how to tackle 'stepping to next' on the grid-of-traced.
+
+* I like to model my dijkstra as iterating over potential steps.
+
+    * So I want a to_step function to help med get the steps possible given current 'at' position.
+
+* Then I like to 'take the step' by applying it to where I am.
+
+    * So I want a to_next that take current 'at' position and the step and returns next position.
+
+* Now, for dijkstra we also need the cost of the step so we can update our tracked frontier with the lowest known cost.
+
+    * So the to_next should return both next position and the cost for that option.
+
+To help me think (break down the problem) I first introduced dummy version.
+
+```cpp
+    int to_steps() {
+        return 0;
+    }
+
+    int to_nexts() {
+        return 0;
+    }
+```
+
+This allowed me to write dummy calls in the dijkstra explore section.
+
+Well, OK, already here I discovered my dummies needed to return something iterable - DUH!
+
+```cpp
+    std::vector<int> to_steps() {
+        return {};
+    }
+
+    std::vector<int> to_nexts() {
+        return {};
+    }
+```
+
+And AGAIN, i get reminded how my brain latches on to generalize instead of just saying what needs to be said!
+
+* I need one to_steps to return iterable steps but a to_next returns a single next!
+
+```cpp
+    std::vector<int> to_steps() {
+        return {};
+    }
+
+    int to_next() {
+        return 0;
+    }
+```
+
+Because then my call site can be written to 'tell the story' in a clear way.
+
+```cpp
+    for (auto step : to_steps()) {
+        auto candidate = to_next();
+
+    }
+```
+
+Now next we need the scaffolding to pick next that represent a shorter path next.
+
+* How do I want to express that?
+
+So for dijkstra I need to be able to lookup the tracked for next position.
+
+```cpp
+    auto [next_pos] = candidate;
+    auto& [best,prev] = tracked[next_pos];
+```
+
+Which means to_next must return at least a tuple with the next position.
+
+```cpp
+     using pos_t = std::tuple<size_t,size_t,RoomEdge>; // position r,c and edge
+    std::tuple<pos_t> to_next() {
+        return {};
+    }
+```
+
+OK, so only dummy code so far. But the architecture and data flow is emerging.
+
+Now next my dijkstra needs to update tracked.
+
+* Now as we expand as we go we must ensure an entry exist and then update it.
+
+So I with naming next as 'next' (to mirror 'current') we can expand tracked.
+
+```cpp
+    if (not tracked.contains(next)) {
+        // init
+        tracked[next] = std::make_tuple(
+            std::numeric_limits<size_t>::max() 
+            ,pos_t{}
+        );
+    }
+```
+
+And then apply the dijkstra 'better?' update operation.
+
+Now I spotted a naming problem!
+
+* The different steps ends in a next position with a step specific cost.
+* So I need a way to name the candidate position and cost.
+
+I think candidate_next and candidate_cost are good names?
+
+```cpp
+    auto [candidate_next,candidate_cost] = candidate;
+```
+
+Now I could explain the dijkstra 'better?' in a good way I think?
+
+```cpp
+    // Better?
+    auto& entry = tracked[candidate_next];
+    auto& [tracked_cost,prev] = entry; // refs for in-place mutation below
+    if (candidate_cost < tracked_cost) {
+        tracked_cost = candidate_cost; // mutate ref
+        prev = at; // mutate ref
+    }
+```
+
+Now this is now not yet fully correct!
+
+* The candidate step cost is just for the step.
+* The actual cost to reach the destination after the step needs to add to current distance.
+* So maybe 'cost' is good for the step by 'distance' is good for the accumulated quantity?
+
+I made the code calculate a 'candidate_best' and used it to implement 'better?'
+
+```cpp
+    // Better?
+    auto& tracked_next = tracked[candidate_next];
+    auto& [tracked_best,tracked_prev] = tracked_next; // refs for in-place mutation below
+    auto candidate_best = distance + candidate_cost;
+    if (candidate_best < tracked_best) {
+        tracked_best = candidate_best; // mutate ref
+        tracked_prev = at; // mutate ref
+    }
+```
+
+I think this now reads like I like it to read to express what Dijkstra-stuff we are doing?
+
+
 ## 20261216
 
 I am slowly wrapping my head around this problem.

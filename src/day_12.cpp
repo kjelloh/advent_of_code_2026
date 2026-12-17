@@ -381,6 +381,15 @@ t9t29t9t29tt22tt9t29tt22t
     using traced_t = std::map<char,size_t>; // Compressed room into possible trace -> distance
     using seen_t = std::map<std::tuple<char,size_t>,traced_t>; // lookup id,level -> traced_t
 
+    std::vector<int> to_steps() {
+        return {};
+    }
+
+    using pos_t = std::tuple<size_t,size_t,RoomEdge>; // position r,c and edge
+    std::tuple<pos_t,size_t> to_next() {
+        return {};
+    }
+
     // Compress room with id at required level to a traced_t.
     traced_t to_traced(size_t S,char id,size_t level,rooms_t const& rooms, seen_t& seen) {
         traced_t result{};
@@ -453,8 +462,7 @@ t9t29t9t29tt22tt9t29tt22t
                         exit_edge = 'R';
                         break;
                 }; // switch trace
-                
-                using pos_t = std::tuple<size_t,size_t,RoomEdge>; // position r,c and edge
+
                 std::map<pos_t,std::tuple<size_t,pos_t>> tracked{}; // pos -> distance, prev
                 pos_t start_pos{0,0,entry_edge};
                 tracked[start_pos] = std::make_tuple(0,start_pos);
@@ -483,6 +491,32 @@ t9t29t9t29tt22tt9t29tt22t
 
                     // Explore CURRENT traced to see what next edge we can reach (and to what cost)
                     auto traced = grid_of_traced[r][c];
+                    for (auto step : to_steps()) {
+                        auto candidate = to_next();
+
+                        auto [candidate_next,candidate_cost] = candidate;
+
+                        // expand tracked
+                        if (not tracked.contains(candidate_next)) {
+                            // init
+                            tracked[candidate_next] = std::make_tuple(
+                                std::numeric_limits<size_t>::max() 
+                                ,pos_t{}
+                            );
+                        }
+
+                        // Better?
+                        auto& tracked_next = tracked[candidate_next];
+                        auto& [tracked_best,tracked_prev] = tracked_next; // refs for in-place mutation below
+                        auto candidate_best = distance + candidate_cost;
+                        if (candidate_best < tracked_best) {
+                            tracked_best = candidate_best; // mutate ref
+                            tracked_prev = at; // mutate ref
+                        }
+
+
+
+                    }
 
                 } // while q
 
