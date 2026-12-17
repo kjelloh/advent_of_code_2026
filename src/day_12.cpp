@@ -432,46 +432,44 @@ t9t29t9t29tt22tt9t29tt22t
             }
 
             // Then compress it to a new traced
-            for (char trace : "-|JL7F") {
-                // Dijkstra for trace
-                RoomEdge entry_edge{};
-                RoomEdge exit_edge{};
+
+            const auto TRACES = {'-','|','J','L','7','F'};
+
+            auto to_pipe = [](char trace) -> std::tuple<RoomEdge,RoomEdge> {
                 switch(trace) {
-                    case '-': 
-                        entry_edge = 'L';
-                        exit_edge = 'R';
-                        break;
-                    case '|': 
-                        entry_edge = 'T';
-                        exit_edge = 'B';
-                        break;
-                    case 'J': 
-                        entry_edge = 'L';
-                        exit_edge = 'T';
-                        break;
-                    case 'L': 
-                        entry_edge = 'T';
-                        exit_edge = 'R';
-                        break;
-                    case '7': 
-                        entry_edge = 'L';
-                        exit_edge = 'B';
-                        break;
-                    case 'F': 
-                        entry_edge = 'B';
-                        exit_edge = 'R';
-                        break;
+                    case '-': return {'L','R'}; // left to right
+                    case '|': return {'T','B'}; // top to bottom
+                    case 'J': return {'L','T'}; // left to top
+                    case 'L': return {'T','R'}; // top to right
+                    case '7': return {'L','B'}; // left to bottom
+                    case 'F': return {'B','R'}; // bottom to right
                 }; // switch trace
+                throw std::runtime_error(std::format("Unknown trace '{}'",trace));
+            };
+
+            // try all six possible traces
+            for (char trace : TRACES) {
+                // Dijkstra for trace
+
+                auto [entry_edge,exit_edge] = to_pipe(trace);
+
+                std::print("\n{} {}:{} -> {}?",level,trace,entry_edge,exit_edge);
 
                 std::map<pos_t,std::tuple<size_t,pos_t>> tracked{}; // pos -> distance, prev
                 pos_t start_pos{0,0,entry_edge};
                 tracked[start_pos] = std::make_tuple(0,start_pos);
                 using state_t = std::tuple<pos_t,size_t>;
-                std::deque<state_t> q{};
+                using unvisited_t = std::vector<state_t>;
+                auto shortest_distance = [](state_t lhs,state_t rhs){
+                    auto [lhs_pos,lhs_dist] = lhs;
+                    auto [ros_pos,rhs_dist] = rhs;
+                    return lhs_dist < rhs_dist;
+                };
+                std::priority_queue<state_t,unvisited_t,decltype(shortest_distance)> q(shortest_distance);
                 state_t start{start_pos,0};
-                q.push_front(start);
+                q.push(start);
                 while (q.size() > 0) {
-                    state_t current = q.front(); q.pop_front();
+                    state_t current = q.top(); q.pop();
 
                     std::print("\n{} {}",q.size(),current);
 
@@ -513,8 +511,6 @@ t9t29t9t29tt22tt9t29tt22t
                             tracked_best = candidate_best; // mutate ref
                             tracked_prev = at; // mutate ref
                         }
-
-
 
                     }
 

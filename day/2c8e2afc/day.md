@@ -137,6 +137,7 @@ Now this is now not yet fully correct!
 I made the code calculate a 'candidate_best' and used it to implement 'better?'
 
 ```cpp
+
     // Better?
     auto& tracked_next = tracked[candidate_next];
     auto& [tracked_best,tracked_prev] = tracked_next; // refs for in-place mutation below
@@ -145,10 +146,88 @@ I made the code calculate a 'candidate_best' and used it to implement 'better?'
         tracked_best = candidate_best; // mutate ref
         tracked_prev = at; // mutate ref
     }
+    
 ```
 
 I think this now reads like I like it to read to express what Dijkstra-stuff we are doing?
 
+This is PAIN!
+
+* But that is how you learn, is it not?
+* And this WORKS I think (I AM getting towards a solution I can trust to work)?
+
+I now want to attend to the missing 'pick next best' of Dijsktra.
+
+* We now push candidates with different distances.
+* And Dijkstra works based on always picking the current best unexplored position.
+* And for now we do NOT do that.
+* We just pop the current front.
+
+What we can try is to use the C++ [std::priority_queue](https://cppreference.com/cpp/container/priority_queue)?
+
+* The C++ example shows we need to provide three types to std::priority_queue template.
+
+    * The element type (our state_t)
+    * The container type (new type unvisited_t) 
+    * And the type of the comparator function (we get the lamda type with decltype(...))
+
+    ```cpp
+        using state_t = std::tuple<pos_t,size_t>;
+        using unvisited_t = std::vector<state_t>;
+        auto shortest_distance = [](state_t lhs,state_t rhs){
+            auto [lhs_pos,lhs_dist] = lhs;
+            auto [ros_pos,rhs_dist] = rhs;
+            return lhs_dist < rhs_dist;
+        };
+        std::priority_queue<state_t,unvisited_t,decltype(shortest_distance)> q(shortest_distance);
+    ```
+
+Kind of makes sense (although I had some second guessing trying to provide less but nothing but this worked)
+
+Now we can go back to filling in the gaps of the Dijkstra explore part.
+
+First I made a helper for trace -> edge,edge and applied to the try-traces loop.
+
+```cpp
+            auto to_pipe = [](char trace) -> std::tuple<RoomEdge,RoomEdge> {
+                switch(trace) {
+                    case '-': return {'L','R'}; // left to right
+                    case '|': return {'T','B'}; // top to bottom
+                    case 'J': return {'L','T'}; // left to top
+                    case 'L': return {'T','R'}; // top to right
+                    case '7': return {'L','B'}; // left to bottom
+                    case 'F': return {'B','R'}; // bottom to right
+                }; // switch trace
+                throw std::runtime_error(std::format("Unknown trace '{}'",trace));
+            };
+
+            // try all six possible traces
+            for (char trace : "-|JL7F") {
+                // Dijkstra for trace
+
+                auto [entry_edge,exit_edge] = to_pipe(trace);
+                
+```
+
+Now I caught a bug! My helper throws! WHY?
+
+* Well, the 'for (char trace : "-|JL7F")' loops over the character in the string.
+* This INCLUDES the NULL TERMINATOR!!
+
+*Sigh* (That is C/C++ for you)?
+
+I fixed it by being explicit.
+
+```cpp
+    const auto TRACES = {'-','|','J','L','7','F'};
+
+    for (char trace : TRACES) {
+        // Dijkstra for trace
+
+        auto [entry_edge,exit_edge] = to_pipe(trace);
+        // ...
+    
+```
 
 ## 20261216
 
