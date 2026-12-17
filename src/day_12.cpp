@@ -456,7 +456,20 @@ t9t29t9t29tt22tt9t29tt22t
                 std::print("\n{} {}:{} -> {}?",level,trace,entry_edge,exit_edge);
 
                 std::map<pos_t,std::tuple<size_t,pos_t>> tracked{}; // pos -> distance, prev
-                pos_t start_pos{0,0,entry_edge};
+
+                auto to_grid_start = [](size_t S,RoomEdge edge) -> vec_t {
+                    switch(edge) {
+                        case 'L': return {(S-1)/2,0}; 
+                        case 'R': return {(S-1)/2,S-1}; 
+                        case 'T': return {0,(S-1)/2}; 
+                        case 'B': return {S-1,(S-1)/2}; 
+                    }; // switch trace
+                    throw std::runtime_error(std::format("Unknown edge '{}'",edge));
+
+                };
+                auto [start_r,start_c] = to_grid_start(S,entry_edge);
+                pos_t start_pos{start_r,start_c,entry_edge};
+
                 tracked[start_pos] = std::make_tuple(0,start_pos);
                 using state_t = std::tuple<pos_t,size_t>;
                 using unvisited_t = std::vector<state_t>;
@@ -477,10 +490,11 @@ t9t29t9t29tt22tt9t29tt22t
                     auto [r,c,edge] = at;
 
                     // There?
-                    if (    (c == S-1 and edge == 'R' and exit_edge == 'R')
-                         or (r == S-1 and edge == 'B' and exit_edge == 'B')
-                         or (c == 0 and edge == 'L' and exit_edge == 'L')
-                         or (r == 0 and edge == 'T' and exit_edge == 'T')) {
+                    if (    (edge == exit_edge)
+                        and (      (exit_edge == 'R' and c == S-1)  // right
+                                or (exit_edge == 'B' and r == S-1)  // bottom
+                                or (exit_edge == 'L' and c == 0)    // left
+                                or (exit_edge == 'T' and r == 0)    /* top */ )    ){
 
                         result[trace] = distance;
                         std::print("\nEND:{}",at);                                                

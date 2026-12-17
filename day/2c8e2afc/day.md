@@ -137,7 +137,6 @@ Now this is now not yet fully correct!
 I made the code calculate a 'candidate_best' and used it to implement 'better?'
 
 ```cpp
-
     // Better?
     auto& tracked_next = tracked[candidate_next];
     auto& [tracked_best,tracked_prev] = tracked_next; // refs for in-place mutation below
@@ -146,7 +145,6 @@ I made the code calculate a 'candidate_best' and used it to implement 'better?'
         tracked_best = candidate_best; // mutate ref
         tracked_prev = at; // mutate ref
     }
-    
 ```
 
 I think this now reads like I like it to read to express what Dijkstra-stuff we are doing?
@@ -228,6 +226,58 @@ I fixed it by being explicit.
         // ...
     
 ```
+
+I could not help myself to clean up the end predicate.
+
+```cpp
+    // There?
+    if (    (edge == exit_edge)
+        and (      (exit_edge == 'R' and c == S-1)  // right
+                or (exit_edge == 'B' and r == S-1)  // bottom
+                or (exit_edge == 'L' and c == 0)    // left
+                or (exit_edge == 'T' and r == 0)    /* top */ )    ){
+
+        result[trace] = distance;
+        std::print("\nEND:{}",at);                                                
+        break; // Dijkstra, bfs = first END is the best we can do
+    }
+```
+
+* The overall condition is that edge is exit_edge.
+* Then detection of specific edge is a separate expression ladder.
+
+I now took the plunge and made the start position in the middle of the entry edge.
+
+* DARN! I had a bug here!
+
+    * My start position on the grid was NOT even on the entry edge!
+    * I always started on grid 0,0.
+
+    ```cpp
+        pos_t start_pos{0,0,entry_edge};
+    ```
+
+    * But I should start at least on the entry edge!
+
+I now fixed so I always start on the middle of the entry edge.
+
+```cpp
+    auto to_grid_start = [](size_t S,RoomEdge edge) -> vec_t {
+        switch(edge) {
+            case 'L': return {(S-1)/2,0}; 
+            case 'R': return {(S-1)/2,S-1}; 
+            case 'T': return {0,(S-1)/2}; 
+            case 'B': return {S-1,(S-1)/2}; 
+        }; // switch trace
+        throw std::runtime_error(std::format("Unknown edge '{}'",edge));
+
+    };
+    auto [start_r,start_c] = to_grid_start(S,entry_edge);
+    pos_t start_pos{start_r,start_c,entry_edge};
+
+```
+
+IT JUST NEVER END - DOES IT????!!
 
 ## 20261216
 
