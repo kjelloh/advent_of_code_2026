@@ -616,6 +616,17 @@ t9t29t9t29tt22tt9t29tt22t
         return traced.contains('-') and (traced['-'] == 40);
     }
 
+    bool test_7(rooms_t const& rooms) {
+        size_t S = std::get<0>(rooms.at('T')).size(); // awkward, but this is the scaling factor / room side size
+        seen_t seen{};
+
+        auto traced = to_traced(S,'T',9,rooms,seen);
+
+        std::print("\ntraced:{}",traced);
+        return (traced.contains('-') and traced['-'] == 19472200);
+    }
+
+
 } // test
 
 int main(int argc,char * argv[]) {
@@ -642,6 +653,7 @@ int main(int argc,char * argv[]) {
     // std::print("\ntest_2:{}",test::test_2());
     // std::print("\ntest_r:{}",test::test_4(rooms));
     // std::print("\ntest_5:{}",test::test_5(rooms));
-    std::print("\ntest_6:{}",test::test_6(rooms));
+    // std::print("\ntest_6:{}",test::test_6(rooms));
+    std::print("\ntest_7:{}",test::test_7(rooms));
     return 0;
 }
