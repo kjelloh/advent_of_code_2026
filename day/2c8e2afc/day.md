@@ -279,6 +279,14 @@ I now fixed so I always start on the middle of the entry edge.
 
 IT JUST NEVER END - DOES IT????!!
 
+Now I got github pages build error!
+
+* It was the Jekyll web site generator 'liquid' phase that faulted on double '{' in cpp code.
+* The liquid (tool,phase?) interpret double '{' as a variable!
+* The solution is to enclose the whole section with raw,endraw clauses.
+
+*SIGH!* Everything is so FRAGILE and OVER ENGINEERED (And does NOT COMPOSE!)
+
 ## 20261216
 
 I am slowly wrapping my head around this problem.
@@ -761,6 +769,7 @@ YES. Now I can continue!
 
 Now we have to figure out how to explore adjacent traced?
 
+{% raw %}
 ```cpp
     // Explore
     for (auto dp : std::vector<vec_t>{{0,1},{1,0},{0,-1},{-1,0}}) {
@@ -783,6 +792,7 @@ Now we have to figure out how to explore adjacent traced?
 
     }
 ```
+{% endraw %}
 
 * But we have to be careful?
 * For each edge we can only go to the adjacent traced of that edge!
@@ -1355,6 +1365,7 @@ And used it in test of generating first and second example ok.
 
 Now tome to implement Dijkstra-on-grid again.
 
+{% raw %}
 ```cpp
             // Dijkstra
             {
@@ -1427,6 +1438,7 @@ Now tome to implement Dijkstra-on-grid again.
             } // dijkstra
 
 ```
+{% endraw %}
 
 I am still not satisfied with my design.
 
