@@ -394,7 +394,7 @@ t9t29t9t29tt22tt9t29tt22t
 
     using traced_t = std::map<char,size_t>; // Compressed room into possible trace -> distance
     using seen_t = std::map<std::tuple<char,size_t>,traced_t>; // lookup id,level -> traced_t
-    using pos_t = std::tuple<size_t,size_t,RoomEdge>; // position r,c and edge
+    using pos_t = std::tuple<int64_t,int64_t,RoomEdge>; // position r,c and edge
 
     using step_t = std::tuple<size_t,RoomEdge>; // step cost,end edge
     std::vector<step_t> to_steps(pos_t at, traced_t const& traced) {
@@ -422,21 +422,21 @@ t9t29t9t29tt22tt9t29tt22t
         switch(exit_edge) {
             case 'L' : 
                 target_edge = 'R';
-                ++target_c;
+                --target_c;
                 break;
             case 'T' : 
                 target_edge = 'B';
-                ++target_r;
+                --target_r;
                 break;
             case 'R' : 
                 target_edge = 'L';
-                --target_c;
+                ++target_c;
                 break;
             case 'B' : 
                 target_edge = 'T';
-                --target_r;
+                ++target_r;
                 break;
-        }
+        } // switch exit_edge
         return {{target_r,target_c,target_edge},target_distance};
     }
 
@@ -538,24 +538,31 @@ t9t29t9t29tt22tt9t29tt22t
 
                     auto [r,c,edge] = at;
 
-                    // There?
-                    if (    (edge == exit_edge)
-                        and (      (exit_edge == 'R' and c == S-1)  // right
-                                or (exit_edge == 'B' and r == S-1)  // bottom
-                                or (exit_edge == 'L' and c == 0)    // left
-                                or (exit_edge == 'T' and r == 0)    /* top */ )    ){
-
-                        result[trace] = distance;
-                        std::print("\nEND:{}",at);                                                
-                        break; // Dijkstra, bfs = first END is the best we can do
-                    }
-
                     // Explore
                     auto traced = grid_of_traced[r][c];
                     for (auto step : to_steps(at,traced)) {
 
+                        std::print(" step:{}",step);
+
+                        auto [step_cost,step_exit_edge] = step;
+
+                        // There?
+                        if (    (step_exit_edge == exit_edge)
+                            and (      (exit_edge == 'R' and c == S-1)  // right
+                                    or (exit_edge == 'B' and r == S-1)  // bottom
+                                    or (exit_edge == 'L' and c == 0)    // left
+                                    or (exit_edge == 'T' and r == 0)    /* top */ )    ){
+
+                            result[trace] = distance + step_cost;
+                            std::print("\nEND:{}",at);                                                
+                            break; // Dijkstra, bfs = first END is the best we can do
+                        }
+
+
                         auto candidate = to_next(current,step);
                         auto [candidate_pos,candidate_distance] = candidate;
+
+                        std::print(" candidate:{}",candidate);
 
                         // Valid?
                         auto [nr,nc,ne] = candidate_pos;
@@ -581,6 +588,8 @@ t9t29t9t29tt22tt9t29tt22t
                             tracked_prev = at; // mutate ref
 
                             q.push(candidate);
+
+                            std::print(" push:{}",candidate);
 
                         } // if better
 

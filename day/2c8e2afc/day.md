@@ -450,6 +450,7 @@ So what is to_next todo now?
 
 I decided to make to_next always step into the adjacent traced.
 
+{% raw %}
 ```cpp
     state_t to_next(state_t current,step_t step) {
         auto [at,distance] = current;
@@ -480,6 +481,7 @@ I decided to make to_next always step into the adjacent traced.
         return {{target_r,target_c,target_edge},target_distance};
     }
 ```
+{% endraw %}
 
 * We now see the dge is actually directed.
 * So left-to-right is of course different from right-to-left.
@@ -564,6 +566,128 @@ END:(4, 1, 'B')
 1 ((4, 3, 'R'), 5)
 traced:{'7': 19}
 ```
+
+So how do we debug this?
+
+* Can we follow the path on the example grid?
+* We are in effect navigating the room 'T' recursive mode room.
+
+```text
+92tt9
+2929t
+TTt2T
+ttt29
+99t9t
+
+##.## ##.## ##.## ##.## ##.##
+###.# #..## ##..# ##..# ###.#
+..#.. ..#.. ..#.. ..#.. ..#..
+#.### ##..# #..## #..## #.###
+##.## ##.## ##.## ##.## ##.##
+
+##.## ##.## ##.## ##.## ##.##   '2' {'F': 4, 'J': 4}
+#..## ###.# #..## ###.# ##..#   'T' {'-': 6, '7': 4, 'F': 4, 'J': 8, 'L': 4, '|': 6}
+..#.. ..#.. ..#.. ..#.. ..#..   't' {'7': 4, 'L': 4}   
+##..# #.### ##..# #.### #..##
+##.## ##.## ##.## ##.## ##.##
+
+##.## ##.## ##.## ##.## ##.##
+##..# ##..# ##..# #..## ##..#
+SO#OO OO#OO OO#.. ..#OO OO#OO   T:-,T:-,t:7,t:L,2:J,2:F,T:-
+#OOO# #OOO# #OO## ##OO# #OOO#   6+  6+  4+  4+  4+  4+  6    = 34
+##.## ##.## ##O## ##O## ##.##     +1   +1  +1  +1  +1  +1    = 6
+                                                            ------ 
+##.## ##.## ##O## ##O## ##.##                                 40
+##..# ##..# ##OO# #OO## ###.#
+..#.. ..#.. ..#OO OO#.. ..#..
+#..## #..## #..## ##..# #.###
+##.## ##.## ##.## ##.## ##.##
+
+##.## ##.## ##.## ##.## ##.##
+###.# ###.# ##..# ###.# ##..#
+..#.. ..#.. ..#.. ..#.. ..#..
+#.### #.### #..## #.### #..##
+##.## ##.## ##.## ##.## ##.##
+```
+
+* We see by the way that there are NO path left-to-bottom!
+* So our navigation IS wrong!
+
+OK, so yes I can trace with room name instead of coordinates.
+
+Here I consulted AI to help me spot my exit detection problem.
+
+* For now I travel ONLY between 'entry edges'!
+* But the 'END' condition is that we reached required 'exit edge'!
+
+Now AI suggested I moved the END detection to the explore part.
+
+* There we have the loop over possible steps.
+* And a step is a cost to an exit_edge!
+* So it could work as a place to detect if the step would take us to the required exit edge?
+
+But them how do I terminate the dijkstra loop?
+
+* If I break there I only break the exploration.
+* And Dijkstra would continue to process any still queued candidates.
+
+Now maybe that is just an inconvenience?
+
+I moved the end condition to apply to the step.
+
+* But my algorithm fails to explore the options correctly?
+
+```text
+1 -:L -> R?
+1 ((2, 0, 'L'), 0) push:((1, 0, 'T'), 5) push:((3, 0, 'B'), 9)
+```
+
+* At 2,0 we have a 'T' which should allow steps also to 2,1,L?
+* 'step:(6, 'R')' does NOT result in a push?
+* Logging shows it produced 'candidate:((2, 18446744073709551615, 'L'), 7)'
+* DARN! Is row and column unsigned?!!
+* YES!
+
+```cpp
+    using pos_t = std::tuple<size_t,size_t,RoomEdge>; // position r,c and edge
+```
+
+WHY am I doing this over and over?
+
+* Now I get 'candidate:((2, -1, 'L'), 7)'
+* But column should increment?
+
+YES, I DID it AGAIN (mirrored all expressions)!
+
+```cpp
+        switch(exit_edge) {
+            case 'L' : 
+                target_edge = 'R';
+                ++target_c;
+                break;
+            case 'T' : 
+                target_edge = 'B';
+                ++target_r;
+                break;
+            case 'R' : 
+                target_edge = 'L';
+                --target_c;
+                break;
+            case 'B' : 
+                target_edge = 'T';
+                --target_r;
+                break;
+        } // switch exit_edge
+
+```
+
+At first I now thought this do not work?
+
+* But in fact we CAN determine adjacent edge and the direction of it based on exit edge only!
+* If we exit to the left, then the adjacent edge is further to the left (DECREMENT column!)
+* ALL row,column expression are REVERSED!
+
+NOW my code produces the right distance left to right for first recursion!!
 
 ## 20261216
 
