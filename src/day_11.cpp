@@ -4,6 +4,7 @@
 #include <tuple>
 #include <set>
 #include <bitset>
+#include <algorithm>
 
 #include "in_to_string.cpp"
 #include "string_to_lines.cpp"
@@ -23,6 +24,7 @@
 // acc = acc + -359
 
 using instr_t = std::vector<std::string>;
+using program_t = std::vector<instr_t>;
 
 bool do_eval(int64_t in,instr_t instr) {
     bool do_eval{true};
@@ -80,7 +82,7 @@ int64_t reval(int64_t out,instr_t instr) {
 }
 
 using path_t = std::vector<std::string>;
-std::tuple<int64_t,path_t> execute(int64_t in,std::vector<std::vector<std::string>> const& program,size_t start=0) {
+std::tuple<int64_t,path_t> execute(int64_t in,program_t const& program,size_t start=0) {
     int64_t out{in};
     path_t path{};
     for (int i=start;i<program.size();++i) {
@@ -99,13 +101,100 @@ std::tuple<int64_t,path_t> execute(int64_t in,std::vector<std::vector<std::strin
     return std::make_tuple(out,path);
 }
 
+namespace p2 {
+    // Part 2
+    using interval_t = std::tuple<int64_t,int64_t>;
+    interval_t make_interval(int64_t begin,int64_t end) {
+        const int64_t MAX_VALUE = std::numeric_limits<int64_t>::max() - 100;
+        const int64_t MIN_VALUE = std::numeric_limits<int64_t>::min() + 100;
+        if (begin < MIN_VALUE or begin > MAX_VALUE) throw std::runtime_error(
+            std::format("Out of range begin:{}",begin)
+        );
+        if (end < MIN_VALUE or end > MAX_VALUE) throw std::runtime_error(
+            std::format("Out of range end:{}",end)
+        );
+        return {begin,end};
+    }
+
+    using intervals_t = std::vector<interval_t>;
+    void extend_intervals(intervals_t& intervals,int64_t value) {
+        // Assume sorted
+        bool consumed{false};
+        for (auto& interval : intervals) {
+            auto& [begin,end] = interval;
+            if (value == begin-1) {
+                --begin;
+                consumed=true;
+            }
+            else if (value==end) {
+                ++end;
+                consumed=true;
+            }
+            else if (begin <= value and value < end) {
+                consumed = true;
+            }
+            if (consumed) break;
+        }
+        if (not consumed) {
+            intervals.push_back({value,value+1});
+        }
+
+        // return sorted
+        std::ranges::sort(intervals);
+
+        // TODO: Merge adjacent intervals
+
+    }
+
+        // Test example
+std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438, 441, 442, 447,
+448, 449, 450, 455, 456, 459, 460, 463, 464, 469, 470, 471, 472, 477,
+478, 481, 486, 489, 490, 495, 496, 497, 498, 503, 504, 507};
+
+
+    bool test_0(program_t const& program) {
+        std::set<path_t> paths{};
+        for (auto in : expected) {
+            auto [out,path] = execute(in,program);
+            paths.insert(path);
+            if (out != 2026) {
+                std::print("\nERROR: in:{} produced out:{}",in,out);
+                return false;
+            }
+        }
+        std::print("\n{} in produces {} different paths",expected.size(),paths.size());
+        using bit_path_t = std::bitset<12>;
+        std::vector<bit_path_t> bit_paths;
+        for (auto const& path : paths) {
+            bit_path_t bit_path{};
+            for (int i=0;i<path.size();++i) {
+                auto e = path[i];
+                bit_path[i] = e.contains("!")?false:true;
+            }
+            std::print("\n{} {}",bit_path.to_string(),path);
+        }
+        return false;
+    }
+
+    bool test_1(program_t const& program) {
+        intervals_t intervals{};
+        for (auto in : expected) {
+            extend_intervals(intervals,in);
+        }
+        std::print("\nintervals:{}",intervals);
+        return false;
+    }
+
+
+} // p2
+
 int main(int argc,char* argv[]) {
     std::print("\nHello from day 11");
     std::ifstream in{argv[1]};
     auto s = in_to_string(in);
     auto lines = string_to_lines(s);
     int64_t acc{2026};
-    std::vector<std::vector<std::string>> program{};
+    program_t program{};
     for (auto line : lines) {
         auto tokens = to_splits_view(line,' ');
         std::vector<std::string> instr{tokens.begin(),tokens.end()};
@@ -125,30 +214,7 @@ int main(int argc,char* argv[]) {
     else {
         // part 2
 
-        // Test example
-        std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438, 441, 442, 447,
-448, 449, 450, 455, 456, 459, 460, 463, 464, 469, 470, 471, 472, 477,
-478, 481, 486, 489, 490, 495, 496, 497, 498, 503, 504, 507};
-        std::set<path_t> paths{};
-        for (auto in : expected) {
-            auto [out,path] = execute(in,program);
-            paths.insert(path);
-            if (out != 2026) {
-                std::print("\nERROR: in:{} produced out:{}",in,out);
-                return 0;
-            }
-        }
-        std::print("\n{} in produces {} different paths",expected.size(),paths.size());
-        using bit_path_t = std::bitset<12>;
-        std::vector<bit_path_t> bit_paths;
-        for (auto const& path : paths) {
-            bit_path_t bit_path{};
-            for (int i=0;i<path.size();++i) {
-                auto e = path[i];
-                bit_path[i] = e.contains("!")?false:true;
-            }
-            std::print("\n{} {}",bit_path.to_string(),path);
-        }
+        p2::test_1(program);
 
     }
     

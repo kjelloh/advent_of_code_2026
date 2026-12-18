@@ -1,5 +1,113 @@
 # --- Day 11: Sprawling Warehouse ---
 
+## 20261218
+
+Although it is late in the evening I am now inspired to pick this problem apart.
+
+* I am pretty sure it is a range combination problem.
+* And I seem to remember there are some sort-plus-eliminate-enclosed concatenation I may come to use?
+* Maybe I get a chance to get my head around range concatenation now?
+
+Still, It is yet somewhat opaque how and where the ranges 'spring to life'?
+
+So where were we?
+
+* I am logging the path of values through the program.
+* For now I log mutated and passed values.
+
+What is I just assume the result can be expressed as ranges?
+
+* Then I can first sort the known example values into ranges.
+* Then run these ranges through the program?
+* Maybe then I can gain some insight?
+
+First, I wonder if I should go with open or closed ranges?
+
+* I seem to remember open ranges (like C++ zero indexed begin..end with end excluded) is da-shit?
+
+I now think the term I want to use is 'interval'.
+
+* In C++ ranges are something iterable?
+
+I went with a closed-open interval with simple overflow check (these puzzles can get nasty).
+
+```cpp
+    using interval_t = std::tuple<int64_t,int64_t>;
+    interval_t make_interval(int64_t begin,int64_t end) {
+        const int64_t MAX_VALUE = std::numeric_limits<int64_t>::max() - 100;
+        const int64_t MIN_VALUE = std::numeric_limits<int64_t>::min() + 100;
+        if (begin < MIN_VALUE or begin > MAX_VALUE) throw std::runtime_error(
+            std::format("Out of range begin:{}",begin)
+        );
+        if (end < MIN_VALUE or end > MAX_VALUE) throw std::runtime_error(
+            std::format("Out of range end:{}",end)
+        );
+        return {begin,end};
+    }
+
+    using intervals_t = std::vector<interval_t>;
+    void extend_intervals(intervals_t& intervals,int64_t value) {
+        // Assume sorted
+        bool consumed{false};
+        for (auto& interval : intervals) {
+            auto& [begin,end] = interval;
+            if (value == begin-1) {
+                --begin;
+                consumed=true;
+            }
+            else if (value==end) {
+                ++end;
+                consumed=true;
+            }
+            else if (begin <= value and value < end) {
+                consumed = true;
+            }
+        }
+        if (not consumed) {
+            intervals.push_back({value,value+1});
+        }
+
+        // return sorted
+        std::ranges::sort(intervals);
+    }
+```
+
+And I added a test function.
+
+```cpp
+    bool test_1(program_t const& program) {
+        intervals_t intervals{};
+        for (auto in : expected) {
+            extend_intervals(intervals,in);
+        }
+        std::print("\nintervals:{}",intervals);
+        return false;
+    }
+```
+
+It seems to work? But I do NOT trust myself with these algorithms full of edge cases.
+
+* So I asked chatGPT to comment on the code.
+* And it came up with some valuable observations.
+
+    * I should apply the overflow checks also in the extend_intervals.
+    * I do not break in the loop after having consumed a value.
+    * This could cause the value to extend adjacent intervals.
+    * Also, I do NOT handle intervals that gets overlapping after extend.
+
+I wonder - Maybe I can run the program forward with the intervals I now have?
+
+* It seems If I can runt the program on intervals?
+* Then I should end up with a single interval with only one value 2026 in it?
+* And from there I can design an executor that runs the program backwards?
+* In which case I should be able to reproduce the input intervals I started with?
+
+ANyhow, I now get a print of the intervals the known values represent.
+
+```text
+intervals:[(412, 413), (415, 417), (421, 425), (429, 431), (433, 434), (438, 439), (441, 443), (447, 451), (455, 457), (459, 461), (463, 465), (469, 473), (477, 479), (481, 482), (486, 487), (489, 491), (495, 499), (503, 505), (507, 508)]
+```
+
 ## 20261214
 
 I realized that all conditions can be rewritten on the same form above-or-below-splitpoint.
