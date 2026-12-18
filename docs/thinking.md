@@ -5,6 +5,71 @@ I find 'thinking by writing' is a valuable tool to figure stuff out and get a re
 * The puzzles can be read in full at [Advent of code 2026](https://adventofcode.com/2026/).
 * I aim at only using manual look-up at [cppreference.com](https://cppreference.com)
 
+## 20261218
+
+I have found a refactoring method to break out code to a function in small steps that keeps the 'patient alive'.
+
+I applied it to break out Dijkstra in day 12.
+
+* First I move the code into a local lambda and CAPTURE by reference all dependencies.
+
+```cpp
+    auto to_shortest_path = [&result,&S,trace,&grid_of_traced](){
+        // All code here
+    }; // to_shortest_path
+
+    to_shortest_path(); // Call here
+
+```
+
+* Now we have the exact same behavior but moved into a lambda.
+
+* Now we can 'empty out' the captured variables
+
+First I want the lambda to return the result (and NOT modify outer result in place).
+
+* Now my method showed it's value!
+
+    * We only insert a trace into result IF one exists edge-to-edge.
+    * So the return type needs to be an optional!
+
+    ```cpp
+            auto to_shortest_path = [&S,trace,&grid_of_traced]() -> std::optional<size_t> {
+                std::optional<size_t> best{};
+                // ...
+                        // There?
+                            best = distance + step_cost;
+                            break; // Dijkstra, bfs = first END is the best we can do
+
+                // ...
+                return best;
+
+            }; // to_shortest_path
+
+            if (auto maybe_best = to_shortest_path()) result[trace] = maybe_best.value();
+
+    ```    
+
+Now I can empty out the other captured variables
+
+```cpp
+    auto to_shortest_path = [](size_t S,char trace,traceds_grid const& grid_of_traced) -> std::optional<size_t> {
+        // ...
+    };
+    if (auto maybe_best = to_shortest_path(S,trace,grid_of_traced)) result[trace] = maybe_best.value();
+
+```
+
+Now I am free to move the lambda out and make it into a normal function!
+
+```cpp
+using traceds_grid = std::vector<std::vector<traced_t>>; // grid of traced_t
+std::optional<size_t> to_shortest_path(size_t S,char trace,traceds_grid const& grid_of_traced) {
+    // ...
+}
+
+```
+
 ## 20261213
 
 I gave up on recursive data type for day 12.

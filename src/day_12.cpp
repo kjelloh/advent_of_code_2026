@@ -232,6 +232,126 @@ state_t to_next(state_t current,step_t step) {
     return {{target_r,target_c,target_edge},target_distance};
 }
 
+using grid_of_traced_t = std::vector<std::vector<traced_t>>; // grid of traced_t
+std::optional<size_t> to_shortest_path(size_t S,char trace,grid_of_traced_t const& grid_of_traced) {
+
+    std::optional<size_t> best{};
+
+    // Dijkstra for trace
+    auto [entry_edge,exit_edge] = to_pipe(trace);
+
+    // std::print("\n{} {}:{} -> {}?",level,trace,entry_edge,exit_edge);
+
+    std::map<pos_t,std::tuple<size_t,pos_t>> tracked{}; // pos -> distance, prev
+
+    auto to_grid_start = [](size_t S,RoomEdge edge) -> vec_t {
+        switch(edge) {
+            case 'L': return {(S-1)/2,0}; 
+            case 'R': return {(S-1)/2,S-1}; 
+            case 'T': return {0,(S-1)/2}; 
+            case 'B': return {S-1,(S-1)/2}; 
+        }; // switch trace
+        throw std::runtime_error(std::format("Unknown edge '{}'",edge));
+
+    };
+    auto [start_r,start_c] = to_grid_start(S,entry_edge);
+    pos_t start_pos{start_r,start_c,entry_edge};
+
+    tracked[start_pos] = std::make_tuple(0,start_pos);
+    using unvisited_t = std::vector<state_t>;
+    auto shortest_distance = [](state_t lhs,state_t rhs){
+        auto [lhs_pos,lhs_dist] = lhs;
+        auto [ros_pos,rhs_dist] = rhs;
+        return lhs_dist < rhs_dist;
+    };
+    std::priority_queue<state_t,unvisited_t,decltype(shortest_distance)> q(shortest_distance);
+
+    state_t start{start_pos,0};
+    q.push(start);
+
+    while (q.size() > 0) {
+        state_t current = q.top(); q.pop();
+
+        // std::print("\n{} {}",level,current);
+
+        auto const& [at,distance] = current;
+
+
+        // Stale?
+        if (auto [tracked_best,tracked_prev] = tracked.at(at); distance != tracked_best) {
+            // Skip, this candidate has gone stale.
+            // Dijstra is designed to always explore from tracked best position so far.
+            // So a popped candidate that differs was once best but is no longer (stale)
+            // I imagine we could skip all distance > tracked_best?
+            // But the 'no equal' is supposedly (chatGPT) the semantically more accurate predicate?
+            continue;
+        }
+
+        auto [r,c,edge] = at;
+
+        // Explore
+        auto traced = grid_of_traced[r][c];
+        for (auto step : to_steps(at,traced)) {
+
+            // std::print(" step:{}",step);
+
+            auto [step_cost,step_exit_edge] = step;
+
+            // There?
+            if (    (step_exit_edge == exit_edge)
+                and (      (exit_edge == 'R' and c == S-1)  // right
+                        or (exit_edge == 'B' and r == S-1)  // bottom
+                        or (exit_edge == 'L' and c == 0)    // left
+                        or (exit_edge == 'T' and r == 0)    /* top */ )    ){
+
+                best = distance + step_cost;
+                // std::print("\nEND:{}",at);                                                
+                break; // Dijkstra, bfs = first END is the best we can do
+            }
+
+
+            auto candidate = to_next(current,step);
+            auto [candidate_pos,candidate_distance] = candidate;
+
+            // std::print(" candidate:{}",candidate);
+
+            // Valid?
+            auto [nr,nc,ne] = candidate_pos;
+            if (nr < 0) continue;
+            if (nr > S-1) continue;
+            if (nc < 0) continue;
+            if (nc > S-1) continue;
+
+            // tracked?
+            if (not tracked.contains(candidate_pos)) {
+                // init
+                tracked[candidate_pos] = std::make_tuple(
+                    std::numeric_limits<size_t>::max() 
+                    ,pos_t{}
+                );
+            } // if not tracked
+
+            // Better?
+            auto& tracked_next = tracked[candidate_pos];
+            auto& [tracked_best,tracked_prev] = tracked_next; // refs for in-place mutation below
+            if (candidate_distance < tracked_best) {
+                tracked_best = candidate_distance; // mutate ref
+                tracked_prev = at; // mutate ref
+
+                q.push(candidate);
+
+                // std::print(" push:{}",candidate);
+
+            } // if better
+
+        } // for steps
+
+    } // while q
+
+    return best;
+
+} // to_shortest_path
+
 // DFS - Compress room with id at required level to a traced_t.
 traced_t to_traced(size_t S,char id,size_t level,rooms_t const& rooms, seen_t& seen) {
     traced_t result{};
@@ -239,11 +359,8 @@ traced_t to_traced(size_t S,char id,size_t level,rooms_t const& rooms, seen_t& s
     if (seen.contains({id,level})) {
         return seen.at({id,level});
     }
-    seen[{id,level}]; // init
 
     auto const& [recursive,mundane] = rooms.at(id);
-
-    using traceds_grid = std::vector<std::vector<traced_t>>; // grid of traced_t
 
     if (level==0) {
         // trace single mundane
@@ -256,12 +373,9 @@ traced_t to_traced(size_t S,char id,size_t level,rooms_t const& rooms, seen_t& s
         std::print("\n'{}' {}",id,result);
     }
     else {
-        // level > 0 (expand recursive room 'id' to grid-of-traced, then compress it to new traced)
-
-
-        // first expand
-        traceds_grid grid_of_traced(
-                S
+        // expand to grid-of-traced
+        grid_of_traced_t grid_of_traced(
+             S
             ,std::vector<traced_t>(S,traced_t{})
         );
         for (uint r=0;r<S;++r) {
@@ -274,122 +388,13 @@ traced_t to_traced(size_t S,char id,size_t level,rooms_t const& rooms, seen_t& s
         // Then compress it to a new traced
 
         // try all six possible traces
-        for (char trace : TRACES) {
-            // Dijkstra for trace
-
-            auto [entry_edge,exit_edge] = to_pipe(trace);
-
-            // std::print("\n{} {}:{} -> {}?",level,trace,entry_edge,exit_edge);
-
-            std::map<pos_t,std::tuple<size_t,pos_t>> tracked{}; // pos -> distance, prev
-
-            auto to_grid_start = [](size_t S,RoomEdge edge) -> vec_t {
-                switch(edge) {
-                    case 'L': return {(S-1)/2,0}; 
-                    case 'R': return {(S-1)/2,S-1}; 
-                    case 'T': return {0,(S-1)/2}; 
-                    case 'B': return {S-1,(S-1)/2}; 
-                }; // switch trace
-                throw std::runtime_error(std::format("Unknown edge '{}'",edge));
-
-            };
-            auto [start_r,start_c] = to_grid_start(S,entry_edge);
-            pos_t start_pos{start_r,start_c,entry_edge};
-
-            tracked[start_pos] = std::make_tuple(0,start_pos);
-            using unvisited_t = std::vector<state_t>;
-            auto shortest_distance = [](state_t lhs,state_t rhs){
-                auto [lhs_pos,lhs_dist] = lhs;
-                auto [ros_pos,rhs_dist] = rhs;
-                return lhs_dist < rhs_dist;
-            };
-            std::priority_queue<state_t,unvisited_t,decltype(shortest_distance)> q(shortest_distance);
-
-            state_t start{start_pos,0};
-            q.push(start);
-
-            while (q.size() > 0) {
-                state_t current = q.top(); q.pop();
-
-                // std::print("\n{} {}",level,current);
-
-                auto const& [at,distance] = current;
-
-
-                // Stale?
-                if (auto [tracked_best,tracked_prev] = tracked.at(at); distance != tracked_best) {
-                    // Skip, this candidate has gone stale.
-                    // Dijstra is designed to always explore from tracked best position so far.
-                    // So a popped candidate that differs was once best but is no longer (stale)
-                    // I imagine we could skip all distance > tracked_best?
-                    // But the 'no equal' is supposedly (chatGPT) the semantically more accurate predicate?
-                    continue;
-                }
-
-                auto [r,c,edge] = at;
-
-                // Explore
-                auto traced = grid_of_traced[r][c];
-                for (auto step : to_steps(at,traced)) {
-
-                    // std::print(" step:{}",step);
-
-                    auto [step_cost,step_exit_edge] = step;
-
-                    // There?
-                    if (    (step_exit_edge == exit_edge)
-                        and (      (exit_edge == 'R' and c == S-1)  // right
-                                or (exit_edge == 'B' and r == S-1)  // bottom
-                                or (exit_edge == 'L' and c == 0)    // left
-                                or (exit_edge == 'T' and r == 0)    /* top */ )    ){
-
-                        result[trace] = distance + step_cost;
-                        // std::print("\nEND:{}",at);                                                
-                        break; // Dijkstra, bfs = first END is the best we can do
-                    }
-
-
-                    auto candidate = to_next(current,step);
-                    auto [candidate_pos,candidate_distance] = candidate;
-
-                    // std::print(" candidate:{}",candidate);
-
-                    // Valid?
-                    auto [nr,nc,ne] = candidate_pos;
-                    if (nr < 0) continue;
-                    if (nr > S-1) continue;
-                    if (nc < 0) continue;
-                    if (nc > S-1) continue;
-
-                    // tracked?
-                    if (not tracked.contains(candidate_pos)) {
-                        // init
-                        tracked[candidate_pos] = std::make_tuple(
-                            std::numeric_limits<size_t>::max() 
-                            ,pos_t{}
-                        );
-                    } // if not tracked
-
-                    // Better?
-                    auto& tracked_next = tracked[candidate_pos];
-                    auto& [tracked_best,tracked_prev] = tracked_next; // refs for in-place mutation below
-                    if (candidate_distance < tracked_best) {
-                        tracked_best = candidate_distance; // mutate ref
-                        tracked_prev = at; // mutate ref
-
-                        q.push(candidate);
-
-                        // std::print(" push:{}",candidate);
-
-                    } // if better
-
-                } // for steps
-
-            } // while q
-
+        for (char trace : TRACES) {            
+            if (auto maybe_best = to_shortest_path(S,trace,grid_of_traced)) {
+                result[trace] = maybe_best.value(); // insert trace option
+            }
         } // for trace
 
-    }
+    } // else recursive
 
     seen[{id,level}] = result;
     std::print("\nto_traced {}:'{}' seen:{} -> traced:{}",level,id,seen.size(),result);

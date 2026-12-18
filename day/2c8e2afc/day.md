@@ -1,5 +1,97 @@
 # --- Day 12: Unfathomable Workshop ---
 
+## 20261218
+
+I now took the time and refactored for a final solution.
+
+```cpp
+// DFS - Compress room with id at required level to a traced_t.
+traced_t to_traced(size_t S,char id,size_t level,rooms_t const& rooms, seen_t& seen) {
+    traced_t result{};
+
+    if (seen.contains({id,level})) {
+        return seen.at({id,level});
+    }
+
+    auto const& [recursive,mundane] = rooms.at(id);
+
+    if (level==0) {
+        // trace single mundane
+        std::print("\nmundane:{}",mundane);
+        for (auto trace : "-|JL7F") {
+            if (auto maybe_best = to_shortest_path(trace,mundane)) {
+                result[trace] = maybe_best.value();
+            }
+        }
+        std::print("\n'{}' {}",id,result);
+    }
+    else {
+        // expand to grid-of-traced
+        grid_of_traced_t grid_of_traced(
+             S
+            ,std::vector<traced_t>(S,traced_t{})
+        );
+        for (uint r=0;r<S;++r) {
+            for (uint c=0;c<S;++c) {
+                char id = recursive[r][c];
+                grid_of_traced[r][c] = to_traced(S,id,level-1,rooms,seen); // recurse
+            }
+        }
+
+        // Then compress it to a new traced
+
+        // try all six possible traces
+        for (char trace : TRACES) {            
+            if (auto maybe_best = to_shortest_path(S,trace,grid_of_traced)) {
+                result[trace] = maybe_best.value(); // insert trace option
+            }
+        } // for trace
+
+    } // else recursive
+
+    seen[{id,level}] = result;
+    std::print("\nto_traced {}:'{}' seen:{} -> traced:{}",level,id,seen.size(),result);
+
+    return result;
+} // to_traced
+
+```
+
+And the final result now reads quite well.
+
+```cpp
+size_t p1(rooms_t const& rooms) {
+    size_t S = std::get<0>(rooms.at('T')).size(); // awkward, but this is the scaling factor / room side size
+    seen_t seen{};
+    auto traced = to_traced(S,'T',9,rooms,seen);
+    if (traced.contains('-')) return traced['-'];
+    else throw std::runtime_error("Found no solution");;
+}
+
+int main(int argc,char * argv[]) {
+    std::ifstream in{argv[1]};
+    auto s = in_to_string(in);
+    auto lines = string_to_lines(s);
+    auto sections = to_sections_view(lines);
+    rooms_t rooms{};
+    for (int i=0;i<sections.size();++i) {
+        size_t room_ix = i/3;
+        size_t part_ix = i%3;
+        if (part_ix==0) {
+            // Trust there is always three parts
+            auto [_1,rt] = to_split_view(sections[i][0],' ');
+            char room_id = rt[1];
+            rooms[room_id] = std::make_tuple(
+                 to_string_grid(sections[i+1])
+                ,to_string_grid(sections[i+2])
+            );
+        }
+    }
+    std::print("\np1:{}",p1(rooms));
+    return 0;
+}
+``` 
+
 ## 20261217
 
 I now think I know how to tackle 'stepping to next' on the grid-of-traced.
