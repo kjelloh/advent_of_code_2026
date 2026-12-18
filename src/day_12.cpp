@@ -153,6 +153,250 @@ size_t to_shortest_path(size_t S,RoomEdge entry_edge,grid_t const& grid,RoomEdge
     return best;
 }
 
+std::optional<size_t> to_shortest_path(char trace,grid_t const& grid) {
+    size_t S = grid.size();
+    auto NO_PATH = std::numeric_limits<size_t>::max();
+    size_t candidate = std::numeric_limits<size_t>::max();
+    switch (trace) {
+        using ::to_shortest_path; // Make compiler see outer namespace overload!
+        case '|': candidate = to_shortest_path(S,'T',grid,'B');break;
+        case '-': candidate = to_shortest_path(S,'L',grid,'R');break;
+        case 'F': candidate = to_shortest_path(S,'B',grid,'R');break;
+        case '7': candidate = to_shortest_path(S,'L',grid,'B');break;
+        case 'L': candidate = to_shortest_path(S,'T',grid,'R');break;
+        case 'J': candidate = to_shortest_path(S,'L',grid,'T'); break;
+    } // switch trace
+    if (candidate != NO_PATH) return candidate;
+    return std::nullopt;
+}
+
+const auto TRACES = {'-','|','J','L','7','F'};
+
+auto to_pipe = [](char trace) -> std::tuple<RoomEdge,RoomEdge> {
+    switch(trace) {
+        case '-': return {'L','R'}; // left to right
+        case '|': return {'T','B'}; // top to bottom
+        case 'J': return {'L','T'}; // left to top
+        case 'L': return {'T','R'}; // top to right
+        case '7': return {'L','B'}; // left to bottom
+        case 'F': return {'B','R'}; // bottom to right
+    }; // switch trace
+    throw std::runtime_error(std::format("Unknown trace '{}'",trace));
+};
+
+using traced_t = std::map<char,size_t>; // Compressed room into possible trace -> distance
+using seen_t = std::map<std::tuple<char,size_t>,traced_t>; // lookup id,level -> traced_t
+using pos_t = std::tuple<int64_t,int64_t,RoomEdge>; // position r,c and edge
+
+using step_t = std::tuple<size_t,RoomEdge>; // step cost,end edge
+std::vector<step_t> to_steps(pos_t at, traced_t const& traced) {
+    std::vector<step_t> result{};
+    // Which trace is possible from at?
+    auto [r,c,edge] = at;
+    for (auto [trace,cost] : traced) {
+        auto [lhs,rhs] = to_pipe(trace);
+        if (edge == lhs) result.push_back({cost,rhs});
+        else if (edge == rhs) result.push_back({cost,lhs});
+    }
+    return result;
+}
+
+using state_t = std::tuple<pos_t,size_t>;
+
+state_t to_next(state_t current,step_t step) {
+    auto [at,distance] = current;
+    auto const& [r,c,edge] = at;
+    auto [cost,exit_edge] = step;
+    auto target_distance = distance + cost + 1; // +1 to enter adjacent traced
+    auto target_r = r;
+    auto target_c = c;
+    auto target_edge = edge;
+    switch(exit_edge) {
+        case 'L' : 
+            target_edge = 'R';
+            --target_c;
+            break;
+        case 'T' : 
+            target_edge = 'B';
+            --target_r;
+            break;
+        case 'R' : 
+            target_edge = 'L';
+            ++target_c;
+            break;
+        case 'B' : 
+            target_edge = 'T';
+            ++target_r;
+            break;
+    } // switch exit_edge
+    return {{target_r,target_c,target_edge},target_distance};
+}
+
+// DFS - Compress room with id at required level to a traced_t.
+traced_t to_traced(size_t S,char id,size_t level,rooms_t const& rooms, seen_t& seen) {
+    traced_t result{};
+
+    if (seen.contains({id,level})) {
+        return seen.at({id,level});
+    }
+    seen[{id,level}]; // init
+
+    auto const& [recursive,mundane] = rooms.at(id);
+
+    using traceds_grid = std::vector<std::vector<traced_t>>; // grid of traced_t
+
+    if (level==0) {
+        // trace single mundane
+        std::print("\nmundane:{}",mundane);
+        for (auto trace : "-|JL7F") {
+            if (auto maybe_best = to_shortest_path(trace,mundane)) {
+                result[trace] = maybe_best.value();
+            }
+        }
+        std::print("\n'{}' {}",id,result);
+    }
+    else {
+        // level > 0 (expand recursive room 'id' to grid-of-traced, then compress it to new traced)
+
+
+        // first expand
+        traceds_grid grid_of_traced(
+                S
+            ,std::vector<traced_t>(S,traced_t{})
+        );
+        for (uint r=0;r<S;++r) {
+            for (uint c=0;c<S;++c) {
+                char id = recursive[r][c];
+                grid_of_traced[r][c] = to_traced(S,id,level-1,rooms,seen); // recurse
+            }
+        }
+
+        // Then compress it to a new traced
+
+        // try all six possible traces
+        for (char trace : TRACES) {
+            // Dijkstra for trace
+
+            auto [entry_edge,exit_edge] = to_pipe(trace);
+
+            // std::print("\n{} {}:{} -> {}?",level,trace,entry_edge,exit_edge);
+
+            std::map<pos_t,std::tuple<size_t,pos_t>> tracked{}; // pos -> distance, prev
+
+            auto to_grid_start = [](size_t S,RoomEdge edge) -> vec_t {
+                switch(edge) {
+                    case 'L': return {(S-1)/2,0}; 
+                    case 'R': return {(S-1)/2,S-1}; 
+                    case 'T': return {0,(S-1)/2}; 
+                    case 'B': return {S-1,(S-1)/2}; 
+                }; // switch trace
+                throw std::runtime_error(std::format("Unknown edge '{}'",edge));
+
+            };
+            auto [start_r,start_c] = to_grid_start(S,entry_edge);
+            pos_t start_pos{start_r,start_c,entry_edge};
+
+            tracked[start_pos] = std::make_tuple(0,start_pos);
+            using unvisited_t = std::vector<state_t>;
+            auto shortest_distance = [](state_t lhs,state_t rhs){
+                auto [lhs_pos,lhs_dist] = lhs;
+                auto [ros_pos,rhs_dist] = rhs;
+                return lhs_dist < rhs_dist;
+            };
+            std::priority_queue<state_t,unvisited_t,decltype(shortest_distance)> q(shortest_distance);
+
+            state_t start{start_pos,0};
+            q.push(start);
+
+            while (q.size() > 0) {
+                state_t current = q.top(); q.pop();
+
+                // std::print("\n{} {}",level,current);
+
+                auto const& [at,distance] = current;
+
+
+                // Stale?
+                if (auto [tracked_best,tracked_prev] = tracked.at(at); distance != tracked_best) {
+                    // Skip, this candidate has gone stale.
+                    // Dijstra is designed to always explore from tracked best position so far.
+                    // So a popped candidate that differs was once best but is no longer (stale)
+                    // I imagine we could skip all distance > tracked_best?
+                    // But the 'no equal' is supposedly (chatGPT) the semantically more accurate predicate?
+                    continue;
+                }
+
+                auto [r,c,edge] = at;
+
+                // Explore
+                auto traced = grid_of_traced[r][c];
+                for (auto step : to_steps(at,traced)) {
+
+                    // std::print(" step:{}",step);
+
+                    auto [step_cost,step_exit_edge] = step;
+
+                    // There?
+                    if (    (step_exit_edge == exit_edge)
+                        and (      (exit_edge == 'R' and c == S-1)  // right
+                                or (exit_edge == 'B' and r == S-1)  // bottom
+                                or (exit_edge == 'L' and c == 0)    // left
+                                or (exit_edge == 'T' and r == 0)    /* top */ )    ){
+
+                        result[trace] = distance + step_cost;
+                        // std::print("\nEND:{}",at);                                                
+                        break; // Dijkstra, bfs = first END is the best we can do
+                    }
+
+
+                    auto candidate = to_next(current,step);
+                    auto [candidate_pos,candidate_distance] = candidate;
+
+                    // std::print(" candidate:{}",candidate);
+
+                    // Valid?
+                    auto [nr,nc,ne] = candidate_pos;
+                    if (nr < 0) continue;
+                    if (nr > S-1) continue;
+                    if (nc < 0) continue;
+                    if (nc > S-1) continue;
+
+                    // tracked?
+                    if (not tracked.contains(candidate_pos)) {
+                        // init
+                        tracked[candidate_pos] = std::make_tuple(
+                            std::numeric_limits<size_t>::max() 
+                            ,pos_t{}
+                        );
+                    } // if not tracked
+
+                    // Better?
+                    auto& tracked_next = tracked[candidate_pos];
+                    auto& [tracked_best,tracked_prev] = tracked_next; // refs for in-place mutation below
+                    if (candidate_distance < tracked_best) {
+                        tracked_best = candidate_distance; // mutate ref
+                        tracked_prev = at; // mutate ref
+
+                        q.push(candidate);
+
+                        // std::print(" push:{}",candidate);
+
+                    } // if better
+
+                } // for steps
+
+            } // while q
+
+        } // for trace
+
+    }
+
+    seen[{id,level}] = result;
+    std::print("\nto_traced {}:'{}' seen:{} -> traced:{}",level,id,seen.size(),result);
+
+    return result;
+} // to_traced
+
 
 namespace test {
     const char* example_0  = R"(##.####.####.####.####.##
@@ -316,22 +560,6 @@ t9t29t9t29tt22tt9t29tt22t
         return (best == 40);
     } // test_2
 
-    std::optional<size_t> to_shortest_path(char trace,grid_t const& grid) {
-        size_t S = grid.size();
-        auto NO_PATH = std::numeric_limits<size_t>::max();
-        size_t candidate = std::numeric_limits<size_t>::max();
-        switch (trace) {
-            using ::to_shortest_path; // Make compiler see outer namespace overload!
-            case '|': candidate = to_shortest_path(S,'T',grid,'B');break;
-            case '-': candidate = to_shortest_path(S,'L',grid,'R');break;
-            case 'F': candidate = to_shortest_path(S,'B',grid,'R');break;
-            case '7': candidate = to_shortest_path(S,'L',grid,'B');break;
-            case 'L': candidate = to_shortest_path(S,'T',grid,'R');break;
-            case 'J': candidate = to_shortest_path(S,'L',grid,'T'); break;
-        } // switch trace
-        if (candidate != NO_PATH) return candidate;
-        return std::nullopt;
-    }
 
     using best_trace_t = std::tuple<char,size_t>; // trace -> shortest distance
 
@@ -378,233 +606,6 @@ t9t29t9t29tt22tt9t29tt22t
         return true;
     }
 
-    const auto TRACES = {'-','|','J','L','7','F'};
-
-    auto to_pipe = [](char trace) -> std::tuple<RoomEdge,RoomEdge> {
-        switch(trace) {
-            case '-': return {'L','R'}; // left to right
-            case '|': return {'T','B'}; // top to bottom
-            case 'J': return {'L','T'}; // left to top
-            case 'L': return {'T','R'}; // top to right
-            case '7': return {'L','B'}; // left to bottom
-            case 'F': return {'B','R'}; // bottom to right
-        }; // switch trace
-        throw std::runtime_error(std::format("Unknown trace '{}'",trace));
-    };
-
-    using traced_t = std::map<char,size_t>; // Compressed room into possible trace -> distance
-    using seen_t = std::map<std::tuple<char,size_t>,traced_t>; // lookup id,level -> traced_t
-    using pos_t = std::tuple<int64_t,int64_t,RoomEdge>; // position r,c and edge
-
-    using step_t = std::tuple<size_t,RoomEdge>; // step cost,end edge
-    std::vector<step_t> to_steps(pos_t at, traced_t const& traced) {
-        std::vector<step_t> result{};
-        // Which trace is possible from at?
-        auto [r,c,edge] = at;
-        for (auto [trace,cost] : traced) {
-            auto [lhs,rhs] = to_pipe(trace);
-            if (edge == lhs) result.push_back({cost,rhs});
-            else if (edge == rhs) result.push_back({cost,lhs});
-        }
-        return result;
-    }
-
-    using state_t = std::tuple<pos_t,size_t>;
-
-    state_t to_next(state_t current,step_t step) {
-        auto [at,distance] = current;
-        auto const& [r,c,edge] = at;
-        auto [cost,exit_edge] = step;
-        auto target_distance = distance + cost + 1; // +1 to enter adjacent traced
-        auto target_r = r;
-        auto target_c = c;
-        auto target_edge = edge;
-        switch(exit_edge) {
-            case 'L' : 
-                target_edge = 'R';
-                --target_c;
-                break;
-            case 'T' : 
-                target_edge = 'B';
-                --target_r;
-                break;
-            case 'R' : 
-                target_edge = 'L';
-                ++target_c;
-                break;
-            case 'B' : 
-                target_edge = 'T';
-                ++target_r;
-                break;
-        } // switch exit_edge
-        return {{target_r,target_c,target_edge},target_distance};
-    }
-
-    // DFS - Compress room with id at required level to a traced_t.
-    traced_t to_traced(size_t S,char id,size_t level,rooms_t const& rooms, seen_t& seen) {
-        traced_t result{};
-
-        if (seen.contains({id,level})) {
-            return seen.at({id,level});
-        }
-        seen[{id,level}]; // init
-
-        auto const& [recursive,mundane] = rooms.at(id);
-
-        using traceds_grid = std::vector<std::vector<traced_t>>; // grid of traced_t
-
-        if (level==0) {
-           // trace single mundane
-           std::print("\nmundane:{}",mundane);
-            for (auto trace : "-|JL7F") {
-                if (auto maybe_best = to_shortest_path(trace,mundane)) {
-                    result[trace] = maybe_best.value();
-                }
-            }
-            std::print("\n'{}' {}",id,result);
-        }
-        else {
-            // level > 0 (expand recursive room 'id' to grid-of-traced, then compress it to new traced)
-
-
-            // first expand
-            traceds_grid grid_of_traced(
-                 S
-                ,std::vector<traced_t>(S,traced_t{})
-            );
-            for (uint r=0;r<S;++r) {
-                for (uint c=0;c<S;++c) {
-                    char id = recursive[r][c];
-                    grid_of_traced[r][c] = to_traced(S,id,level-1,rooms,seen); // recurse
-                }
-            }
-
-            // Then compress it to a new traced
-
-            // try all six possible traces
-            for (char trace : TRACES) {
-                // Dijkstra for trace
-
-                auto [entry_edge,exit_edge] = to_pipe(trace);
-
-                // std::print("\n{} {}:{} -> {}?",level,trace,entry_edge,exit_edge);
-
-                std::map<pos_t,std::tuple<size_t,pos_t>> tracked{}; // pos -> distance, prev
-
-                auto to_grid_start = [](size_t S,RoomEdge edge) -> vec_t {
-                    switch(edge) {
-                        case 'L': return {(S-1)/2,0}; 
-                        case 'R': return {(S-1)/2,S-1}; 
-                        case 'T': return {0,(S-1)/2}; 
-                        case 'B': return {S-1,(S-1)/2}; 
-                    }; // switch trace
-                    throw std::runtime_error(std::format("Unknown edge '{}'",edge));
-
-                };
-                auto [start_r,start_c] = to_grid_start(S,entry_edge);
-                pos_t start_pos{start_r,start_c,entry_edge};
-
-                tracked[start_pos] = std::make_tuple(0,start_pos);
-                using unvisited_t = std::vector<state_t>;
-                auto shortest_distance = [](state_t lhs,state_t rhs){
-                    auto [lhs_pos,lhs_dist] = lhs;
-                    auto [ros_pos,rhs_dist] = rhs;
-                    return lhs_dist < rhs_dist;
-                };
-                std::priority_queue<state_t,unvisited_t,decltype(shortest_distance)> q(shortest_distance);
-
-                state_t start{start_pos,0};
-                q.push(start);
-
-                while (q.size() > 0) {
-                    state_t current = q.top(); q.pop();
-
-                    // std::print("\n{} {}",level,current);
-
-                    auto const& [at,distance] = current;
-
-
-                    // Stale?
-                    if (auto [tracked_best,tracked_prev] = tracked.at(at); distance != tracked_best) {
-                        // Skip, this candidate has gone stale.
-                        // Dijstra is designed to always explore from tracked best position so far.
-                        // So a popped candidate that differs was once best but is no longer (stale)
-                        // I imagine we could skip all distance > tracked_best?
-                        // But the 'no equal' is supposedly (chatGPT) the semantically more accurate predicate?
-                        continue;
-                    }
-
-                    auto [r,c,edge] = at;
-
-                    // Explore
-                    auto traced = grid_of_traced[r][c];
-                    for (auto step : to_steps(at,traced)) {
-
-                        // std::print(" step:{}",step);
-
-                        auto [step_cost,step_exit_edge] = step;
-
-                        // There?
-                        if (    (step_exit_edge == exit_edge)
-                            and (      (exit_edge == 'R' and c == S-1)  // right
-                                    or (exit_edge == 'B' and r == S-1)  // bottom
-                                    or (exit_edge == 'L' and c == 0)    // left
-                                    or (exit_edge == 'T' and r == 0)    /* top */ )    ){
-
-                            result[trace] = distance + step_cost;
-                            // std::print("\nEND:{}",at);                                                
-                            break; // Dijkstra, bfs = first END is the best we can do
-                        }
-
-
-                        auto candidate = to_next(current,step);
-                        auto [candidate_pos,candidate_distance] = candidate;
-
-                        // std::print(" candidate:{}",candidate);
-
-                        // Valid?
-                        auto [nr,nc,ne] = candidate_pos;
-                        if (nr < 0) continue;
-                        if (nr > S-1) continue;
-                        if (nc < 0) continue;
-                        if (nc > S-1) continue;
-
-                        // tracked?
-                        if (not tracked.contains(candidate_pos)) {
-                            // init
-                            tracked[candidate_pos] = std::make_tuple(
-                                std::numeric_limits<size_t>::max() 
-                                ,pos_t{}
-                            );
-                        } // if not tracked
-
-                        // Better?
-                        auto& tracked_next = tracked[candidate_pos];
-                        auto& [tracked_best,tracked_prev] = tracked_next; // refs for in-place mutation below
-                        if (candidate_distance < tracked_best) {
-                            tracked_best = candidate_distance; // mutate ref
-                            tracked_prev = at; // mutate ref
-
-                            q.push(candidate);
-
-                            // std::print(" push:{}",candidate);
-
-                        } // if better
-
-                    } // for steps
-
-                } // while q
-
-            } // for trace
-
-        }
-
-        seen[{id,level}] = result;
-        std::print("\nto_traced {}:'{}' seen:{} -> traced:{}",level,id,seen.size(),result);
-
-        return result;
-    }
-
     bool test_6(rooms_t const& rooms) {
 
         size_t S = std::get<0>(rooms.at('T')).size(); // awkward, but this is the scaling factor / room side size
@@ -628,6 +629,14 @@ t9t29t9t29tt22tt9t29tt22t
 
 
 } // test
+
+size_t p1(rooms_t const& rooms) {
+    size_t S = std::get<0>(rooms.at('T')).size(); // awkward, but this is the scaling factor / room side size
+    seen_t seen{};
+    auto traced = to_traced(S,'T',9,rooms,seen);
+    if (traced.contains('-')) return traced['-'];
+    else throw std::runtime_error("Found no solution");;
+}
 
 int main(int argc,char * argv[]) {
     std::ifstream in{argv[1]};
@@ -654,6 +663,7 @@ int main(int argc,char * argv[]) {
     // std::print("\ntest_r:{}",test::test_4(rooms));
     // std::print("\ntest_5:{}",test::test_5(rooms));
     // std::print("\ntest_6:{}",test::test_6(rooms));
-    std::print("\ntest_7:{}",test::test_7(rooms));
+    // std::print("\ntest_7:{}",test::test_7(rooms));
+    std::print("\np1:{}",p1(rooms));
     return 0;
 }
