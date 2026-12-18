@@ -258,6 +258,8 @@ std::optional<size_t> to_shortest_path(size_t S,char trace,grid_of_traced_t cons
     pos_t start_pos{start_r,start_c,entry_edge};
 
     tracked[start_pos] = std::make_tuple(0,start_pos);
+
+    // priority queue
     using unvisited_t = std::vector<state_t>;
     auto shortest_distance = [](state_t lhs,state_t rhs){
         auto [lhs_pos,lhs_dist] = lhs;
@@ -272,10 +274,7 @@ std::optional<size_t> to_shortest_path(size_t S,char trace,grid_of_traced_t cons
     while (q.size() > 0) {
         state_t current = q.top(); q.pop();
 
-        // std::print("\n{} {}",level,current);
-
         auto const& [at,distance] = current;
-
 
         // Stale?
         if (auto [tracked_best,tracked_prev] = tracked.at(at); distance != tracked_best) {
@@ -293,8 +292,6 @@ std::optional<size_t> to_shortest_path(size_t S,char trace,grid_of_traced_t cons
         auto traced = grid_of_traced[r][c];
         for (auto step : to_steps(at,traced)) {
 
-            // std::print(" step:{}",step);
-
             auto [step_cost,step_exit_edge] = step;
 
             // There?
@@ -305,15 +302,12 @@ std::optional<size_t> to_shortest_path(size_t S,char trace,grid_of_traced_t cons
                         or (exit_edge == 'T' and r == 0)    /* top */ )    ){
 
                 best = distance + step_cost;
-                // std::print("\nEND:{}",at);                                                
                 break; // Dijkstra, bfs = first END is the best we can do
             }
 
 
             auto candidate = to_next(current,step);
             auto [candidate_pos,candidate_distance] = candidate;
-
-            // std::print(" candidate:{}",candidate);
 
             // Valid?
             auto [nr,nc,ne] = candidate_pos;
@@ -337,11 +331,7 @@ std::optional<size_t> to_shortest_path(size_t S,char trace,grid_of_traced_t cons
             if (candidate_distance < tracked_best) {
                 tracked_best = candidate_distance; // mutate ref
                 tracked_prev = at; // mutate ref
-
                 q.push(candidate);
-
-                // std::print(" push:{}",candidate);
-
             } // if better
 
         } // for steps
