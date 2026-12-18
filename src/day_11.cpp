@@ -142,8 +142,18 @@ namespace p2 {
         // return sorted
         std::ranges::sort(intervals);
 
-        // TODO: Merge adjacent intervals
+        // TODO: Merge (Coalesce?) adjacent intervals
 
+    }
+
+    void print_intervals(intervals_t const& intervals) {
+        std::print("\n[");
+        for (int i=0;i<intervals.size();++i) {
+            auto interval = intervals[i];
+            auto [begin,end] = interval;
+            std::print("\n  {}[{},{})",(i==0)?" ":",",begin,end);
+        }
+        std::print("\n]");
     }
 
         // Test example
@@ -181,7 +191,7 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
         for (auto in : expected) {
             extend_intervals(intervals,in);
         }
-        std::print("\nintervals:{}",intervals);
+        print_intervals(intervals);
         return false;
     }
 

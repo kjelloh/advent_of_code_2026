@@ -108,6 +108,160 @@ ANyhow, I now get a print of the intervals the known values represent.
 intervals:[(412, 413), (415, 417), (421, 425), (429, 431), (433, 434), (438, 439), (441, 443), (447, 451), (455, 457), (459, 461), (463, 465), (469, 473), (477, 479), (481, 482), (486, 487), (489, 491), (495, 499), (503, 505), (507, 508)]
 ```
 
+It seems the operation I lack in my extend intervals function is called 'coalesce intervals'?
+
+* So far I have aimed for a sorted, disjoint, non-adjacent list of intervals.
+* chatGPT seems to think coalesce is the proper term to 'clean up' intervals after mutation?
+* But if I google I get the impression coalesce is more something used in Database SQL?
+* I wonder if I should go with merge after all?
+* On the other hand [Wikipedia Coalescing (computer science)](https://en.wikipedia.org/wiki/Coalescing_(computer_science))
+* Seems to refer to keeping free memory blocks as large as possible after free?
+* So this seems to rime very well with my intervals needs?
+
+I think I got a valuable hint from chatGPT about a way to process intervals?
+
+```cpp
+void extend_intervals(intervals_t& intervals, int64_t value) {
+    auto it = intervals.begin();
+
+    while (it != intervals.end() && it->second < value) {
+        ++it;
+    }
+
+    if (it == intervals.end()) {
+        intervals.emplace_back(value, value + 1);
+        return;
+    }
+
+    if (it->first <= value && value < it->second) {
+        return;
+    }
+
+    if (it->second == value) {
+        ++it->second;
+    }
+    else if (it->first == value + 1) {
+        --it->first;
+    }
+    else {
+        intervals.insert(it, {value, value + 1});
+        return;
+    }
+
+    // Merge adjacent intervals.
+    auto next = std::next(it);
+
+    while (next != intervals.end() && it->second >= next->first) {
+        it->second = std::max(it->second, next->second);
+        next = intervals.erase(next);
+    }
+}
+```
+
+I find it inspiring and insightful as it keeps intervals sorted and also merge adjacent in-place.
+
+* And the erase inside the loop seems to be used to make the loop on-tracks on mutated vector?
+
+WAIT! It is actually worth looking into!
+
+```cpp
+while (next != intervals.end() && it->second >= next->first) {
+    it->second = std::max(it->second, next->second);
+    next = intervals.erase(next);
+}
+```
+
+* Will loop until next is intervals end ok.
+* BUT: My intervals is NOT a pair (which the code seems to assume?)
+* Also: The loop only attends to a single adjacent (after single value extend)
+
+What if I need to extend with an interval?
+
+* Which I expect I will have too?
+
+I now got more interesting code suggestions from chatGPT.
+
+```cpp
+void coalesce_intervals(intervals_t& intervals) {
+    if (intervals.empty())
+        return;
+
+    std::ranges::sort(intervals);
+
+    auto out = intervals.begin();
+
+    for (auto it = std::next(out); it != intervals.end(); ++it) {
+        auto& [begin, end] = *out;
+        auto& [next_begin, next_end] = *it;
+
+        if (next_begin <= end) {
+            end = std::max(end, next_end);
+        }
+        else {
+            ++out;
+            *out = *it;
+        }
+    }
+
+    intervals.erase(std::next(out), intervals.end());
+}
+```
+
+With this I can make single value extend and interval extend using the same flow?
+
+```cpp
+void extend_intervals(intervals_t& intervals, interval_t interval) {
+    intervals.push_back(interval);
+    coalesce_intervals(intervals);
+}
+
+void extend_intervals(intervals_t& intervals, int64_t value) {
+    intervals.emplace_back(value, value + 1);
+    coalesce_intervals(intervals);
+}
+```
+
+Now I feel I should also make me a helper to print the intervals as closed-open?
+
+```cpp
+    void print_intervals(intervals_t const& intervals) {
+        std::print("\n[");
+        for (int i=0;i<intervals.size();++i) {
+            auto interval = intervals[i];
+            auto [begin,end] = interval;
+            std::print("\n  {}[{},{})",(i==0)?" ":",",begin,end);
+        }
+        std::print("\n]");
+    }
+```
+
+* A nice touch is that it lists with separating ',' before each new member (as I like it).
+* And with ```[begin,end)``` to indicate closed-open (So I remember when reading)
+
+```text
+[
+   [412,413)
+  ,[415,417)
+  ,[421,425)
+  ,[429,431)
+  ,[433,434)
+  ,[438,439)
+  ,[441,443)
+  ,[447,451)
+  ,[455,457)
+  ,[459,461)
+  ,[463,465)
+  ,[469,473)
+  ,[477,479)
+  ,[481,482)
+  ,[486,487)
+  ,[489,491)
+  ,[495,499)
+  ,[503,505)
+  ,[507,508)
+]
+```
+
 ## 20261214
 
 I realized that all conditions can be rewritten on the same form above-or-below-splitpoint.
