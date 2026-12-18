@@ -262,6 +262,47 @@ Now I feel I should also make me a helper to print the intervals as closed-open?
 ]
 ```
 
+Now, can I make this work?
+
+I took the program execute for single input value and made one that took intervals instead.
+
+```cpp
+    intervals_t eval(intervals_t& in,instr_t const& instr) {
+        // TODO: What happens to intervals by the instruction?
+        return in;
+    }
+
+    bool do_eval(intervals_t& in,instr_t const& instr) {
+        // TODO: How can we determine if (what) intervals gets evaluated?
+        return false;
+    }
+
+    using path_t = std::vector<std::string>;
+    std::tuple<intervals_t,path_t> execute(intervals_t in,program_t const& program,size_t start=0) {
+        auto out = in;
+        path_t path{};
+        for (int i=start;i<program.size();++i) {
+            auto instr = program[i];
+            auto candidate = eval(in,instr);
+            if (do_eval(in,instr)) {
+                out = candidate;
+                path.push_back(std::format("{}",in));
+            }
+            else {
+                path.push_back(std::format("!{}",in));
+            }
+            in = out;
+        }
+        path.push_back(std::format("{}",out));
+        return std::make_tuple(out,path);
+    } // execute
+
+```
+
+Now maybe that was one step to big to begin with?
+
+* Maybe I should first try executing with a single interval?
+
 ## 20261214
 
 I realized that all conditions can be rewritten on the same form above-or-below-splitpoint.

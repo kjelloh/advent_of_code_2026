@@ -186,12 +186,49 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
         return false;
     }
 
-    bool test_1(program_t const& program) {
-        intervals_t intervals{};
-        for (auto in : expected) {
-            extend_intervals(intervals,in);
+    intervals_t eval(intervals_t& in,instr_t const& instr) {
+        // TODO: What happens to intervals by the instruction?
+        return in;
+    }
+
+    bool do_eval(intervals_t& in,instr_t const& instr) {
+        // TODO: How can we determine if (what) intervals gets evaluated?
+        return false;
+    }
+
+    using path_t = std::vector<std::string>;
+    std::tuple<intervals_t,path_t> execute(intervals_t in,program_t const& program,size_t start=0) {
+        auto out = in;
+        path_t path{};
+        for (int i=start;i<program.size();++i) {
+            auto instr = program[i];
+            auto candidate = eval(in,instr);
+            if (do_eval(in,instr)) {
+                out = candidate;
+                path.push_back(std::format("{}",in));
+            }
+            else {
+                path.push_back(std::format("!{}",in));
+            }
+            in = out;
         }
-        print_intervals(intervals);
+        path.push_back(std::format("{}",out));
+        return std::make_tuple(out,path);
+    } // execute
+
+
+    bool test_1(program_t const& program) {
+        intervals_t in{};
+        for (auto value : expected) {
+            extend_intervals(in,value);
+        }
+        print_intervals(in);
+
+        for (auto const& interval : in) {
+            std::print("\n\n{}",interval);
+            auto [out,path] = execute(intervals_t{interval},program);
+            std::print("\n  {}",path);
+        }
         return false;
     }
 
