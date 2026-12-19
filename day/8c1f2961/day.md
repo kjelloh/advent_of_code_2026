@@ -51,6 +51,178 @@ instr:0
   out:[(412, 413)]
 ```
 
+* So we see the whole range fall into the 'transform range' (below 460)
+
+It seems we need to re-design the current execution code.
+
+```cpp
+    auto candidate = eval(in,instr);
+    if (do_eval(in,instr)) {
+        out = candidate;
+        std::print("\n  transformed");
+    }
+    else {
+        out = in;
+        std::print("\n  untouched");
+    }
+```
+
+We need something that does something to the intervals?
+
+* eval shall only be applied to the intervals in the 'do modify' intervals?
+* And the intervals not affected shall be 'untouched'.
+
+How can we talk about this?
+
+* We have the in intervals.
+* It seems we need to first split into two sub-sets?
+
+    * One subset for the intervals to modify?
+    * And the other subset for the intervals to leave untouched?
+
+Let's try to write the code like that and see what we get?
+
+* We can make a function that splits the in intervals?
+
+```cpp
+
+    std::tuple<intervals_t,intervals_t> to_split(intervals_t const& in,instr_t const& instr) {
+        return {{},{}};
+    }
+
+    // ...
+
+    // execute
+        // ...
+        auto [to_modify,untouched] = to:split(in,instr);
+        // ...
+
+```
+
+* Now we can modify only the intervals affected by instruction
+
+I now needed the 'coalesce' function to merge the mutated intervals with the untouched ones.
+
+* But the algorithm I got from chatGPT needed some examination to make sense of?!
+
+```cpp
+    void coalesce_intervals(intervals_t& intervals) {
+        if (intervals.empty()) return;
+
+        std::ranges::sort(intervals); // Ensure sorted
+
+        auto out = intervals.begin(); // start
+
+        // iterate out+1,end
+        for (auto it = out + 1; it != intervals.end(); ++it) {
+            auto& [begin, end] = *out;
+            auto& [next_begin, next_end] = *it;
+
+            if (next_begin <= end) {
+                // adjacent or overlaps
+                // Shove end to next end
+                end = std::max(end, next_end);
+            }
+            else {
+                // next is its own thing
+                ++out; // move out to next
+                *out = *it; // mutate next to next - WHAT?
+            }
+        }
+
+        // erase last out if it was consumed by previous adjacent or overlapping interval:s
+        intervals.erase(std::next(out), intervals.end());
+    }
+```
+
+* I see that we have to iterators out and it.
+* out seems to always point at the next unique interval?
+    * It moves to 'it' when the interval it points at is separate.
+* But 'it' moves each loop.
+    * So 'it' is always at the interval to investigate.
+    * And out always points at current last unique interval.
+* This explains the last erase.
+    * It is there to remove all intervals above out that has been examined.
+    * So if out is NOT at the last interval here, all above out is now stale (consumed into lower intervals)
+
+I think I want to use other names to express this more clearly?
+
+```cpp
+    // In-place compact intervals to only unique intervals
+    void coalesce_intervals(intervals_t& intervals) {
+        if (intervals.empty()) return;
+
+        std::ranges::sort(intervals); // Sort on begin, then end
+
+        auto last_unique = intervals.begin(); // working surviving interval
+
+        // Invariant: Everything from intervals.begin() through last_unique
+        //            contains the coalesced result so far
+
+        // Iterate merge candidates
+        for (auto candidate = last_unique + 1; candidate != intervals.end(); ++candidate) {
+            auto& [_, last_unique_end] = *last_unique;
+            auto& [candidate_begin, candidate_end] = *candidate;
+
+            // candidate extends?
+            if (candidate_begin <= last_unique_end) {
+                // Yes (extend to largest end)
+                last_unique_end = std::max(last_unique_end, candidate_end);
+            }
+            else {
+                // No (use candidate as next last unique)
+                ++last_unique;
+                // assign
+                *last_unique = *candidate;
+            }
+        }
+
+        // Erase unconsumed candidate tail
+        intervals.erase(last_unique+1, intervals.end());
+    } // coalesce_intervals
+
+```
+
+* This expresses the algorithm 'in-place' compaction of sorted intervals.
+* I chose to use '_' placeholder for unused last_unique begin (We do not need to adjust it)
+
+Now I can implement extend_intervals to assemble modified and untouched intervals.
+
+* I worked with the proposal I got yesterday and came up with something I understand.
+
+```cpp
+    void extend_intervals(intervals_t& intervals, interval_t new_interval) {
+        // Tuple begin,end lexicographical order makes lower_bound work as we want
+        auto iter = std::ranges::lower_bound(
+             intervals
+            ,new_interval
+        );
+        intervals.insert(iter,new_interval);
+        coalesce_intervals(intervals);
+    }
+
+    void extend_intervals(intervals_t& intervals, int64_t new_value) {
+        return extend_intervals(
+             intervals
+            ,make_interval(new_value,new_value+1)
+        );
+    }
+
+```
+
+With 'insert sorted' I could remove sort from the coalesce function.
+
+So now I can merge the modified and untouched ranges.
+
+```cpp
+// for instr in program
+    // ...
+    out = do_eval(to_modify,instr);
+    for (auto const& interval : untouched) {
+        extend_intervals(out,interval);
+    }
+    // ...
+```
 
 ## 20261218
 

@@ -117,33 +117,55 @@ namespace p2 {
     }
 
     using intervals_t = std::vector<interval_t>;
-    void extend_intervals(intervals_t& intervals,int64_t value) {
-        // Assume sorted
-        bool consumed{false};
-        for (auto& interval : intervals) {
-            auto& [begin,end] = interval;
-            if (value == begin-1) {
-                --begin;
-                consumed=true;
+
+    // In-place compact intervals to only unique intervals
+    void coalesce_intervals(intervals_t& intervals) {
+        if (intervals.empty()) return;
+
+        // Assume sorted on begin, then end (See extend functions)
+
+        auto last_unique = intervals.begin(); // working surviving interval
+
+        // Invariant: Everything from intervals.begin() through last_unique
+        //            contains the coalesced result so far
+
+        // Iterate merge candidates
+        for (auto candidate = last_unique + 1; candidate != intervals.end(); ++candidate) {
+            auto& [_, last_unique_end] = *last_unique;
+            auto& [candidate_begin, candidate_end] = *candidate;
+
+            // candidate extends?
+            if (candidate_begin <= last_unique_end) {
+                // Yes (extend to largest end)
+                last_unique_end = std::max(last_unique_end, candidate_end);
             }
-            else if (value==end) {
-                ++end;
-                consumed=true;
+            else {
+                // No (use candidate as next last unique)
+                ++last_unique;
+                // assign
+                *last_unique = *candidate;
             }
-            else if (begin <= value and value < end) {
-                consumed = true;
-            }
-            if (consumed) break;
         }
-        if (not consumed) {
-            intervals.push_back({value,value+1});
-        }
 
-        // return sorted
-        std::ranges::sort(intervals);
+        // Erase unconsumed candidate tail
+        intervals.erase(last_unique+1, intervals.end());
+    } // coalesce_intervals
 
-        // TODO: Merge (Coalesce?) adjacent intervals
+    void extend_intervals(intervals_t& intervals, interval_t new_interval) {
+        // Tuple begin,end lexicographical order makes lower_bound work as we want
+        auto iter = std::ranges::lower_bound(
+             intervals
+            ,new_interval
+        );
+        intervals.insert(iter,new_interval);
+        coalesce_intervals(intervals);
+    }
 
+    void extend_intervals(intervals_t& intervals, int64_t new_value) {
+        return extend_intervals(
+             intervals
+            ,make_interval(new_value,new_value+1)
+        );
     }
 
     void print_intervals(intervals_t const& intervals) {
@@ -191,9 +213,13 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
         return in;
     }
 
-    bool do_eval(intervals_t& in,instr_t const& instr) {
+    intervals_t do_eval(intervals_t const& in,instr_t const& instr) {
         // TODO: How can we determine if (what) intervals gets evaluated?
-        return false;
+        return {};
+    }
+
+    std::tuple<intervals_t,intervals_t> to_split(intervals_t const& in,instr_t const& instr) {
+        return {{},{}};
     }
 
     using path_t = std::vector<std::string>;
@@ -204,15 +230,14 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
             std::print("\n\ninstr:{}",i);
             auto instr = program[i];
             std::print("\n  in:{} \n  {}",in,instr);
-            auto candidate = eval(in,instr);
-            if (do_eval(in,instr)) {
-                out = candidate;
-                std::print("\n  transformed");
+
+            auto [to_modify,untouched] = to_split(in,instr);
+
+            out = do_eval(to_modify,instr);
+            for (auto const& interval : untouched) {
+                extend_intervals(out,interval);
             }
-            else {
-                out = in;
-                std::print("\n  untouched");
-            }
+
             std::print("\n  out:{}",out);
             in = out;
 
