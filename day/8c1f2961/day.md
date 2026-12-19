@@ -372,6 +372,66 @@ Now chatGPT suggest adjusting Y so it works for 'acc > Y'
 
 But still, this is confusing?
 
+I tried to write it more explicit.
+
+```cpp
+    // tuple to_modify,untouched
+    std::tuple<intervals_t,intervals_t> to_split(intervals_t const& in,instr_t const& instr) {
+
+        intervals_t to_modify{};
+        intervals_t untouched{};
+
+        if (instr.size() <= 5) return {{},in};
+
+        {
+            intervals_t lower{};
+            intervals_t upper{};
+
+            //  5  6  7  8  
+            // if acc op Y
+            int64_t Y = stoll(instr[8]);
+            char op = instr[7][0];
+            for (auto const& interval : in) {
+                auto const& [begin,end] = interval;
+
+                // interval [10,20) Y=20 ALL 10..19 is in lower
+                if (end <= Y) lower.push_back(interval);
+                else if (begin > Y) upper.push_back(interval); // Wll in interval > Y
+                else {
+                    // begin <= Y and Y < end
+                    if (op == '<') {
+                        // Y excluded in lower, included in upper
+                        // Makes to_modify exclude Y
+                        lower.push_back(make_interval(begin,Y)); // Exclude Y
+                        upper.push_back(make_interval(Y,end)); // Include Y
+                    }
+                    else {
+                        // Y INCLUDED in lower, EXCLUDED in upper
+                        // Makes swap correctly have to_modify exclude Y
+                        lower.push_back(make_interval(begin,Y+1)); // Include Y
+                        upper.push_back(make_interval(Y+1,end)); // Exclude Y
+                    }
+                }
+            }
+
+            to_modify = std::move(lower);
+            untouched = std::move(upper);
+            if (op == '>') std::swap(to_modify,untouched);
+
+        }
+
+        return {to_modify,untouched};
+    } // to_split
+```
+
+* I asked chatGPT and first it said I still had an off-by-one error.
+* Then is reasoned step-by-step and concluded that actually, this seems correct?
+
+I suppose I will get the chance to debug this later?
+
+* I am too lazy to write explicit test for this!
+* Maybe I should?
+* What would it take?
 
 ## 20261218
 

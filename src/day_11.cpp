@@ -243,8 +243,18 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
                 else if (begin > Y) upper.push_back(interval); // Wll in interval > Y
                 else {
                     // begin <= Y and Y < end
-                    lower.push_back(make_interval(begin,Y)); // Exclude Y
-                    upper.push_back(make_interval(Y,end)); // Include Y
+                    if (op == '<') {
+                        // Y excluded in lower, included in upper
+                        // Makes to_modify exclude Y
+                        lower.push_back(make_interval(begin,Y)); // Exclude Y
+                        upper.push_back(make_interval(Y,end)); // Include Y
+                    }
+                    else {
+                        // Y INCLUDED in lower, EXCLUDED in upper
+                        // Makes swap correctly have to_modify exclude Y
+                        lower.push_back(make_interval(begin,Y+1)); // Include Y
+                        upper.push_back(make_interval(Y+1,end)); // Exclude Y
+                    }
                 }
             }
 
