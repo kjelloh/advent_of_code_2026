@@ -197,23 +197,29 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
     }
 
     using path_t = std::vector<std::string>;
-    std::tuple<intervals_t,path_t> execute(intervals_t in,program_t const& program,size_t start=0) {
-        auto out = in;
+    intervals_t execute(intervals_t in,program_t const& program,size_t start=0) {
+        intervals_t out{};
         path_t path{};
         for (int i=start;i<program.size();++i) {
+            std::print("\n\ninstr:{}",i);
             auto instr = program[i];
+            std::print("\n  in:{} \n  {}",in,instr);
             auto candidate = eval(in,instr);
             if (do_eval(in,instr)) {
                 out = candidate;
-                path.push_back(std::format("{}",in));
+                std::print("\n  transformed");
             }
             else {
-                path.push_back(std::format("!{}",in));
+                out = in;
+                std::print("\n  untouched");
             }
+            std::print("\n  out:{}",out);
             in = out;
+
+            if (i==0) break; // Explore restricted number of steps
         }
         path.push_back(std::format("{}",out));
-        return std::make_tuple(out,path);
+        return out;
     } // execute
 
 
@@ -224,10 +230,12 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
         }
         print_intervals(in);
 
-        for (auto const& interval : in) {
+        for (uint i=0;i<in.size();++i) {
+            auto const& interval = in[i];
             std::print("\n\n{}",interval);
-            auto [out,path] = execute(intervals_t{interval},program);
-            std::print("\n  {}",path);
+            auto out = execute(intervals_t{interval},program);
+
+            if (i==0) break; // Explore a restricted number of intervals
         }
         return false;
     }

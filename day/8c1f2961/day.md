@@ -1,5 +1,57 @@
 # --- Day 11: Sprawling Warehouse ---
 
+## 20261219
+
+I think I have grasped a bit more about this puzzle?
+
+* If we have a wanted set of intervals to be produced by an  instruction.
+* The the instruction will produce parts of them from the instruction itself.
+    * That is, all values that passes the check will be transformed.
+    * Which we can model as a transformation of the input intervals 'in range' by the predicate.
+* The other part comes from intervals passing though untouched.
+    * That is, for all values that is caught by the check will pass through unchanged.
+    * Which we can model as 'cutting out' the intervals that is in the 'uncaught' range?
+
+OK, I am building an understanding and terminology to be able to talk about the algorithm we are after?
+
+But first, lets see what we get if we build a program executor that processes intervals.
+
+* I added breaks to run only up to selected steps of the program and on selected input intervals.
+
+```cpp
+
+    // execute
+
+    for (int i=start;i<program.size();++i) {
+        // ...
+        if (i==0) break; // Explore restricted number of steps
+        ...
+
+    }
+
+
+    // for intervals
+    for (uint i=0;i<in.size();++i) {
+        auto const& interval = in[i];
+        std::print("\n\n{}",interval);
+        auto out = execute(intervals_t{interval},program);
+
+        if (i==0) break; // Explore a restricted number of intervals
+    }
+
+```
+
+This allowd me to focus on the first interval and the first instruction in the program.
+
+```text
+instr:0
+  in:[(412, 413)] 
+  ["acc", "=", "acc", "+", "48", "if", "acc", "<", "460"]
+  untouched
+  out:[(412, 413)]
+```
+
+
 ## 20261218
 
 Although it is late in the evening I am now inspired to pick this problem apart.
