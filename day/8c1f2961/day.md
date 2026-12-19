@@ -524,6 +524,36 @@ true
 * The untouched remains [(470, 480)]
 * So the coalesced is then [(468, 480)] ok
 
+I now let the program run another instruction.
+
+* And found one of my NORMAL buds (mirror thinking)
+* The to_split returned in as untouched instead of to_modify for instruction without condition!
+
+```cpp
+        // if (instr.size() <= 5) return {{},in};
+        if (instr.size() <= 5) return {in,{}};
+```
+
+But now second instruction runs ok too.
+
+```text
+instr:0
+  in:[(412, 413)] 
+  ["acc", "=", "acc", "+", "48", "if", "acc", "<", "460"]
+  [(412, 413)],[]
+  [(460, 461)]
+  out:[(460, 461)]
+
+instr:1
+  in:[(460, 461)] 
+  ["acc", "=", "1538", "-", "acc"]
+  [(460, 461)],[]
+  [(1078, 1077)]
+  out:[(1078, 1077)]
+```
+
+I wonder if the whole program will run to 2026 now?
+
 ## 20261218
 
 Although it is late in the evening I am now inspired to pick this problem apart.

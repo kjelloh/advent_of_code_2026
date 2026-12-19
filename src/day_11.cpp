@@ -239,7 +239,7 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
         intervals_t to_modify{};
         intervals_t untouched{};
 
-        if (instr.size() <= 5) return {{},in};
+        if (instr.size() <= 5) return {in,{}};
 
         {
             intervals_t lower{};
@@ -301,7 +301,7 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
             std::print("\n  out:{}",out);
             in = out;
 
-            if (i==0) break; // Explore restricted number of steps
+            if (i==1) break; // Explore restricted number of steps
         }
         path.push_back(std::format("{}",out));
         return out;
@@ -375,8 +375,8 @@ int main(int argc,char* argv[]) {
     else {
         // part 2
 
-        // p2::test_1(program);
-        std::print("\n{}",p2::test_2());
+        p2::test_1(program);
+        // std::print("\n{}",p2::test_2());
 
     }
     
