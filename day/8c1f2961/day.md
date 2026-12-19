@@ -224,6 +224,52 @@ So now I can merge the modified and untouched ranges.
     // ...
 ```
 
+No we can tackle split?
+
+* I made a 'naive' one first?
+
+```cpp
+    std::tuple<intervals_t,intervals_t> to_split(intervals_t in,instr_t const& instr) {
+        std::tuple<intervals_t,intervals_t> result{};
+        if (instr.size() > 5) {
+            // if acc ...
+            int64_t Y = stoll(instr[8]);
+            if (instr[7] == "<") {
+                // acc < Y
+                // std::partition, std::lower_bound, std::upper_bound?
+                auto iter = std::partition(
+                     in.begin()
+                    ,in.end()
+                    ,[Y](auto const& interval){
+                        auto const& [begin,end] = interval;
+                        return begin < Y; // Before partition point
+                    }
+                );
+                result = {intervals_t(in.begin(),iter),intervals_t(iter,in.end())};
+            }
+            else {
+                // acc > Y
+                // std::partition, std::lower_bound, std::upper_bound?
+                auto iter = std::partition(
+                     in.begin()
+                    ,in.end()
+                    ,[Y](auto const& interval){
+                        auto const& [begin,end] = interval;
+                        return begin > Y; // Before partition point
+                    }
+                );
+                result = {intervals_t(in.begin(),iter),intervals_t(iter,in.end())};
+            }
+        }
+        return result;
+    } // to_split
+```
+
+* It does NOT check for an interval that gets split by Y.
+* I also do now like that the only difference between the cases is the '>' ir '<' of the comparator?
+
+How can I improve on this?
+
 ## 20261218
 
 Although it is late in the evening I am now inspired to pick this problem apart.

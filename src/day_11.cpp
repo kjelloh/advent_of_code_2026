@@ -218,9 +218,40 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
         return {};
     }
 
-    std::tuple<intervals_t,intervals_t> to_split(intervals_t const& in,instr_t const& instr) {
-        return {{},{}};
-    }
+    std::tuple<intervals_t,intervals_t> to_split(intervals_t in,instr_t const& instr) {
+        std::tuple<intervals_t,intervals_t> result{};
+        if (instr.size() > 5) {
+            // if acc ...
+            int64_t Y = stoll(instr[8]);
+            if (instr[7] == "<") {
+                // acc < Y
+                // std::partition, std::lower_bound, std::upper_bound?
+                auto iter = std::partition(
+                     in.begin()
+                    ,in.end()
+                    ,[Y](auto const& interval){
+                        auto const& [begin,end] = interval;
+                        return begin < Y; // Before partition point
+                    }
+                );
+                result = {intervals_t(in.begin(),iter),intervals_t(iter,in.end())};
+            }
+            else {
+                // acc > Y
+                // std::partition, std::lower_bound, std::upper_bound?
+                auto iter = std::partition(
+                     in.begin()
+                    ,in.end()
+                    ,[Y](auto const& interval){
+                        auto const& [begin,end] = interval;
+                        return begin > Y; // Before partition point
+                    }
+                );
+                result = {intervals_t(in.begin(),iter),intervals_t(iter,in.end())};
+            }
+        }
+        return result;
+    } // to_split
 
     using path_t = std::vector<std::string>;
     intervals_t execute(intervals_t in,program_t const& program,size_t start=0) {
