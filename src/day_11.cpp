@@ -214,43 +214,47 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
     }
 
     intervals_t do_eval(intervals_t const& in,instr_t const& instr) {
-        // TODO: How can we determine if (what) intervals gets evaluated?
-        return {};
+        // Assumer in is already split
+
+        return in; // Dummy
     }
 
-    std::tuple<intervals_t,intervals_t> to_split(intervals_t in,instr_t const& instr) {
-        std::tuple<intervals_t,intervals_t> result{};
-        if (instr.size() > 5) {
-            // if acc ...
+    // tuple to_modify,untouched
+    std::tuple<intervals_t,intervals_t> to_split(intervals_t const& in,instr_t const& instr) {
+
+        intervals_t to_modify{};
+        intervals_t untouched{};
+
+        if (instr.size() <= 5) return {{},in};
+
+        {
+            intervals_t lower{};
+            intervals_t upper{};
+
+            //  5  6  7  8  
+            // if acc op Y
             int64_t Y = stoll(instr[8]);
-            if (instr[7] == "<") {
-                // acc < Y
-                // std::partition, std::lower_bound, std::upper_bound?
-                auto iter = std::partition(
-                     in.begin()
-                    ,in.end()
-                    ,[Y](auto const& interval){
-                        auto const& [begin,end] = interval;
-                        return begin < Y; // Before partition point
-                    }
-                );
-                result = {intervals_t(in.begin(),iter),intervals_t(iter,in.end())};
+            char op = instr[7][0];
+            for (auto const& interval : in) {
+                auto const& [begin,end] = interval;
+
+                // interval [10,20) Y=20 ALL 10..19 is in lower
+                if (end <= Y) lower.push_back(interval);
+                else if (begin > Y) upper.push_back(interval); // Wll in interval > Y
+                else {
+                    // begin <= Y and Y < end
+                    lower.push_back(make_interval(begin,Y)); // Exclude Y
+                    upper.push_back(make_interval(Y,end)); // Include Y
+                }
             }
-            else {
-                // acc > Y
-                // std::partition, std::lower_bound, std::upper_bound?
-                auto iter = std::partition(
-                     in.begin()
-                    ,in.end()
-                    ,[Y](auto const& interval){
-                        auto const& [begin,end] = interval;
-                        return begin > Y; // Before partition point
-                    }
-                );
-                result = {intervals_t(in.begin(),iter),intervals_t(iter,in.end())};
-            }
+
+            to_modify = std::move(lower);
+            untouched = std::move(upper);
+            if (op == '>') std::swap(to_modify,untouched);
+
         }
-        return result;
+
+        return {to_modify,untouched};
     } // to_split
 
     using path_t = std::vector<std::string>;
@@ -263,8 +267,9 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
             std::print("\n  in:{} \n  {}",in,instr);
 
             auto [to_modify,untouched] = to_split(in,instr);
-
+            std::print("\n  {},{}",to_modify,untouched);
             out = do_eval(to_modify,instr);
+            std::print("\n  {}",out);
             for (auto const& interval : untouched) {
                 extend_intervals(out,interval);
             }

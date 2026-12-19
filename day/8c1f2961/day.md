@@ -270,6 +270,109 @@ No we can tackle split?
 
 How can I improve on this?
 
+* I asked chatGPT to understand the split a little deeper.
+* I now understand that std::partition is NOT what I want
+
+    * It does NOT preserve my interval ordering (it just swaps in-place to create the partition around the pivot.
+
+* And a I already realized it dow not handle when Y splits an interval.
+
+So chatGPT gave me some suggestions.
+
+* It proposed a common split_at that just splits into lower and upper.
+* I am not sure though as I also need to keep track of if I am to leave lower or upper untouched?
+
+I think I start with a plain loop to find where the pivot actually is.
+
+```cpp
+    // tuple to_modify,untouched
+    std::tuple<intervals_t,intervals_t> to_split(intervals_t const& in,instr_t const& instr) {
+
+        intervals_t to_modify{};
+        intervals_t untouched{};
+
+        if (instr.size() <= 5) return {{},in};
+
+        {
+            intervals_t lower{};
+            intervals_t upper{};
+
+            //  5  6  7  8  
+            // if acc op Y
+            int64_t Y = stoll(instr[8]);
+            char op = instr[7][0];
+            for (auto const& interval : in) {
+                auto const& [begin,end] = interval;
+
+                // interval [10,20) Y=20 ALL 10..19 is in lower
+                if (end <= Y) lower.push_back(interval);
+                else if (begin > Y) upper.push_back(interval); // Wll in interval > Y
+                else {
+                    // begin <= Y and Y < end
+                    lower.push_back(make_interval(begin,Y)); // exclude Y
+                    upper.push_back(make_interval(Y+1,end)); // Exclude Y
+                }
+            }
+
+            to_modify = std::move(lower);
+            untouched = std::move(upper);
+            if (op == '>') std::swap(to_modify,untouched);
+
+        }
+
+        return {to_modify,untouched};
+    } // to_split
+
+```
+
+* This was my best first effort 
+* But when asking chatGPT I realize I have an off-by-one problem.
+
+    * For 'acc < Y' we actually need upper to CONTAIN Y and above!
+    * For 'acc > Y' we actually need lower to CONTAIN Y and below!
+
+* The problem I have is to first split into lower and upper as-if by '<'
+
+I now tried this.
+
+```cpp
+        // interval [10,20) Y=20 ALL 10..19 is in lower
+        if (end <= Y) lower.push_back(interval);
+        else if (begin > Y) upper.push_back(interval); // Wll in interval > Y
+        else {
+            // begin <= Y and Y < end
+            lower.push_back(make_interval(begin,Y)); // Exclude Y
+            upper.push_back(make_interval(Y,end)); // Include Y
+        }
+```
+
+* Now for 'acc < Y' we should get lower correct?
+
+    * 'end <= Y' for whole interval lower
+    * 'make_interval(begin,Y)' for part lower (Y excluded)
+    * 'make_interval(Y,end)' for part upper (Y included)
+
+* But what happens for 'acc > Y'?
+
+    * We still split in 'lower < Y' and 'upper >= Y'
+    * The we swap so lower becomes upper (i.e., >= Y)!
+    * That is NOT correct!
+
+Now chatGPT suggest adjusting Y so it works for 'acc > Y'
+
+```cpp
+// Integer comparison: translate > Y into >= Y+1.
+    if (op == '>') {
+        ++Y;
+    }
+```
+
+* Now lower will INCLUDE original Y for '>' and upper will not.
+* So when swapping we get original Y NOT in lower bit in upper
+
+But still, this is confusing?
+
+
 ## 20261218
 
 Although it is late in the evening I am now inspired to pick this problem apart.
