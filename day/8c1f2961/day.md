@@ -433,6 +433,97 @@ I suppose I will get the chance to debug this later?
 * Maybe I should?
 * What would it take?
 
+So I took the time to make a little tester.
+
+```cpp
+    bool test_2() {
+        std::string ps = R"(acc = acc + 48 if acc < 460)";
+        std::istringstream iss{ps};
+        auto program = parse(iss);
+        bool result{true};
+        if (result) {
+            intervals_t in{
+                 {400,410}
+                ,{470,480}
+            };
+            auto out = execute(in,program);
+            result = out == intervals_t{
+                 {448,458}
+                ,{470,480}
+            };
+        }
+        return result;
+    }
+```
+
+And I could not help myself but I also implemented eval.
+
+```cpp
+    intervals_t eval(intervals_t const& in,instr_t const& instr) {
+        intervals_t result = in;
+        for (auto& interval : result) {
+            auto& [begin,end] = interval;
+            begin = ::eval(begin,instr);
+            end = ::eval(end,instr);
+        }
+        return result;
+    }
+```
+
+I did the quick think and just applied part 1 eval on each interval boundaries.
+
+* I winder if I will get in trouble for being inefficient?
+* But works for now.
+
+I quickly discovered something I had not yet wrapped my head around.
+
+* Of course I can get the modified intervals overlap with the untouched ones!
+* So thats why I first tried it on intervals where this did bnot happen.
+
+```text
+instr:0
+  in:[(400, 410), (470, 480)] 
+  ["acc", "=", "acc", "+", "48", "if", "acc", "<", "460"]
+  [(400, 410)],[(470, 480)]
+  [(448, 458)]
+  out:[(448, 458), (470, 480)]
+true
+```
+
+* So below 460 we have to_modify interval (400, 410) (410 is end so 400..409)
+* And above untouched (470,480)
+* So out is the first interval modified to +48 ok.
+* And the second interval is untouched and still its own thing.
+
+But then I tried input intervals where the modified counterpart will overlap with the untouched!
+
+```cpp
+            intervals_t in{
+                 {420,430}
+                ,{470,480}
+            };
+            auto out = execute(in,program);
+            result = out == intervals_t{
+                 {468,480}
+            };
+```
+
+And this also seem to work (but BOY, this REALLY screws with your head!)?
+
+```text
+instr:0
+  in:[(420, 430), (470, 480)] 
+  ["acc", "=", "acc", "+", "48", "if", "acc", "<", "460"]
+  [(420, 430)],[(470, 480)]
+  [(468, 478)]
+  out:[(468, 480)]
+true
+```
+
+* The modified becomes [(468, 478)]
+* The untouched remains [(470, 480)]
+* So the coalesced is then [(468, 480)] ok
+
 ## 20261218
 
 Although it is late in the evening I am now inspired to pick this problem apart.

@@ -5,6 +5,7 @@
 #include <set>
 #include <bitset>
 #include <algorithm>
+#include <sstream>
 
 #include "in_to_string.cpp"
 #include "string_to_lines.cpp"
@@ -25,6 +26,18 @@
 
 using instr_t = std::vector<std::string>;
 using program_t = std::vector<instr_t>;
+
+program_t parse(std::istream& in) {
+    auto s = in_to_string(in);
+    auto lines = string_to_lines(s);
+    program_t program{};
+    for (auto line : lines) {
+        auto tokens = to_splits_view(line,' ');
+        std::vector<std::string> instr{tokens.begin(),tokens.end()};
+        program.push_back(instr);
+    }
+    return program;
+} // parse
 
 bool do_eval(int64_t in,instr_t instr) {
     bool do_eval{true};
@@ -103,7 +116,9 @@ std::tuple<int64_t,path_t> execute(int64_t in,program_t const& program,size_t st
 
 namespace p2 {
     // Part 2
+
     using interval_t = std::tuple<int64_t,int64_t>;
+
     interval_t make_interval(int64_t begin,int64_t end) {
         const int64_t MAX_VALUE = std::numeric_limits<int64_t>::max() - 100;
         const int64_t MIN_VALUE = std::numeric_limits<int64_t>::min() + 100;
@@ -208,15 +223,14 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
         return false;
     }
 
-    intervals_t eval(intervals_t& in,instr_t const& instr) {
-        // TODO: What happens to intervals by the instruction?
-        return in;
-    }
-
-    intervals_t do_eval(intervals_t const& in,instr_t const& instr) {
-        // Assumer in is already split
-
-        return in; // Dummy
+    intervals_t eval(intervals_t const& in,instr_t const& instr) {
+        intervals_t result = in;
+        for (auto& interval : result) {
+            auto& [begin,end] = interval;
+            begin = ::eval(begin,instr);
+            end = ::eval(end,instr);
+        }
+        return result;
     }
 
     // tuple to_modify,untouched
@@ -278,7 +292,7 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
 
             auto [to_modify,untouched] = to_split(in,instr);
             std::print("\n  {},{}",to_modify,untouched);
-            out = do_eval(to_modify,instr);
+            out = eval(to_modify,instr);
             std::print("\n  {}",out);
             for (auto const& interval : untouched) {
                 extend_intervals(out,interval);
@@ -311,22 +325,43 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
         return false;
     }
 
+    bool test_2() {
+        std::string ps = R"(acc = acc + 48 if acc < 460)";
+        std::istringstream iss{ps};
+        auto program = parse(iss);
+        bool result{true};
+        if (result) {
+            intervals_t in{
+                 {400,410}
+                ,{470,480}
+            };
+            auto out = execute(in,program);
+            result = out == intervals_t{
+                 {448,458}
+                ,{470,480}
+            };
+        }
+        if (result) {
+            intervals_t in{
+                 {420,430}
+                ,{470,480}
+            };
+            auto out = execute(in,program);
+            result = out == intervals_t{
+                 {468,480}
+            };
+        }
+        return result;
+    }
+
 
 } // p2
 
 int main(int argc,char* argv[]) {
     std::print("\nHello from day 11");
     std::ifstream in{argv[1]};
-    auto s = in_to_string(in);
-    auto lines = string_to_lines(s);
+    auto program = parse(in);
     int64_t acc{2026};
-    program_t program{};
-    for (auto line : lines) {
-        auto tokens = to_splits_view(line,' ');
-        std::vector<std::string> instr{tokens.begin(),tokens.end()};
-        program.push_back(instr);
-    }
-
     int part = 2;
     if (part == 1) {
         for (auto const& instr : program) {
@@ -340,7 +375,8 @@ int main(int argc,char* argv[]) {
     else {
         // part 2
 
-        p2::test_1(program);
+        // p2::test_1(program);
+        std::print("\n{}",p2::test_2());
 
     }
     
