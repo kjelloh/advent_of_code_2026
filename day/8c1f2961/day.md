@@ -428,6 +428,36 @@ This became MUST nicer!
             if (not sufficient) break;
 ```
 
+Now we generate in all the way back to instruction 6.
+
+After I fixed a logging bug and nicer output I can analyze what went wrong?
+
+```text
+  out:[(2380, 2381), (2383, 2385)] 
+  ["acc", "=", "4773", "-", "acc", "if", "acc", ">", "2385"]
+  reval:[(2393, 2394), (2389, 2391)]
+  untouched:[(2380, 2381), (2383, 2385)]
+  to_modify:[(2393, 2394), (2389, 2391)]
+  in:[(2380, 2381), (2383, 2385), (2393, 2394)]
+6 vs [(2393, 2394), (2389, 2391), (2383, 2385), (2380, 2381)]
+  ==> not sufficient
+```
+
+* WAIT! There is something wrong with expected?!
+* It is NOT sorted?
+
+AHA! When I mirror an interval I screw up the sorting!
+
+* So where should I sort?
+
+I added to eval and reval.
+
+```cpp
+        std::ranges::sort(result);
+```
+
+And now my rexecute is able to reproduce ALL the example input OK!
+
 ## 20261219
 
 I think I have grasped a bit more about this puzzle?

@@ -143,6 +143,7 @@ namespace p2 {
 
     // In-place compact intervals to only unique intervals
     void coalesce_intervals(intervals_t& intervals) {
+
         if (intervals.empty()) return;
 
         // Assume sorted on begin, then end (See extend functions)
@@ -253,6 +254,9 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
                 ++end;
             }
         }
+
+        std::ranges::sort(result);
+
         return result;
     }
 
@@ -276,6 +280,8 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
                 ++end;
             }
         }
+        std::ranges::sort(result);
+
         return result;
     }
 
@@ -492,18 +498,21 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
             auto instr = program[i];
             auto in = rexecute(out,instr);
 
-            std::print("\n{} in:{} vs {}",i,in,expected);
+            std::print("\n{} vs {}",i,expected);
 
             // Our in is sufficient if we can NOT extend it with expected.
             bool sufficient{};
             {
-                auto covered = in;
+                intervals_t covered = in;
                 for (auto const& required : expected) {
                     extend_intervals(covered,required);
                 }
                 sufficient = (covered == in);
             }
-            if (not sufficient) break;
+            if (not sufficient) {
+                std::print("\n  ==> not sufficient");
+                break;
+            }
 
             out = in;
         }
