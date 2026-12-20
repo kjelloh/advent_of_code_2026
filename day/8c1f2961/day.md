@@ -309,6 +309,53 @@ That makes sense as the condition acts on in and not out!
 * So I wonder if we need a new to_split?
 * Or if we can transform out so that to_split picks out to_modify and untouched 'backwards'?
 
+So we are now at the crux of the matter!
+
+* This is what I have failed to grasp all along!
+* How do we determine the input intervals given we know what we want out?
+
+I think I will try this?
+
+* First reverse evaluate the WHOLE lot I want out!
+* Then split this potential input as defined by the instruction condition.
+* The keep only the input that would be modified and add the part of the output that we need to pass though!
+
+That should do it?
+
+```cpp
+    intervals_t rexecute(intervals_t const& out,instr_t const& instr) {
+        std::print("\n  out:{} \n  {}",out,instr);
+        // 1. firs reverse eval all wanted out
+        auto candidate_in = reval(out,instr);
+        std::print("\n  reval:{}",candidate_in);
+        // Then split to get what actually would be modified
+        auto [to_modify,_1] = to_split(candidate_in,instr);
+        // Then split the out we wnt to pass through
+        auto [_2,untouched] = to_split(out,instr);
+        std::print("\n  untouched:{}\n  to_modify:{}",untouched,to_modify);
+        // Assemble the in we need
+        auto in = to_modify;
+        for (auto const& interval : untouched) {
+            extend_intervals(in,interval);
+        }
+        std::print("\n  in:{}",in);
+        return in;
+    }
+```
+
+Well, now we get al the way back to instruction 8.
+
+```text
+  out:[(2384, 2386)] 
+  ["acc", "=", "4765", "-", "acc", "if", "acc", "<", "2382"]
+  reval:[(2380, 2382)]
+  untouched:[(2384, 2386)]
+  to_modify:[(2380, 2382)]
+  in:[(2380, 2382), (2384, 2386)]
+8 in:[(2380, 2382), (2384, 2386)] vs [(2380, 2381), (2384, 2386)]
+```
+
+
 ## 20261219
 
 I think I have grasped a bit more about this puzzle?

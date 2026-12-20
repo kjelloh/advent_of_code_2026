@@ -344,10 +344,16 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
 
     intervals_t rexecute(intervals_t const& out,instr_t const& instr) {
         std::print("\n  out:{} \n  {}",out,instr);
-        auto [to_modify,untouched] = to_split(out,instr);
+        // 1. firs reverse eval all wanted out
+        auto candidate_in = reval(out,instr);
+        std::print("\n  reval:{}",candidate_in);
+        // Then split to get what actually would be modified
+        auto [to_modify,_1] = to_split(candidate_in,instr);
+        // Then split the out we wnt to pass through
+        auto [_2,untouched] = to_split(out,instr);
         std::print("\n  untouched:{}\n  to_modify:{}",untouched,to_modify);
-        auto in = reval(to_modify,instr);
-        std::print("\n  reval:{}",in);
+        // Assemble the in we need
+        auto in = to_modify;
         for (auto const& interval : untouched) {
             extend_intervals(in,interval);
         }
