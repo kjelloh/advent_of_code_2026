@@ -114,6 +114,28 @@ OK, I ended up patching the 'split interval' in to_split with guards against emp
 
 It is NOT pretty - but may work for now?
 
+Now I find another bug when we mirror!
+
+* So WHY? 
+
+    ```text
+    instr:5
+    in:[(1553, 1555)] 
+    ["acc", "=", "3937", "-", "acc"]
+    untouched:[]
+    to_modify:[(1553, 1555)]
+    out:[]
+    out:[(2384, 2382)]
+    ```
+* AHA! Yes, begin is closer to zero so when mirror it becomes end.
+* ANd vice versa.
+
+AHA! NO, it was NOT that easy!
+
+* We must also make begin INCLUDE and end EXCLUDE!
+
+
+
 ## 20261219
 
 I think I have grasped a bit more about this puzzle?

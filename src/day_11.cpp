@@ -240,6 +240,18 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
             auto& [begin,end] = interval;
             begin = ::eval(begin,instr);
             end = ::eval(end,instr);
+            if (begin > end) {
+                // Try pivot around zero
+                // positive: [10,20) -> [-10,-20) 
+                // Should be elements -19,-18,-17,...,-10 = [-19,-9)
+                // Negative: [-19,-9) -> [19,9)
+                // Should be elements 10,11,...19 = [10,20)
+                // So swap and add one in both ends AFTER swap?
+
+                std::swap(begin,end);
+                ++begin;
+                ++end;
+            }
         }
         return result;
     }
@@ -298,7 +310,7 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
         auto [to_modify,untouched] = to_split(in,instr);
         std::print("\n  untouched:{}\n  to_modify:{}",untouched,to_modify);
         auto out = eval(to_modify,instr);
-        std::print("\n  out:{}",untouched);
+        std::print("\n  eval:{}",out);
         for (auto const& interval : untouched) {
             extend_intervals(out,interval);
         }
@@ -326,6 +338,7 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
 
 
     bool test_1(program_t const& program) {
+        bool result{false};
         intervals_t in{};
         for (auto value : expected) {
             extend_intervals(in,value);
@@ -333,13 +346,36 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
         print_intervals(in);
 
         for (uint i=0;i<in.size();++i) {
-            auto const& interval = in[i];
-            std::print("\n\n{}",interval);
-            auto out = execute(intervals_t{interval},program);
-
-            if (i==0) break; // Explore a restricted number of intervals
+            result = false;
+            if (i<in.size()) {
+                auto const& interval = in[i];
+                std::print("\n\n{}",interval);
+                auto out = execute(intervals_t{interval},program);
+                std::print("\nfinal:{}",out);
+                std::set<int64_t> outs{};
+                for (auto interval : out) {
+                    auto [begin,end] = interval;
+                    for (auto i=begin;i<end;++i) outs.insert(i);
+                }
+                if (outs.size() == 0) break;
+                if (outs.size() > 1) break;
+                if (not outs.contains(2026)) break;
+                result = true;
+            }
         }
-        return false;
+        if (result) {
+            // Run program on all intervals at once!
+            auto out = execute(in,program);
+            std::set<int64_t> outs{};
+            for (auto interval : out) {
+                auto [begin,end] = interval;
+                for (auto i=begin;i<end;++i) outs.insert(i);
+            }
+            result = result and (outs.size() == 1);
+            result = result and (outs.contains(2026));
+
+        }
+        return result;
     }
 
     bool test_2() {
@@ -385,8 +421,8 @@ int main(int argc,char* argv[]) {
     else {
         // part 2
 
-        // p2::test_1(program);
-        std::print("\n{}",p2::test_2());
+        std::print("\n{}",p2::test_1(program));
+        // std::print("\n{}",p2::test_2());
 
     }
     
