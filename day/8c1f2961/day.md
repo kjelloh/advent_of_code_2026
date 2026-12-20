@@ -94,6 +94,26 @@ So maybe we can live with it?
 
 * And prune later when and if we get overwhelmed by empty intervals?
 
+OK, I ended up patching the 'split interval' in to_split with guards against empty interval.
+
+```cpp
+    // begin <= Y and Y < end
+    if (op == '<') {
+        // Y excluded in lower, included in upper
+        // Makes to_modify exclude Y
+        if (begin < Y) lower.push_back(make_interval(begin,Y)); // Exclude Y
+        if (Y < end) upper.push_back(make_interval(Y,end)); // Include Y
+    }
+    else {
+        // Y INCLUDED in lower, EXCLUDED in upper
+        // Makes swap correctly have to_modify exclude Y
+        if (begin < Y+1) lower.push_back(make_interval(begin,Y+1)); // Include Y
+        if (Y+1 < end) upper.push_back(make_interval(Y+1,end)); // Exclude Y
+    }
+```
+
+It is NOT pretty - but may work for now?
+
 ## 20261219
 
 I think I have grasped a bit more about this puzzle?

@@ -119,7 +119,15 @@ namespace p2 {
 
     using interval_t = std::tuple<int64_t,int64_t>;
 
+    bool not_empty(interval_t const& interval) {
+        auto [begin,end] = interval;
+        return (begin<end);
+    }
+
     interval_t make_interval(int64_t begin,int64_t end) {
+        if (begin > end) throw std::runtime_error(
+            std::format("Invalid range [{},{})",begin,end)
+        );
         const int64_t MAX_VALUE = std::numeric_limits<int64_t>::max() - 100;
         const int64_t MIN_VALUE = std::numeric_limits<int64_t>::min() + 100;
         if (begin < MIN_VALUE or begin > MAX_VALUE) throw std::runtime_error(
@@ -167,13 +175,15 @@ namespace p2 {
     } // coalesce_intervals
 
     void extend_intervals(intervals_t& intervals, interval_t new_interval) {
-        // Tuple begin,end lexicographical order makes lower_bound work as we want
-        auto iter = std::ranges::lower_bound(
-             intervals
-            ,new_interval
-        );
-        intervals.insert(iter,new_interval);
-        coalesce_intervals(intervals);
+        if (not_empty(new_interval)) {
+            // Tuple begin,end lexicographical order makes lower_bound work as we want
+            auto iter = std::ranges::lower_bound(
+                intervals
+                ,new_interval
+            );
+            intervals.insert(iter,new_interval);
+            coalesce_intervals(intervals);
+        }
     }
 
     void extend_intervals(intervals_t& intervals, int64_t new_value) {
@@ -223,11 +233,6 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
         return false;
     }
 
-    bool not_empty(interval_t const& interval) {
-        auto [begin,end] = interval;
-        return (begin>end);
-    }
-
     intervals_t eval(intervals_t const& in,instr_t const& instr) {
         intervals_t result = in;
         for (auto& interval : result) {
@@ -260,20 +265,20 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
 
                 // interval [10,20) Y=20 ALL 10..19 is in lower
                 if (end <= Y) lower.push_back(interval);
-                else if (begin > Y) upper.push_back(interval); // Wll in interval > Y
+                else if (begin > Y) upper.push_back(interval);
                 else {
                     // begin <= Y and Y < end
                     if (op == '<') {
                         // Y excluded in lower, included in upper
                         // Makes to_modify exclude Y
-                        lower.push_back(make_interval(begin,Y)); // Exclude Y
-                        upper.push_back(make_interval(Y,end)); // Include Y
+                        if (begin < Y) lower.push_back(make_interval(begin,Y)); // Exclude Y
+                        if (Y < end) upper.push_back(make_interval(Y,end)); // Include Y
                     }
                     else {
                         // Y INCLUDED in lower, EXCLUDED in upper
                         // Makes swap correctly have to_modify exclude Y
-                        lower.push_back(make_interval(begin,Y+1)); // Include Y
-                        upper.push_back(make_interval(Y+1,end)); // Exclude Y
+                        if (begin < Y+1) lower.push_back(make_interval(begin,Y+1)); // Include Y
+                        if (Y+1 < end) upper.push_back(make_interval(Y+1,end)); // Exclude Y
                     }
                 }
             }
@@ -293,7 +298,7 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
         auto [to_modify,untouched] = to_split(in,instr);
         std::print("\n  untouched:{}\n  to_modify:{}",untouched,to_modify);
         auto out = eval(to_modify,instr);
-        std::print("\n  out:{}",out);
+        std::print("\n  out:{}",untouched);
         for (auto const& interval : untouched) {
             extend_intervals(out,interval);
         }
