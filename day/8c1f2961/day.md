@@ -458,6 +458,15 @@ I added to eval and reval.
 
 And now my rexecute is able to reproduce ALL the example input OK!
 
+I made teh code solve part 2 ok!
+
+* But it is SUPER SLOW!!
+* I imagine I have all these sorting and swapping and what not?
+
+But at least I was able to struggle through to finally understand where the splitting and expanding came from!
+
+So on the whole a nice experience and room for improvement!
+
 ## 20261219
 
 I think I have grasped a bit more about this puzzle?

@@ -6,6 +6,7 @@
 #include <bitset>
 #include <algorithm>
 #include <sstream>
+#include <numeric>
 
 #include "in_to_string.cpp"
 #include "string_to_lines.cpp"
@@ -349,21 +350,21 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
     };
 
     intervals_t rexecute(intervals_t const& out,instr_t const& instr) {
-        std::print("\n  out:{} \n  {}",out,instr);
+        // std::print("\n  out:{} \n  {}",out,instr);
         // 1. firs reverse eval all wanted out
         auto candidate_in = reval(out,instr);
-        std::print("\n  reval:{}",candidate_in);
+        // std::print("\n  reval:{}",candidate_in);
         // Then split to get what actually would be modified
         auto [to_modify,_1] = to_split(candidate_in,instr);
         // Then split the out we wnt to pass through
         auto [_2,untouched] = to_split(out,instr);
-        std::print("\n  untouched:{}\n  to_modify:{}",untouched,to_modify);
+        // std::print("\n  untouched:{}\n  to_modify:{}",untouched,to_modify);
         // Assemble the in we need
         auto in = to_modify;
         for (auto const& interval : untouched) {
             extend_intervals(in,interval);
         }
-        std::print("\n  in:{}",in);
+        // std::print("\n  in:{}",in);
         return in;
     }
 
@@ -520,6 +521,28 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
         return result;
     }
 
+    size_t solve(program_t program) {
+        intervals_t in{};
+        // Now execute in reverse (recreate each in all the way back to the initial in)
+        intervals_t out{{2026,2027}};
+        for (int i = program.size()-1;i>=0;--i) {
+            std::print("\n{}",i);
+            auto instr = program[i];
+            in = rexecute(out,instr);
+            out = in;
+        }
+        size_t result = std::accumulate(
+             in.begin()
+            ,in.end()
+            ,size_t{}
+            ,[](auto acc,auto const& interval){
+                auto [begin,end] = interval;
+                acc += end-begin;
+                return acc;
+            }
+        );
+        return result;
+    }
 
 } // p2
 
@@ -543,8 +566,9 @@ int main(int argc,char* argv[]) {
 
         // std::print("\n{}",p2::test_1(program));
         // std::print("\n{}",p2::test_2());
-        std::print("\np2::test_3:{}",p2::test_3(program));
+        // std::print("\np2::test_3:{}",p2::test_3(program));
 
+        std::print("\np2:{}",p2::solve(program));
     }
     
     std::println("\n\nBYE");
