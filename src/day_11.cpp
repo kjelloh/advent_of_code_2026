@@ -439,6 +439,26 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
             result = out == in;
 
         }
+        if (result) {
+            // Error in reverse eval step 8
+            //   out:[(2384, 2386)] 
+            //   ["acc", "=", "4765", "-", "acc", "if", "acc", "<", "2382"]
+            //   reval:[(2380, 2382)]
+            //   untouched:[(2384, 2386)]
+            //   to_modify:[(2380, 2382)]
+            //   in:[(2380, 2382), (2384, 2386)]
+            // 8 in:[(2380, 2382), (2384, 2386)] vs [(2380, 2381), (2384, 2386)]
+            instr_t instr{
+                "acc", "=", "4765", "-", "acc", "if", "acc", "<", "2382"
+            };   
+            intervals_t in{
+                 {2380,2382}
+            };
+            std::print("\n\nin:{}",in);
+            auto [to_modify,untouched] = to_split(in, instr);
+            std::print("\nto_modify:{} untouched:{}",to_modify,untouched);
+
+        }
         return result;
     } // test_2
 
@@ -474,7 +494,22 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
 
             std::print("\n{} in:{} vs {}",i,in,expected);
 
-            if (in != expected) break;
+            // All of expected is covered by our generated in
+            bool enough = std::ranges::all_of(
+                 expected
+                ,[&in](auto required){
+                    bool result = std::ranges::any_of(
+                         in
+                        ,[&required](auto candidate){
+                            auto [required_begin,required_end] = required;
+                            auto [candidate_begin,candidate_end] = candidate;
+                            return (required_begin >= candidate_begin) and (required_end <= candidate_end);
+                        }
+                    );
+                    return result;
+                }
+            );
+            if (not enough) break;
 
             out = in;
         }

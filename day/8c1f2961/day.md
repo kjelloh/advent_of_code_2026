@@ -355,6 +355,50 @@ Well, now we get al the way back to instruction 8.
 8 in:[(2380, 2382), (2384, 2386)] vs [(2380, 2381), (2384, 2386)]
 ```
 
+* So when we executed forward we had in = [(2380, 2381), (2384, 2386)]
+* But we re-created [2380,2382) = one to many!
+* This must have something to do wih the mirroring we are doing?
+* Something failed with the split?
+* We get to_modify:[(2380, 2382)] but the condition is < 2382!
+* WHAT?
+
+NO! I did it again. We have closed-open intervals!
+
+* So [2380,2382) IS all < 2382 OK
+* The the error is reval creating the additional candidate 2381?
+
+AHA! This can actually be OK?
+
+* When we backtrack to create our wish list we do NOT KNOW if it is possible all the way back?
+* So we determine that 2381 is possible for THIS STEP.
+* But it may be impossible upstream?
+
+So we need to tweak the filter for our failure.
+
+* We fail only if we propose to few in values?
+
+So this is getting hairy but I seem to have gotten the check somewhat correct?
+
+```cpp
+            // All of expected is covered by our generated in
+            bool enough = std::ranges::all_of(
+                 expected
+                ,[&in](auto required){
+                    bool result = std::ranges::any_of(
+                         in
+                        ,[&required](auto candidate){
+                            auto [required_begin,required_end] = required;
+                            auto [candidate_begin,candidate_end] = candidate;
+                            return (required_begin >= candidate_begin) and (required_end <= candidate_end);
+                        }
+                    );
+                    return result;
+                }
+            );
+            if (not enough) break;
+```
+
+Because now we get all the way back to instruction 6!
 
 ## 20261219
 
