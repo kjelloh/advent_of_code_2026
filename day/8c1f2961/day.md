@@ -400,6 +400,34 @@ So this is getting hairy but I seem to have gotten the check somewhat correct?
 
 Because now we get all the way back to instruction 6!
 
+But I now realize my check is NOT enough!
+
+* The one I wrote only checks for each required interval being covered by my generated in.
+* But is is in fact sufficient of required is 'covered' by my generated in.
+* On the other hand can it ever be fully covered by in without 'in' intervals enclosing all required intervals?
+
+Hm... this puzzle was REALLY intricate!
+
+Anyhow, I already have interval logic to extend intervals.
+
+* So if I extend my generated in with required?
+* Then the extended intervals list should remain the same?
+* It should NOT be possible to extend my proposed in with the required one!
+
+This became MUST nicer!
+
+```cpp
+            bool sufficient{};
+            {
+                auto covered = in;
+                for (auto const& required : expected) {
+                    extend_intervals(covered,required);
+                }
+                sufficient = (covered == in);
+            }
+            if (not sufficient) break;
+```
+
 ## 20261219
 
 I think I have grasped a bit more about this puzzle?

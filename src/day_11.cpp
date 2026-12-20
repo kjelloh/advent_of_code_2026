@@ -494,22 +494,16 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
 
             std::print("\n{} in:{} vs {}",i,in,expected);
 
-            // All of expected is covered by our generated in
-            bool enough = std::ranges::all_of(
-                 expected
-                ,[&in](auto required){
-                    bool result = std::ranges::any_of(
-                         in
-                        ,[&required](auto candidate){
-                            auto [required_begin,required_end] = required;
-                            auto [candidate_begin,candidate_end] = candidate;
-                            return (required_begin >= candidate_begin) and (required_end <= candidate_end);
-                        }
-                    );
-                    return result;
+            // Our in is sufficient if we can NOT extend it with expected.
+            bool sufficient{};
+            {
+                auto covered = in;
+                for (auto const& required : expected) {
+                    extend_intervals(covered,required);
                 }
-            );
-            if (not enough) break;
+                sufficient = (covered == in);
+            }
+            if (not sufficient) break;
 
             out = in;
         }
