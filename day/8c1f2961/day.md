@@ -440,6 +440,7 @@ Let's try to write the code like that and see what we get?
 
 * We can make a function that splits the in intervals?
 
+{% raw %}
 ```cpp
 
     std::tuple<intervals_t,intervals_t> to_split(intervals_t const& in,instr_t const& instr) {
@@ -454,6 +455,7 @@ Let's try to write the code like that and see what we get?
         // ...
 
 ```
+{% endraw %}
 
 * Now we can modify only the intervals affected by instruction
 
@@ -640,6 +642,7 @@ So chatGPT gave me some suggestions.
 
 I think I start with a plain loop to find where the pivot actually is.
 
+{% raw %}
 ```cpp
     // tuple to_modify,untouched
     std::tuple<intervals_t,intervals_t> to_split(intervals_t const& in,instr_t const& instr) {
@@ -680,6 +683,7 @@ I think I start with a plain loop to find where the pivot actually is.
     } // to_split
 
 ```
+{% endraw %}
 
 * This was my best first effort 
 * But when asking chatGPT I realize I have an off-by-one problem.
@@ -730,6 +734,7 @@ But still, this is confusing?
 
 I tried to write it more explicit.
 
+{% raw %}
 ```cpp
     // tuple to_modify,untouched
     std::tuple<intervals_t,intervals_t> to_split(intervals_t const& in,instr_t const& instr) {
@@ -779,6 +784,7 @@ I tried to write it more explicit.
         return {to_modify,untouched};
     } // to_split
 ```
+{% endraw %}
 
 * I asked chatGPT and first it said I still had an off-by-one error.
 * Then is reasoned step-by-step and concluded that actually, this seems correct?
@@ -885,10 +891,12 @@ I now let the program run another instruction.
 * And found one of my NORMAL buds (mirror thinking)
 * The to_split returned in as untouched instead of to_modify for instruction without condition!
 
+{% raw %}
 ```cpp
         // if (instr.size() <= 5) return {{},in};
         if (instr.size() <= 5) return {in,{}};
 ```
+{% endraw %}
 
 But now second instruction runs ok too.
 
