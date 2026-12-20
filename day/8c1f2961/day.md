@@ -134,7 +134,180 @@ AHA! NO, it was NOT that easy!
 
 * We must also make begin INCLUDE and end EXCLUDE!
 
+It seems my choice to use close-open intervals came to bite me for the mirror operation?
 
+* But I managed to figure out what to do I think?
+
+```cpp
+    intervals_t eval(intervals_t const& in,instr_t const& instr) {
+        intervals_t result = in;
+        for (auto& interval : result) {
+            // trust all intervals non-empty
+            auto& [begin,end] = interval;
+            begin = ::eval(begin,instr);
+            end = ::eval(end,instr);
+            if (begin > end) {
+                // Try pivot around zero
+                // positive: [10,20) -> [-10,-20) 
+                // Should be elements -19,-18,-17,...,-10 = [-19,-9)
+                // Negative: [-19,-9) -> [19,9)
+                // Should be elements 10,11,...19 = [10,20)
+                // So swap and add one in both ends AFTER swap?
+
+                std::swap(begin,end);
+                ++begin;
+                ++end;
+            }
+        }
+        return result;
+    }
+```
+
+NOW the example program runs to 2026 for ALL input ok.
+
+* Fingers crossed the interval-logic is now bug free?
+
+I now have the following plan.
+
+* I can record the intervals of each step of the program for the example.
+* I can design a 'rexecute' that runs the program in reverse.
+* Then I can have 'rexecute' compare with the recorded intervals?
+    * Each step 'backwards' should re-cerate the intervals we had going forward?!
+
+So I wrote the code to register intermediate results running the program forward.
+
+```cpp
+        // Run forward to register intermediate results
+        std::vector<intervals_t> expected_in{};
+        expected_in.push_back(in);
+        for (auto const& instr : program) {
+            auto out = execute(in,instr);
+            expected_in.push_back(out);
+            in = out;
+        }
+```
+
+Which gets me the expected intervals after each instruction.
+
+```text
+0 [(412, 413), (415, 417), (421, 425), (429, 431), (433, 434), (438, 439), (441, 443), (447, 451), (455, 457), (459, 461), (463, 465), (469, 473), (477, 479), (481, 482), (486, 487), (489, 491), (495, 499), (503, 505), (507, 508)]
+1 [(460, 461), (463, 465), (469, 473), (477, 479), (481, 482), (486, 487), (489, 491), (495, 499), (503, 505), (507, 508)]
+2 [(1078, 1079), (1074, 1076), (1066, 1070), (1060, 1062), (1057, 1058), (1052, 1053), (1048, 1050), (1040, 1044), (1034, 1036), (1031, 1032)]
+3 [(1031, 1032), (1034, 1036), (1040, 1044), (1048, 1050), (1052, 1053)]
+4 [(1544, 1545), (1547, 1549), (1553, 1557), (1561, 1563), (1565, 1566)]
+5 [(1544, 1545), (1547, 1549), (1553, 1555), (1557, 1558)]
+6 [(2393, 2394), (2389, 2391), (2383, 2385), (2380, 2381)]
+7 [(2380, 2381), (2383, 2385)]
+8 [(2380, 2381), (2384, 2386)]
+9 [(2384, 2386)]
+10 [(2384, 2386)]
+11 [(2385, 2386)]
+12 [(2026, 2027)]
+```
+
+Now I can device a reverse executor that takes the final out and re-creates the intervals backwards.
+
+```cpp
+        auto out = expected_in.back();
+        for (int i = program.size()-1;i>=0;--i) {
+            auto expected = expected_in[i];
+
+            auto instr = program[i];
+            auto in = rexecute(out,instr);
+
+            std::print("\n{} in:{} vs {}",i,in,expected);
+
+            if (in != expected) break;
+
+            out = in;
+        }
+```
+
+Now to the tricky part.
+
+* How do we write rexecute of an instruction.
+
+    * It shall take an out and recreate the in
+
+    ```cpp
+        intervals_t rexecute(intervals_t const& out,instr_t const& instr) {
+            std::print("\n  out:{} \n  {}",out,instr);
+            auto [to_modify,untouched] = to_split(out,instr);
+            std::print("\n  untouched:{}\n  to_modify:{}",untouched,to_modify);
+            auto in = reval(to_modify,instr);
+            std::print("\n  reval:{}",in);
+            for (auto const& interval : untouched) {
+                extend_intervals(in,interval);
+            }
+            std::print("\n  in:{}",in);
+            return in;
+        }
+    ```
+
+    * So we also needs a reval on out intervals to recreate in intervals
+
+    ```cpp
+        intervals_t reval(intervals_t const& out,instr_t const& instr) {
+            intervals_t result = out;
+            for (auto& interval : result) {
+                // trust all intervals non-empty
+                auto& [begin,end] = interval;
+                begin = ::reval(begin,instr);
+                end = ::reval(end,instr);
+                if (begin > end) {
+                    // Try pivot around zero
+                    // positive: [10,20) -> [-10,-20) 
+                    // Should be elements -19,-18,-17,...,-10 = [-19,-9)
+                    // Negative: [-19,-9) -> [19,9)
+                    // Should be elements 10,11,...19 = [10,20)
+                    // So swap and add one in both ends AFTER swap?
+
+                    std::swap(begin,end);
+                    ++begin;
+                    ++end;
+                }
+            }
+            return result;
+        }
+
+    ```
+
+    * Where I could reuse the reval on a single acc from before.
+
+Now this works for the last instruction ok.
+
+```text
+  out:[(2026, 2027)] 
+  ["acc", "=", "acc", "+", "-359"]
+  untouched:[]
+  to_modify:[(2026, 2027)]
+  reval:[(2385, 2386)]
+  in:[(2385, 2386)]
+11 in:[(2385, 2386)] vs [(2385, 2386)]
+```
+
+But then it fails for an instruction with a condition.
+
+```text
+  out:[(2385, 2386)] 
+  ["acc", "=", "4769", "-", "acc", "if", "acc", "<", "2385"]
+  untouched:[(2385, 2386)]
+  to_modify:[]
+  reval:[]
+  in:[(2385, 2386)]
+10 in:[(2385, 2386)] vs [(2384, 2386)]
+```
+
+That makes sense as the condition acts on in and not out!
+
+```cpp
+    // to_split dows not do the correct thing on out!
+    auto [to_modify,untouched] = to_split(out,instr);
+
+```
+
+* So I wonder if we need a new to_split?
+* Or if we can transform out so that to_split picks out to_modify and untouched 'backwards'?
 
 ## 20261219
 

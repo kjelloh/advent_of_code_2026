@@ -256,6 +256,29 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
         return result;
     }
 
+    intervals_t reval(intervals_t const& out,instr_t const& instr) {
+        intervals_t result = out;
+        for (auto& interval : result) {
+            // trust all intervals non-empty
+            auto& [begin,end] = interval;
+            begin = ::reval(begin,instr);
+            end = ::reval(end,instr);
+            if (begin > end) {
+                // Try pivot around zero
+                // positive: [10,20) -> [-10,-20) 
+                // Should be elements -19,-18,-17,...,-10 = [-19,-9)
+                // Negative: [-19,-9) -> [19,9)
+                // Should be elements 10,11,...19 = [10,20)
+                // So swap and add one in both ends AFTER swap?
+
+                std::swap(begin,end);
+                ++begin;
+                ++end;
+            }
+        }
+        return result;
+    }
+
     // tuple to_modify,untouched
     std::tuple<intervals_t,intervals_t> to_split(intervals_t const& in,instr_t const& instr) {
 
@@ -318,7 +341,20 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
         std::print("\n  out:{}",out);
         return out;
     };
-    
+
+    intervals_t rexecute(intervals_t const& out,instr_t const& instr) {
+        std::print("\n  out:{} \n  {}",out,instr);
+        auto [to_modify,untouched] = to_split(out,instr);
+        std::print("\n  untouched:{}\n  to_modify:{}",untouched,to_modify);
+        auto in = reval(to_modify,instr);
+        std::print("\n  reval:{}",in);
+        for (auto const& interval : untouched) {
+            extend_intervals(in,interval);
+        }
+        std::print("\n  in:{}",in);
+        return in;
+    }
+
 
     using path_t = std::vector<std::string>;
     intervals_t execute(intervals_t in,program_t const& program,size_t start=0) {
@@ -398,6 +434,46 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
 
         }
         return result;
+    } // test_2
+
+    bool test_3(program_t const& program) {
+        bool result{};
+
+        intervals_t in{};
+        for (auto value : expected) {
+            extend_intervals(in,value);
+        }
+
+        // Run forward to register intermediate results
+        std::vector<intervals_t> expected_in{};
+        expected_in.push_back(in);
+        for (auto const& instr : program) {
+            auto out = execute(in,instr);
+            expected_in.push_back(out);
+            in = out;
+        }
+
+        // log intermediate
+        for (uint i=0;i<expected_in.size();++i) {
+            std::print("\n{} {}",i,expected_in[i]);
+        }
+
+        // Now execute in reverse (recreate each in all the way back to the initial in)
+        auto out = expected_in.back();
+        for (int i = program.size()-1;i>=0;--i) {
+            auto expected = expected_in[i];
+
+            auto instr = program[i];
+            auto in = rexecute(out,instr);
+
+            std::print("\n{} in:{} vs {}",i,in,expected);
+
+            if (in != expected) break;
+
+            out = in;
+        }
+
+        return result;
     }
 
 
@@ -421,8 +497,9 @@ int main(int argc,char* argv[]) {
     else {
         // part 2
 
-        std::print("\n{}",p2::test_1(program));
+        // std::print("\n{}",p2::test_1(program));
         // std::print("\n{}",p2::test_2());
+        std::print("\np2::test_3:{}",p2::test_3(program));
 
     }
     
