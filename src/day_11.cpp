@@ -223,9 +223,15 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
         return false;
     }
 
+    bool not_empty(interval_t const& interval) {
+        auto [begin,end] = interval;
+        return (begin>end);
+    }
+
     intervals_t eval(intervals_t const& in,instr_t const& instr) {
         intervals_t result = in;
         for (auto& interval : result) {
+            // trust all intervals non-empty
             auto& [begin,end] = interval;
             begin = ::eval(begin,instr);
             end = ::eval(end,instr);
@@ -239,7 +245,7 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
         intervals_t to_modify{};
         intervals_t untouched{};
 
-        if (instr.size() <= 5) return {in,{}};
+        if (instr.size() <= 5) return {in,{}}; // No condition
 
         {
             intervals_t lower{};
@@ -281,6 +287,22 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
         return {to_modify,untouched};
     } // to_split
 
+    intervals_t execute(intervals_t in,instr_t const& instr,size_t start=0) {
+        std::print("\n  in:{} \n  {}",in,instr);
+
+        auto [to_modify,untouched] = to_split(in,instr);
+        std::print("\n  untouched:{}\n  to_modify:{}",untouched,to_modify);
+        auto out = eval(to_modify,instr);
+        std::print("\n  out:{}",out);
+        for (auto const& interval : untouched) {
+            extend_intervals(out,interval);
+        }
+
+        std::print("\n  out:{}",out);
+        return out;
+    };
+    
+
     using path_t = std::vector<std::string>;
     intervals_t execute(intervals_t in,program_t const& program,size_t start=0) {
         intervals_t out{};
@@ -288,20 +310,10 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
         for (int i=start;i<program.size();++i) {
             std::print("\n\ninstr:{}",i);
             auto instr = program[i];
-            std::print("\n  in:{} \n  {}",in,instr);
-
-            auto [to_modify,untouched] = to_split(in,instr);
-            std::print("\n  {},{}",to_modify,untouched);
-            out = eval(to_modify,instr);
-            std::print("\n  {}",out);
-            for (auto const& interval : untouched) {
-                extend_intervals(out,interval);
-            }
-
-            std::print("\n  out:{}",out);
+            out = execute(in,instr);
             in = out;
 
-            if (i==1) break; // Explore restricted number of steps
+            // if (i==1) break; // Explore restricted number of steps
         }
         path.push_back(std::format("{}",out));
         return out;
@@ -326,30 +338,23 @@ std::vector<int> expected{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438,
     }
 
     bool test_2() {
-        std::string ps = R"(acc = acc + 48 if acc < 460)";
-        std::istringstream iss{ps};
-        auto program = parse(iss);
         bool result{true};
         if (result) {
+            // ERROR in step 7
+            // in:[(2380, 2381)] 
+            //   ["acc", "=", "acc", "+", "1", "if", "acc", ">", "2380"]
+            //   [(2381, 2381)],[(2380, 2381)]
+            //   [(2382, 2382)]
+            //   out:[(2380, 2381), (2382, 2382)]
+            instr_t instr{
+                "acc", "=", "acc", "+", "1", "if", "acc", ">", "2380"                
+            };   
             intervals_t in{
-                 {400,410}
-                ,{470,480}
+                 {2380,2381}
             };
-            auto out = execute(in,program);
-            result = out == intervals_t{
-                 {448,458}
-                ,{470,480}
-            };
-        }
-        if (result) {
-            intervals_t in{
-                 {420,430}
-                ,{470,480}
-            };
-            auto out = execute(in,program);
-            result = out == intervals_t{
-                 {468,480}
-            };
+            auto out = execute(in,instr);
+            result = out == in;
+
         }
         return result;
     }
@@ -375,8 +380,8 @@ int main(int argc,char* argv[]) {
     else {
         // part 2
 
-        p2::test_1(program);
-        // std::print("\n{}",p2::test_2());
+        // p2::test_1(program);
+        std::print("\n{}",p2::test_2());
 
     }
     

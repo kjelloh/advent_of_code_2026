@@ -1,5 +1,99 @@
 # --- Day 11: Sprawling Warehouse ---
 
+## 20261220
+
+I now think I see hwo this solution space grows when we execute the program backwards from 2026.
+
+* We probably encounter instructions where the value we want can come as 'modified' and as 'untouched'
+* And from then on we have two values.
+* This can now repeat for each of the two values, and then we have four.
+* What I then see happen is that the wanted values aggregate into intervals.
+* And the problem becomes to iterate back to the first instruction and then have all the values as intervals! 
+
+But first - Can I now run the example program on example input and get all produce a single range with 2026 in it?
+
+* Almost!
+
+```text
+instr:11
+  in:[(2385, 2386), (2387, 2387)] 
+  ["acc", "=", "acc", "+", "-359"]
+  [(2385, 2386), (2387, 2387)],[]
+  [(2026, 2027), (2028, 2028)]
+  out:[(2026, 2027), (2028, 2028)]
+```
+
+* I wonder where we go wrong?
+* It seems somewhere we keep one value too much?
+* Like a split where a value should in fact NOT survive (or be in 'the other part' of the split?)
+
+So how should I tackle this?
+
+* Test the split function more thoroughly?
+* Or ask charGPT analyze my log?
+
+It looks suspicious that we actually had only one value at step 7?
+
+```text
+instr:7
+  in:[(2380, 2381)] 
+  ["acc", "=", "acc", "+", "1", "if", "acc", ">", "2380"]
+  [(2381, 2381)],[(2380, 2381)]
+  [(2382, 2382)]
+  out:[(2380, 2381), (2382, 2382)]
+```
+
+* We should modify above 2380 which is the empty set!
+* But we end up adding one to 2381?
+* But 2381 is NOT in the input set!
+* So split has a bug!
+
+Lets make this into a test?
+
+So I took the effort to make a test (and refactored out single instruction execution to make this explicit test.
+
+```cpp
+```
+
+* And now I found that I applied eval to an empty interval.
+* So I fixed this with and also added a helper to test for non-empty.
+
+```cpp
+    bool not_empty(interval_t const& interval) {
+        auto [begin,end] = interval;
+        return (begin>end);
+    }
+
+    intervals_t eval(intervals_t const& in,instr_t const& instr) {
+        intervals_t result = in;
+        for (auto& interval : result) {
+            if (not_empty(interval)) {
+                auto& [begin,end] = interval;
+                begin = ::eval(begin,instr);
+                end = ::eval(end,instr);
+            }
+        }
+        return result;
+    }
+```
+
+* But this also means I have no filtering out of empty intervals in the intervals_t container?
+
+You know what? I think it would be better to not even keep an empty interval around?
+
+* Then eval can stay clean (only call on valid intervals)?
+
+I decide to go back to running the program to see if it is the empty interval that causes the error?
+
+WAIT! The output IS correct!
+
+* The interval (2026,2027) IS the single value 2026!
+* And the interval (2028,2028) is EMPTY!
+
+So maybe we can live with it?
+
+* And prune later when and if we get overwhelmed by empty intervals?
+
 ## 20261219
 
 I think I have grasped a bit more about this puzzle?
