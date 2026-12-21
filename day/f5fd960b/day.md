@@ -581,6 +581,395 @@ How dows this now behave on the input?
 
 But this is GOOD! I am getting a feel for how this works!
 
+So now, what happens if we apply some 'gravity' to guide our search?
+
+* But first some harder pruning of next candidates?
+* It seems I can discard also candidates with the same distnace as one I already seen?
+
+```cpp
+    if (seen.contains(next) and (seen[next] <= next_distance)) continue;
+    // if (seen.contains(next) and (seen[next] < next_distance)) continue;
+```
+
+Now this did NOTHING to the example.
+
+* I think I need to start timing the search to get more info on the effects of any change?
+* OK. I see now visible difference on the example between pruning on > or on >=.
+* On real input first region: 
+    * elapsed:7101816500ns (>=)
+    * elapsed:7108409292ns (>=)
+    * elapsed:7100968250ns (>)
+
+No, this has no significant impact between pruning on > or >=?
+
+OK, now engage gravity-guided search.
+
+* I engaged manhattan gravity through priority queue and this was WORSE!
+
+```text
+16525 END ([(7, 7), (7, 15), (7, 23)], 36)
+16568 END ([(7, 7), (7, 15), (7, 23)], 35)
+20001 ([(7, 4), (1, 10), (1, 17)], 30)
+30001 ([(5, 6), (6, 13), (1, 19)], 32)
+40001 ([(5, 7), (3, 13), (1, 23)], 31)
+50001 ([(7, 3), (1, 12), (2, 17)], 32)
+60001 ([(5, 6), (6, 9), (4, 23)], 30)
+70001 ([(5, 2), (2, 15), (7, 18)], 29)
+80001 ([(5, 1), (6, 13), (3, 23)], 31)
+83378 END ([(7, 7), (7, 15), (7, 23)], 34)
+90001 ([(7, 1), (2, 9), (1, 21)], 29)
+100001 ([(5, 1), (1, 13), (4, 23)], 23)
+110001 ([(6, 3), (6, 9), (3, 21)], 22)
+120001 ([(3, 3), (7, 9), (6, 23)], 20)
+130001 ([(3, 3), (5, 12), (7, 17)], 33)
+140001 ([(1, 6), (6, 13), (1, 20)], 29)
+150001 ([(3, 3), (5, 11), (7, 17)], 33)
+160001 ([(3, 4), (6, 9), (5, 21)], 28)
+170001 ([(1, 6), (1, 12), (3, 21)], 12)
+180001 ([(2, 3), (3, 9), (1, 22)], 19)
+190001 ([(1, 3), (1, 10), (1, 19)], 26)
+200001 ([(2, 3), (3, 9), (1, 20)], 11)
+210001 ([(7, 3), (5, 11), (7, 23)], 33)
+220001 ([(3, 4), (3, 11), (1, 23)], 30)
+230001 ([(7, 5), (6, 13), (3, 20)], 27)
+240001 ([(5, 1), (1, 11), (1, 20)], 15)
+250001 ([(5, 3), (1, 9), (6, 17)], 22)
+260001 ([(1, 1), (1, 9), (1, 21)], 18)
+seen:25269 elapsed:10196649708ns
+
+result:34
+```
+
+The things seems to be that now it takes LONGER to fund the 34 length one?
+
+* I imagine it may be due to the construction of the example?
+* What now happens to the real input first section?
+
+NO! Much much worse!
+
+* What was the best path for the first section again?
+    * 25
+* With pure DFS I can find it in reasonable time.
+
+```text
+...
+270001 ([(6, 7), (1, 10), (2, 21), (5, 29)], 24)
+280001 ([(1, 1), (4, 15), (1, 23), (5, 29)], 24)
+290001 ([(5, 6), (3, 14), (2, 23), (2, 31)], 24)
+300001 ([(5, 3), (7, 12), (3, 23), (3, 26)], 24)
+310001 ([(5, 6), (5, 12), (2, 21), (5, 25)], 25)
+320001 ([(7, 7), (5, 15), (6, 21), (5, 31)], 25)
+330001 ([(3, 3), (7, 11), (1, 18), (5, 31)], 25)
+331227 END ([(7, 7), (7, 15), (7, 23), (7, 31)], 25)
+seen:331227 elapsed:7145270167ns
+
+result:25
+```
+
+But with my manhattan-guided search I seem to get lost in quite long dead ends?
+
+```text
+@:[(1, 1), (1, 9), (1, 17), (1, 25)] S:[(7, 7), (7, 15), (7, 23), (7, 31)]
+
+find:[(1, 1), (1, 9), (1, 17), (1, 25)] -> [(7, 7), (7, 15), (7, 23), (7, 31)] on 9 x 33
+1 ([(1, 1), (1, 9), (1, 17), (1, 25)], 0)
+10001 ([(7, 6), (5, 15), (2, 23), (1, 26)], 51)
+20001 ([(7, 6), (5, 14), (5, 20), (7, 28)], 49)
+30001 ([(7, 6), (7, 15), (2, 17), (6, 27)], 41)
+40001 ([(7, 6), (6, 15), (3, 22), (7, 27)], 84)
+50001 ([(7, 6), (5, 15), (2, 17), (3, 25)], 41)
+60001 ([(7, 6), (5, 14), (3, 22), (7, 25)], 30)
+70001 ([(7, 6), (3, 15), (3, 19), (7, 28)], 56)
+80001 ([(7, 6), (5, 15), (5, 19), (1, 27)], 41)
+90001 ([(7, 6), (5, 14), (2, 19), (3, 30)], 38)
+...
+```
+
+That is INTERESTING!
+
+* Maybe this means with my guide I actually lead the search astray?
+* It gets lured into dead ends that leads nowhere?
+
+You know what, I would like to log also how many I have seen?
+
+* I made the log print seen.size() instead of the loop counter.
+* I now realize that my manhattan-gravity makes the search find many long ways to END straight off.
+
+```text
+@:[(1, 1), (1, 9), (1, 17)] S:[(7, 7), (7, 15), (7, 23)]
+
+find:[(1, 1), (1, 9), (1, 17)] -> [(7, 7), (7, 15), (7, 23)] on 9 x 25
+1 ([(1, 1), (1, 9), (1, 17)], 0)
+652 END ([(7, 7), (7, 15), (7, 23)], 62)
+723 END ([(7, 7), (7, 15), (7, 23)], 61)
+759 END ([(7, 7), (7, 15), (7, 23)], 60)
+759 END ([(7, 7), (7, 15), (7, 23)], 59)
+759 END ([(7, 7), (7, 15), (7, 23)], 58)
+...
+```
+
+* But that is of no help as we find consecutive shorter and shorter paths.
+* Which is of NO USE to our pruning!
+
+Now for the real input we don't even find any ENDs.
+
+```text
+find:[(1, 1), (1, 9), (1, 17), (1, 25)] -> [(7, 7), (7, 15), (7, 23), (7, 31)] on 9 x 33
+1 ([(1, 1), (1, 9), (1, 17), (1, 25)], 0)
+1131 ([(7, 6), (5, 15), (2, 23), (1, 26)], 51)
+2030 ([(7, 6), (5, 14), (5, 20), (7, 28)], 49)
+2319 ([(7, 6), (7, 15), (2, 17), (6, 27)], 41)
+2763 ([(7, 6), (6, 15), (3, 22), (7, 27)], 84)
+3257 ([(7, 6), (5, 15), (2, 17), (3, 25)], 41)
+3736 ([(7, 6), (5, 14), (3, 22), (7, 25)], 30)
+4190 ([(7, 6), (3, 15), (3, 19), (7, 28)], 56)
+4516 ([(7, 6), (5, 15), (5, 19), (1, 27)], 41)
+...
+```
+
+WAIT!
+
+* There ius something fishy going on here?
+* I know I log each 10 000 iteration!
+
+```cpp
+    if (loop_count++ % 10000 == 0) std::print("\n{} {}",seen.size(),current);
+```
+
+* But the seen only goes up with less than 1000?
+
+So my seen is a mapping from the position of robots to a distance.
+
+```cpp
+    std::map<vecs_t,size_t> seen{}; // pos -> distance
+```
+
+So chatGPT suggested I count generated, discarded and expanded.
+
+I added counting and logging to my code.
+
+```cpp
+        size_t explored{};
+        size_t generated{};
+        size_t discarded{};
+
+        while (q.size() > 0) {
+            // ...
+
+            if (seen.contains(at)) {
+                auto seen_distance = seen[at];
+                if (distance >= seen_distance) {
+                    ++discarded;
+                    continue; // discard
+                }
+            }
+            // ...
+
+            seen[at] = distance;
+            ++explored;
+
+            // ...
+
+            if (loop_count++ % 10000 == 0) std::print("\n{} {} {} {} {}",seen.size(),explored,generated,discarded,current);
+
+            // ...
+
+            // Explore
+            for (auto next : vecs_neighbors(region,at)) {
+                ++generated;
+
+                // Potential?
+                if (seen.contains(next) and (seen[next] <= next_distance)) {
+                    ++discarded;
+                    continue;
+                }
+
+                // ...
+
+            }
+
+
+        }
+```
+
+Now the log (example) is really INTERESTING!
+
+```text
+find:[(1, 1), (1, 9), (1, 17)] -> [(7, 7), (7, 15), (7, 23)] on 9 x 25
+1 1 0 0 ([(1, 1), (1, 9), (1, 17)], 0)
+652 6644 22281 11055 END ([(7, 7), (7, 15), (7, 23)], 62)
+723 6762 22693 11261 END ([(7, 7), (7, 15), (7, 23)], 61)
+759 6943 23345 11608 END ([(7, 7), (7, 15), (7, 23)], 60)
+759 7070 23791 11837 END ([(7, 7), (7, 15), (7, 23)], 59)
+759 7197 24237 12066 END ([(7, 7), (7, 15), (7, 23)], 58)
+...
+8601 70001 240388 146546 ([(5, 2), (2, 15), (7, 18)], 29)
+9379 80001 275020 169149 ([(5, 1), (6, 13), (3, 23)], 31)
+9799 83378 286659 176932 END ([(7, 7), (7, 15), (7, 23)], 34)
+10865 90001 309223 190426 ([(7, 1), (2, 9), (1, 21)], 29)
+11746 100001 343844 213214 ([(5, 1), (1, 13), (4, 23)], 23)
+...
+24867 250001 861012 560502 ([(5, 3), (1, 9), (6, 17)], 22)
+25252 260001 894924 586290 ([(1, 1), (1, 9), (1, 21)], 18)
+seen:25269 elapsed:10509179708ns
+
+result:34
+```
+
+* So when we have seen 652 robot positions
+
+    * We have explored 6644 states
+    * Generated 22 281 
+    * And discarded 11 055
+
+Maybe this is due to the large search space?
+
+* Our state is the three robot positions in concert paired with a distance to this position.
+* Our seen is a mapping from the robots concert position to a seen distance.
+
+AHA! This is a BUG!
+
+```cpp
+    std::map<vecs_t,size_t> seen{}; // pos -> distance
+
+    // while q ...
+
+            // seen a better?
+            if (distance >= best) continue;
+            if (seen.contains(at)) {
+                auto seen_distance = seen[at];
+                if (distance >= seen_distance) {
+                    ++discarded;
+                    continue; // discard
+                }
+            }
+            seen[at] = distance;
+
+```
+
+* The state reflects that we can have the robots in the same locations but getting there through another path (distance)
+* On the other hand, we can use seen to record the shortest path to a robot constellation?
+    * Then we would be able to stop back-tracking through a longer path?!
+
+How do we do this?
+
+* It seems we do not take care to update seen with the 'best' value so far?
+* Or does it work?
+* If we have seen it, AND it is better than what we currently are exploring, we discard it
+* So seen only gets updated for 'better' distances'?
+
+Now I extracted some insight from chatGPT.
+
+* It proposed my algorithm is a best-first search.
+* And as such the first encounter of a robot constellation will always be the best one?
+* So it suggested my search algorithm could be condensed!
+
+```cpp
+std::queue<state_t> q;
+
+std::map<vecs_t, size_t> seen;
+
+seen[begin] = 0;
+q.push({begin, 0});
+
+while (!q.empty()) {
+
+    auto [at, distance] = q.front();
+    q.pop();
+
+    if (at == end)
+        return distance;
+
+    for (auto next : vecs_neighbors(region, at)) {
+
+        if (seen.contains(next))
+            continue;
+
+        seen[next] = distance + 1;
+        q.push({next, distance + 1});
+    }
+}
+```
+
+Now I will not use this until I grasped if and how it works on this specific problem.
+
+Before it arrived at this conclusion it commented on my reasoning.
+
+* My code does update seen correctly (longer than seen is discarded and seen is not updated.)
+* But I may have many stale states in the queue.
+
+    * Because I check seen for states from the queue.
+    * I do NOT check nor update when I push to the queue.
+
+* If I make seen reflect what is in the queue I can avoid pushing stale candidates!
+
+```cpp
+std::map<vecs_t, size_t> seen{};
+
+seen[begin] = 0;
+q.push({begin, 0});
+
+while (!q.empty()) {
+
+    auto current = q.top();
+    q.pop();
+
+    auto [at, distance] = current;
+
+    // Ignore stale queue entries
+    if (seen[at] != distance)
+        continue;
+
+    if (distance >= best)
+        continue;
+
+    if (at == end) {
+        best = distance;
+        continue;
+    }
+
+    for (auto next : vecs_neighbors(region, at)) {
+
+        auto next_distance = distance + 1;
+
+        if (next_distance >= best)
+            continue;
+
+        auto it = seen.find(next);
+
+        if (it != seen.end() && it->second <= next_distance)
+            continue;
+
+        seen[next] = next_distance;
+
+        q.push({next, next_distance});
+    }
+}
+```
+
+* So with this we 'see' what is in the queue and discard to push worse candidates.
+* We check if what we take from queue is still the best.
+
+Now, I am NOT sure this works for this puzzle?
+
+* As we concluded earlier we use a heuristic to pick the 'best'.
+* So we don't actually know when we first encounter a constellation is it really IS the best one.  
+
+AHA! I now get from chatGPT that A* applies an optimistic heuristic of remaining distnace to end.
+
+* So given we can trust the actual distance left to end is GREATER than our heuristic.
+* ANd given we have found at least ONE path to end.
+* Then we can safely prune all candidates on the queue with heuristic distance GREATER than the known one.
+* The key is to compare the most optimistic total distance with the best one we know so far.
+
+Now, this pruning against a known end is good and all.
+
+* But I have not yet found the any END for my real input.
+
+But if I can change so that seen reflects what is in the queue?
+
+* Then I can at least prune candidates that are worse than those already in the queue!
+
 ## 20261210
 
 Today I wrote the cpp-file from scratch.
