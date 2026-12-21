@@ -1,5 +1,53 @@
 # --- Day 10: Icy Expanse ---
 
+## 20261221
+
+I think I have an understanding what I need to add to make the search 'cut through' the enormous search space.
+
+* A 'pull' in the right direction!
+
+This is basically what an A* does?
+
+* The best pull is probably a trace of the distance to the goal on the grid.
+* In that way the search can always guess on the next best try by picking the overall shortest distance to the goal.
+
+But before I do that I want to try if a simple 'birds eye' distance may be enough? 
+
+* The crudest 'nudge' could maybe be the manhattan distance to the goal?
+* The next better one could be a pythagoras distance 'pull'?
+* Finally, if none of those is enough to reduce the search space enough we go for the path-distance-trail?
+
+So I imagine I can make the queue into a priority queue and play with the heuristic?
+
+* It turned out to be a little convoluted to add a manhattan-distance-gravity but I think I managed.
+
+```cpp
+    auto vec_diff = [](vec_t lhs,vec_t rhs){
+        return (lhs.first - rhs.first) + (lhs.second - rhs.second);
+    };
+
+    // Create a 'pull' for the priority queue
+    auto gravity = [vec_diff,&end](state_t const& lhs,state_t const& rhs) -> bool {
+        auto [lhs_pos,lhs_dist] = lhs;
+        auto [rhs_pos,rhs_dist] = rhs;
+        size_t lhs_heuristic{};
+        size_t rhs_heuristic{};
+        for (uint i=0;i<end.size();++i) {
+            lhs_heuristic += vec_diff(end[i],lhs_pos[i]);
+            rhs_heuristic += vec_diff(end[i],rhs_pos[i]);
+        }
+        return lhs < rhs;
+    };
+    using unvisited_t = std::vector<state_t>;
+    std::priority_queue<state_t,unvisited_t,decltype(gravity)> q(gravity);
+
+```
+
+* The complexity is of course all indirections.
+* And the assumption that the robots and the end positions line up pairwise.
+
+## 20261210
+
 Today I wrote the cpp-file from scratch.
 
 I wanted to be bothered ONLY with teh code I actually need to solve the puzzle.

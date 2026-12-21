@@ -78,7 +78,7 @@ namespace part1 {
                 if (not tracked.contains(next)) {
                     // init
                     tracked[next] = std::make_tuple(
-                        std::numeric_limits<size_t>::max() 
+                        std::numeric_limits<size_t>::max()
                         ,vec_t{}
                     );
                 }
@@ -178,14 +178,32 @@ namespace part2 {
                 ,vecs_t{}
             );
             using state_t = std::tuple<vecs_t,size_t>; // pos,distance
-            std::deque<state_t> q{};
-            q.push_back(std::make_tuple(start,0)); // at start traveled 0 steps
+
+            auto vec_diff = [](vec_t lhs,vec_t rhs){
+                return (lhs.first - rhs.first) + (lhs.second - rhs.second);
+            };
+
+            // Create a 'pull' for the priority queue
+            auto gravity = [vec_diff,&end](state_t const& lhs,state_t const& rhs) -> bool {
+                auto [lhs_pos,lhs_dist] = lhs;
+                auto [rhs_pos,rhs_dist] = rhs;
+                size_t lhs_heuristic{};
+                size_t rhs_heuristic{};
+                for (uint i=0;i<end.size();++i) {
+                    lhs_heuristic += vec_diff(end[i],lhs_pos[i]);
+                    rhs_heuristic += vec_diff(end[i],rhs_pos[i]);
+                }
+                return lhs < rhs;
+            };
+            using unvisited_t = std::vector<state_t>;
+            std::priority_queue<state_t,unvisited_t,decltype(gravity)> q(gravity);
+            
+            q.push(std::make_tuple(start,0)); // at start traveled 0 steps
             std::map<vecs_t,size_t> seen{}; // pos -> distance
 
             size_t loop_count{};
             while (q.size() > 0) {
-                auto current = q.front();
-                q.pop_front();
+                auto current = q.top(); q.pop();
 
                 if (loop_count++ % 10000 == 0) std::print("\n{} next:{}",loop_count,current);
 
@@ -233,7 +251,7 @@ namespace part2 {
                         // std::print("\n{} <- {} tracked:{}",next,at,entry);
 
                         // Explore
-                        q.push_front({
+                        q.push({
                             next
                             ,distance+1
                         });
@@ -245,9 +263,6 @@ namespace part2 {
             std::print("\nseen:{}",seen.size());
 
         } // for max_path_length
-
-
-
 
         return best;
     }; // solve_robots
