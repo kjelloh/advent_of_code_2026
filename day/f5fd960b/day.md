@@ -86,6 +86,501 @@ And NOW we actually find teh correct number of robots for the example.
 * Either our 'gravity' does nothing to pull the search faster to end candidates?
 * Or we have a bug in our algorithm?
 
+Is there a way we can ensure our gravity at least has an impact?
+
+* Well, I print the seen-count at the end.
+* But this indicates a change if we do NOT count skipped (known to be worse) states?
+
+Which I actually do!
+
+```cpp
+    if (distance > best) continue;
+
+    // seen a better?
+    if (seen.contains(at)) {
+        auto seen_distance = seen[at];
+        if (seen_distance < distance) continue; // skip / give up
+
+    }
+    seen[at] = distance;
+```
+
+So do we 'see' (explore) more states without our gravity?
+
+* I wonder If I can 'disable' gravity by having it return true for any input?
+* That may cause the priority queue to just pick any without any priority?
+* Or does that disable its ability to sort the vector?
+* Maybe I can disable the gravity by always returning false?
+
+Hm... I asked chatGPT.
+
+* It said we must ensure weak ordering.
+* This seams to mean exactly one of a < b, a == b, or a > b must be true?
+* So if my gravity always returns true this means a < b an a > b are BOTH true.
+    * And a == b is always false (not a < b AND not a > b)
+* But with gravity always returning false this becomes a valid weak ordering.
+    * Then both a < b and a > b are false.
+    * And consequently a == b always true (neither < nor > is true)
+
+With my current gravity I get a log ending with 25 817 seen states (last three robot example).
+
+```text
+find:[(1, 1), (1, 9), (1, 17)] -> [(7, 7), (7, 15), (7, 23)] on 9 x 25
+1 next:([(1, 1), (1, 9), (1, 17)], 0)
+END ([(7, 7), (7, 15), (7, 23)], 60)
+END ([(7, 7), (7, 15), (7, 23)], 59)
+END ([(7, 7), (7, 15), (7, 23)], 58)
+END ([(7, 7), (7, 15), (7, 23)], 57)
+END ([(7, 7), (7, 15), (7, 23)], 56)
+END ([(7, 7), (7, 15), (7, 23)], 55)
+END ([(7, 7), (7, 15), (7, 23)], 54)
+END ([(7, 7), (7, 15), (7, 23)], 53)
+END ([(7, 7), (7, 15), (7, 23)], 52)
+END ([(7, 7), (7, 15), (7, 23)], 51)
+END ([(7, 7), (7, 15), (7, 23)], 50)
+END ([(7, 7), (7, 15), (7, 23)], 45)
+END ([(7, 7), (7, 15), (7, 23)], 44)
+END ([(7, 7), (7, 15), (7, 23)], 43)
+END ([(7, 7), (7, 15), (7, 23)], 42)
+END ([(7, 7), (7, 15), (7, 23)], 41)
+END ([(7, 7), (7, 15), (7, 23)], 40)
+END ([(7, 7), (7, 15), (7, 23)], 39)
+END ([(7, 7), (7, 15), (7, 23)], 38)
+END ([(7, 7), (7, 15), (7, 23)], 37)
+10001 next:([(7, 5), (3, 13), (4, 17)], 34)
+END ([(7, 7), (7, 15), (7, 23)], 36)
+END ([(7, 7), (7, 15), (7, 23)], 35)
+20001 next:([(7, 6), (7, 9), (3, 22)], 34)
+30001 next:([(5, 5), (7, 10), (3, 23)], 33)
+40001 next:([(5, 6), (1, 11), (1, 22)], 29)
+50001 next:([(5, 3), (4, 9), (1, 18)], 32)
+60001 next:([(5, 5), (1, 11), (3, 17)], 25)
+70001 next:([(5, 2), (2, 15), (2, 19)], 33)
+80001 next:([(6, 1), (7, 13), (3, 19)], 33)
+END ([(7, 7), (7, 15), (7, 23)], 34)
+90001 next:([(5, 1), (1, 11), (4, 23)], 28)
+100001 next:([(4, 1), (3, 15), (3, 22)], 35)
+110001 next:([(7, 5), (3, 15), (3, 23)], 33)
+120001 next:([(2, 1), (1, 9), (1, 22)], 26)
+130001 next:([(2, 5), (3, 9), (4, 17)], 32)
+140001 next:([(1, 6), (4, 9), (7, 21)], 35)
+150001 next:([(1, 5), (7, 9), (7, 21)], 24)
+160001 next:([(2, 5), (5, 12), (3, 19)], 32)
+170001 next:([(3, 7), (5, 9), (7, 23)], 23)
+180001 next:([(1, 5), (1, 12), (1, 18)], 32)
+190001 next:([(3, 4), (3, 9), (7, 17)], 20)
+200001 next:([(1, 3), (1, 10), (1, 22)], 18)
+210001 next:([(3, 3), (5, 12), (1, 23)], 31)
+220001 next:([(3, 1), (3, 12), (5, 21)], 34)
+230001 next:([(1, 3), (3, 14), (3, 20)], 29)
+240001 next:([(5, 2), (7, 15), (7, 23)], 34)
+250001 next:([(5, 5), (5, 9), (1, 23)], 26)
+260001 next:([(7, 1), (2, 9), (7, 17)], 17)
+270001 next:([(5, 1), (3, 13), (7, 22)], 31)
+seen:25817
+
+result:34
+```
+
+With gravity always returning false my search NEVER ENDS?!
+
+* So YES, it DOES have an effect after all!
+* I wonder how the queue behaves?
+
+    * Do we get a bfs or a dfs (oer something in between)?
+
+```text
+@:[(1, 1), (1, 9), (1, 17)] S:[(7, 7), (7, 15), (7, 23)]
+
+find:[(1, 1), (1, 9), (1, 17)] -> [(7, 7), (7, 15), (7, 23)] on 9 x 25
+1 next:([(1, 1), (1, 9), (1, 17)], 0)
+10001 next:([(2, 1), (1, 9), (1, 18)], 748)
+20001 next:([(1, 6), (7, 15), (2, 19)], 876)
+30001 next:([(6, 1), (1, 13), (1, 18)], 997)
+40001 next:([(7, 4), (1, 12), (1, 19)], 980)
+50001 next:([(4, 1), (3, 9), (7, 19)], 980)
+60001 next:([(6, 1), (1, 12), (1, 17)], 968)
+70001 next:([(1, 7), (1, 12), (7, 23)], 948)
+80001 next:([(2, 7), (1, 11), (1, 18)], 943)
+90001 next:([(1, 1), (1, 9), (4, 17)], 939)
+100001 next:([(7, 7), (2, 9), (6, 17)], 950)
+110001 next:([(1, 1), (2, 9), (7, 17)], 935)
+120001 next:([(7, 4), (1, 13), (3, 21)], 946)
+130001 next:([(3, 4), (7, 10), (7, 21)], 932)
+140001 next:([(6, 1), (7, 9), (1, 18)], 873)
+150001 next:([(7, 4), (1, 12), (6, 17)], 925)
+160001 next:([(6, 5), (1, 12), (7, 18)], 920)
+170001 next:([(1, 1), (4, 9), (7, 19)], 908)
+180001 next:([(2, 3), (7, 12), (7, 19)], 874)
+190001 next:([(2, 7), (6, 9), (3, 17)], 874)
+200001 next:([(5, 6), (1, 12), (1, 17)], 911)
+210001 next:([(5, 1), (1, 15), (4, 17)], 862)
+```
+
+I wonder if this is now equal to a search using an ordinary queue?
+
+* I chnged to using an std::deque with push and pop front (a DFS)
+* With an ordinary queue it also NEVER ENDS!
+
+```text
+@:[(1, 1), (1, 9), (1, 17)] S:[(7, 7), (7, 15), (7, 23)]
+
+find:[(1, 1), (1, 9), (1, 17)] -> [(7, 7), (7, 15), (7, 23)] on 9 x 25
+1 next:([(1, 1), (1, 9), (1, 17)], 0)
+10001 next:([(7, 4), (1, 11), (3, 19)], 6654)
+20001 next:([(7, 4), (7, 10), (1, 22)], 8578)
+30001 next:([(5, 2), (7, 10), (6, 17)], 8541)
+40001 next:([(1, 7), (3, 9), (2, 17)], 8531)
+50001 next:([(6, 1), (5, 9), (1, 17)], 8527)
+60001 next:([(7, 6), (7, 11), (3, 20)], 8526)
+70001 next:([(7, 7), (7, 10), (3, 19)], 8507)
+80001 next:([(1, 5), (5, 12), (5, 17)], 8486)
+90001 next:([(3, 5), (7, 11), (2, 19)], 8455)
+100001 next:([(6, 1), (7, 13), (1, 20)], 8455)
+110001 next:([(7, 6), (6, 9), (1, 18)], 8442)
+120001 next:([(7, 1), (7, 11), (2, 17)], 8433)
+130001 next:([(7, 1), (7, 13), (2, 17)], 8421)
+140001 next:([(7, 7), (5, 15), (7, 18)], 8416)
+150001 next:([(2, 1), (7, 10), (7, 18)], 8401)
+160001 next:([(3, 1), (3, 15), (7, 17)], 8397)
+170001 next:([(7, 5), (5, 11), (4, 17)], 8383)
+180001 next:([(1, 5), (7, 9), (7, 17)], 8398)
+190001 next:([(2, 3), (5, 12), (5, 17)], 8377)
+200001 next:([(1, 1), (4, 9), (3, 17)], 8367)
+...
+```
+
+I wonder if a normal queue for BFS would behave?
+
+```cpp
+        // ...
+        std::queue<state_t> q{};
+        while (q.size() > 0) {
+            auto current = q.front(); q.pop();
+
+            // ...
+
+                    // Explore
+                    q.push({
+                        next
+                        ,distance+1
+                    });
+
+```
+
+* WOW! Now it finishes quickly!
+
+```text
+@:[(1, 1), (1, 9), (1, 17)] S:[(7, 7), (7, 15), (7, 23)]
+
+find:[(1, 1), (1, 9), (1, 17)] -> [(7, 7), (7, 15), (7, 23)] on 9 x 25
+1 next:([(1, 1), (1, 9), (1, 17)], 0)
+10001 next:([(5, 5), (6, 9), (3, 22)], 21)
+20001 next:([(5, 5), (6, 15), (6, 17)], 29)
+END ([(7, 7), (7, 15), (7, 23)], 34)
+seen:25673
+
+result:34
+```
+
+I am still a little confused?
+
+* On the example the plain dfs is the quickest.
+* On the real input it still never ends.
+    * Or rather, I don't have time to wait...
+* But what do we have with a priority queue?
+    * It seems we then have a guided BFS?
+    * Or is it now a DFS as it always picks 'best' candidates first?
+    * But then, this also seems like 'Dijkstra' (which is a BFS)?
+
+So I now have a chance to gain some intuition about these search algorithms?
+
+I asked chatGPT and got possibly valuable answers.
+
+* But I also got overwhelmed!
+* But I picked up one clue about at least three ways to explore.
+    * Breath first search (always explore all in frontier. I effect flood-fill-like search)
+    * Depth first search (suites mazes that limits 'beam-search' down corridors with back-tracking from dead ends)
+    * Best first search (Like Dijkstra for step dependant cost or A* with a heuristic 'guess' about how far end is)
+
+I realize some things now.
+
+* I have to remove my Dijsktra from the search!
+
+    * For one all steps cost 1 (Dijkstra adds nothing for search where all steps cost are equal)
+    * Secondly, we don't know what the best step is!
+    * So Dijkstra invariant 'we always pick known-best as next to explore' is impossible!
+
+* I need to hone in on an A* like search
+
+    * Which was my understanding already when I began above!
+    * Now A* is a 'best first guess' guided algorithm.
+    * So it is not a pure DFS, nor a BFS.
+
+* We then use the 'gravity' to 'pull' the search down the most promising paths first.
+* If we do this successfully we will 'cut through' to at least one path to the end.
+* And once we have done that we can prune further searches from exploring longer paths than the one found.
+* Now our algorithm can explore better and better paths until the search space is exhausted.
+
+So that is the plan.
+
+* First I remove the 'Dijkstra-mechanism' that server no purpose.
+
+    * I remove the 'tracked' look-up for best-book-keeping
+
+    ```cpp
+        // std::map<vecs_t,std::tuple<size_t,vecs_t>> tracked{}; // dijkstra pos -> distance,prev
+        // tracked[start] = std::make_tuple(
+        //     std::numeric_limits<size_t>::max()
+        //     ,vecs_t{}
+        // );
+
+    ```
+
+    * Then I do not need to manage it
+
+    ```cpp
+        // // expand tracked
+        // if (not tracked.contains(next)) {
+        //     // init
+        //     tracked[next] = std::make_tuple(
+        //         std::numeric_limits<size_t>::max() 
+        //         ,vecs_t{}
+        //     );
+        // }
+
+    ```    
+
+    * And we remove the Dijsktra way of picking what to explore
+
+    ```cpp
+        // // Better?
+        // auto& entry = tracked[next];
+        // auto& [best,prev] = entry; // refs for in-place mutation below
+        // if (distance < best) {
+        //     best = distance; // mutate ref
+        //     prev = at; // mutate ref
+
+        //     // std::print("\n{} <- {} tracked:{}",next,at,entry);
+
+        //     // Explore
+        //     q.push({
+        //         next
+        //         ,distance+1
+        //     });
+
+        // }
+
+    ```    
+
+Now I wan tto take the time to grasp how to think about picking what to explore?
+
+* For one it seems I could be tempted to just queue any reachable?
+
+    * And then have the priority queue do the picking for us?
+
+* Or actually use our 'seen best' to determine what is actually worth it?
+
+Now I got confused and tried to push only 'better?'.
+
+```cpp
+                // Potential?
+                if (seen.contains(next)) {
+                    if (distance + 1 < seen[next]) {
+                        q.push({
+                            next
+                            ,distance+1
+                        });
+                    } 
+                }
+
+```
+
+But this does not work of course!
+
+* We will only push if we seen it before but we have a better candidate.
+* So I added a filter or else push as new candidate
+
+```cpp
+    // Potential?
+    if (seen.contains(next) and (seen[next] < distance+1)) continue;
+    q.push({
+        next
+        ,distance+1
+    });
+```
+
+This works but is still slow.
+
+```text
+...
+380001 next:([(5, 6), (5, 11), (7, 23)], 32)
+390001 next:([(3, 1), (4, 11), (5, 20)], 32)
+400001 next:([(7, 6), (6, 15), (3, 21)], 33)
+410001 next:([(5, 6), (7, 15), (3, 20)], 33)
+420001 next:([(6, 5), (5, 12), (6, 21)], 33)
+430001 next:([(4, 1), (1, 15), (1, 23)], 33)
+END ([(7, 7), (7, 15), (7, 23)], 34)
+END ([(7, 7), (7, 15), (7, 23)], 34)
+440001 next:([(1, 7), (5, 15), (3, 20)], 34)
+END ([(7, 7), (7, 15), (7, 23)], 34)
+END ([(7, 7), (7, 15), (7, 23)], 34)
+END ([(7, 7), (7, 15), (7, 23)], 34)
+END ([(7, 7), (7, 15), (7, 23)], 34)
+450001 next:([(5, 6), (3, 12), (5, 21)], 34)
+460001 next:([(7, 5), (1, 9), (6, 21)], 34)
+END ([(7, 7), (7, 15), (7, 23)], 35)
+END ([(7, 7), (7, 15), (7, 23)], 35)
+470001 next:([(5, 6), (3, 11), (5, 21)], 35)
+480001 next:([(7, 5), (5, 11), (5, 20)], 35)
+seen:25673
+
+result:34
+```
+
+* Now this is worse than pure DFS?
+* NO! Before I had a Dijsktra guided search!
+
+    * So now I removed the Dijsktra mechanism I no longer have any 'gravity' (guide)
+    * So in fact - what I see is now PURE DFS!
+
+OK, This is instructive!
+
+* I can now take the time and prune out the multiple finds of paths with the same length!
+* AS soon as I have found a 34 step long path I can explore only 33 step and shorter paths!
+* Now it seems more efficient to actually not push such candidates?
+
+    * I currently have a discard for seen < distance+1
+    * So if we have seen 34 we actually don't push candidates with same or longer distances!
+
+```cpp
+    if (seen.contains(next) and (seen[next] < distance+1)) continue;
+```
+
+AHA! The reason we still see candidates with longer paths is because we already have them on the queue!
+
+* So we need to prune stale candidates also!
+* Currently I check for end and then prune afterwards
+
+```cpp
+            auto [at,distance] = current;
+
+            // There?
+            if (at == end) {
+                best = std::min(distance,best);
+                std::print("\nEND {}",current);
+                found = true;
+            }
+
+            if (distance > best) continue;
+
+```
+
+* But we should prune before the end-check
+* And we should also only log what we actually explore (log after pruning)
+
+```cpp
+            auto [at,distance] = current;
+            if (distance > best) continue;
+
+            if (loop_count++ % 10000 == 0) std::print("\n{} next:{}",loop_count,current);
+
+```
+
+Now we see no log of candidates with longer paths after one is found.
+
+```text
+...
+410001 next:([(5, 6), (7, 15), (3, 20)], 33)
+420001 next:([(6, 5), (5, 12), (6, 21)], 33)
+430001 next:([(4, 1), (1, 15), (1, 23)], 33)
+END ([(7, 7), (7, 15), (7, 23)], 34)
+END ([(7, 7), (7, 15), (7, 23)], 34)
+440001 next:([(1, 7), (5, 15), (3, 20)], 34)
+END ([(7, 7), (7, 15), (7, 23)], 34)
+END ([(7, 7), (7, 15), (7, 23)], 34)
+END ([(7, 7), (7, 15), (7, 23)], 34)
+END ([(7, 7), (7, 15), (7, 23)], 34)
+450001 next:([(5, 6), (3, 12), (5, 21)], 34)
+460001 next:([(7, 5), (1, 9), (6, 21)], 34)
+seen:25673
+```
+
+* But we still find END with the same distance as ones we already found.
+
+How is that possible?
+
+* First 'next' in the log is confusing?
+* I think I want 'next' to be used for pushed candidates (NOT current from queue)
+
+With some tweaking of logging it now reads better?
+
+```text
+...
+410001 ([(5, 6), (7, 15), (3, 20)], 33)
+420001 ([(6, 5), (5, 12), (6, 21)], 33)
+430001 ([(4, 1), (1, 15), (1, 23)], 33)
+433084 END ([(7, 7), (7, 15), (7, 23)], 34)
+436659 END ([(7, 7), (7, 15), (7, 23)], 34)
+440001 ([(1, 7), (5, 15), (3, 20)], 34)
+442908 END ([(7, 7), (7, 15), (7, 23)], 34)
+443535 END ([(7, 7), (7, 15), (7, 23)], 34)
+445026 END ([(7, 7), (7, 15), (7, 23)], 34)
+445064 END ([(7, 7), (7, 15), (7, 23)], 34)
+450001 ([(5, 6), (3, 12), (5, 21)], 34)
+460001 ([(7, 5), (1, 9), (6, 21)], 34)
+seen:25673
+
+result:34
+```
+
+So now, why do we reach END on the same distance several time?
+
+* So I have a single best variable to keep track of current best.
+* I do not use seen for this?
+
+AHA. I do not check for 'seen a better?' until AFTER checking for end.
+
+* So I should move the seen-check together with the best-check cut-off?
+
+```cpp
+    // seen a better?
+    if (distance > best) continue;
+    if (seen.contains(at)) {
+        auto seen_distance = seen[at];
+        if (distance > seen_distance) continue; // discard
+    }
+    seen[at] = distance;
+```
+
+Now I have some ideas on how I should do this?
+
+* As I only want ANY best path I can prune on >= best.
+
+    * And YES - that shortened the search GREATLY!
+
+    ```text
+    find:[(1, 1), (1, 9), (1, 17)] -> [(7, 7), (7, 15), (7, 23)] on 9 x 25
+    1 ([(1, 1), (1, 9), (1, 17)], 0)
+    10001 ([(5, 5), (7, 9), (3, 22)], 21)
+    20001 ([(7, 6), (7, 15), (7, 18)], 29)
+    25225 END ([(7, 7), (7, 15), (7, 23)], 34)
+    seen:25225
+
+    result:34
+    ```
+
+    * Now we have seen roughly as many as before?
+    * But it seems we actually now totally cut of the search space when we found 34?
+    * But this could be due to the design of the example?
+
+How dows this now behave on the input?
+
+* Remember, I still have a pure DFS (No gravity to guide the search!)
+* AND YES - we still don't cut through on the real input!
+
+But this is GOOD! I am getting a feel for how this works!
+
 ## 20261210
 
 Today I wrote the cpp-file from scratch.
