@@ -67,6 +67,25 @@ So Now I removed the iteration on max_path.
 * And this is NOT correct!
 * We now need to exhaust the search space to know we have found the shortest path!
 
+We simply remove the break in 'best?' check.
+
+```cpp
+    // There?
+    if (at == end) {
+        best = std::min(distance,best);
+        std::print("\nEND {}",current);
+        found = true;
+        // break;
+    }
+
+```
+
+And NOW we actually find teh correct number of robots for the example.
+
+* But we are SLOW!!
+* Either our 'gravity' does nothing to pull the search faster to end candidates?
+* Or we have a bug in our algorithm?
+
 ## 20261210
 
 Today I wrote the cpp-file from scratch.

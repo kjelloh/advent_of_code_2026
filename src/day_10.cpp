@@ -214,7 +214,6 @@ namespace part2 {
                 best = std::min(distance,best);
                 std::print("\nEND {}",current);
                 found = true;
-                break;
             }
 
             if (distance > best) continue;
