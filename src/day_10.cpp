@@ -169,100 +169,98 @@ namespace part2 {
 
         bool found{false};
 
-        for (size_t max_path_length=5;not found;++max_path_length) {
+        // ----------
+        std::print("\n\nfind:{} -> {} on {} x {}", start,end,X,Y);
 
-            std::print("\ntry:{} {} -> {} on {} x {}",max_path_length, start,end,X,Y);
-            std::map<vecs_t,std::tuple<size_t,vecs_t>> tracked{}; // dijkstra pos -> distance,prev
-            tracked[start] = std::make_tuple(
-                std::numeric_limits<size_t>::max()
-                ,vecs_t{}
-            );
-            using state_t = std::tuple<vecs_t,size_t>; // pos,distance
+        std::map<vecs_t,std::tuple<size_t,vecs_t>> tracked{}; // dijkstra pos -> distance,prev
+        tracked[start] = std::make_tuple(
+            std::numeric_limits<size_t>::max()
+            ,vecs_t{}
+        );
+        using state_t = std::tuple<vecs_t,size_t>; // pos,distance
 
-            auto vec_diff = [](vec_t lhs,vec_t rhs){
-                return (lhs.first - rhs.first) + (lhs.second - rhs.second);
-            };
+        auto vec_diff = [](vec_t lhs,vec_t rhs){
+            return (lhs.first - rhs.first) + (lhs.second - rhs.second);
+        };
 
-            // Create a 'pull' for the priority queue
-            auto gravity = [vec_diff,&end](state_t const& lhs,state_t const& rhs) -> bool {
-                auto [lhs_pos,lhs_dist] = lhs;
-                auto [rhs_pos,rhs_dist] = rhs;
-                size_t lhs_heuristic{};
-                size_t rhs_heuristic{};
-                for (uint i=0;i<end.size();++i) {
-                    lhs_heuristic += vec_diff(end[i],lhs_pos[i]);
-                    rhs_heuristic += vec_diff(end[i],rhs_pos[i]);
+        // Create a 'pull' for the priority queue
+        auto gravity = [vec_diff,&end](state_t const& lhs,state_t const& rhs) -> bool {
+            auto [lhs_pos,lhs_dist] = lhs;
+            auto [rhs_pos,rhs_dist] = rhs;
+            size_t lhs_heuristic{};
+            size_t rhs_heuristic{};
+            for (uint i=0;i<end.size();++i) {
+                lhs_heuristic += vec_diff(end[i],lhs_pos[i]);
+                rhs_heuristic += vec_diff(end[i],rhs_pos[i]);
+            }
+            return lhs < rhs;
+        };
+        using unvisited_t = std::vector<state_t>;
+        std::priority_queue<state_t,unvisited_t,decltype(gravity)> q(gravity);
+
+        q.push(std::make_tuple(start,0)); // at start traveled 0 steps
+        std::map<vecs_t,size_t> seen{}; // pos -> distance
+
+        size_t loop_count{};
+        while (q.size() > 0) {
+            auto current = q.top(); q.pop();
+
+            if (loop_count++ % 10000 == 0) std::print("\n{} next:{}",loop_count,current);
+
+            auto [at,distance] = current;
+
+            // There?
+            if (at == end) {
+                best = std::min(distance,best);
+                std::print("\nEND {}",current);
+                found = true;
+                break;
+            }
+
+            if (distance > best) continue;
+
+            // seen a better?
+            if (seen.contains(at)) {
+                auto seen_distance = seen[at];
+                if (seen_distance < distance) continue; // skip / give up
+
+            }
+            seen[at] = distance;
+
+            // Explore
+            for (auto next : vecs_neighbors(region,at)) {
+
+                // expand tracked
+                if (not tracked.contains(next)) {
+                    // init
+                    tracked[next] = std::make_tuple(
+                        std::numeric_limits<size_t>::max() 
+                        ,vecs_t{}
+                    );
                 }
-                return lhs < rhs;
-            };
-            using unvisited_t = std::vector<state_t>;
-            std::priority_queue<state_t,unvisited_t,decltype(gravity)> q(gravity);
-            
-            q.push(std::make_tuple(start,0)); // at start traveled 0 steps
-            std::map<vecs_t,size_t> seen{}; // pos -> distance
 
-            size_t loop_count{};
-            while (q.size() > 0) {
-                auto current = q.top(); q.pop();
+                // Better?
+                auto& entry = tracked[next];
+                auto& [best,prev] = entry; // refs for in-place mutation below
+                if (distance < best) {
+                    best = distance; // mutate ref
+                    prev = at; // mutate ref
 
-                if (loop_count++ % 10000 == 0) std::print("\n{} next:{}",loop_count,current);
+                    // std::print("\n{} <- {} tracked:{}",next,at,entry);
 
-                auto [at,distance] = current;
-
-                // There?
-                if (at == end) {
-                    best = std::min(distance,best);
-                    std::print("\nEND {}",current);
-                    found = true;
-                    break;
-                }
-
-                if (distance > best) continue;
-
-                // seen a better?
-                if (seen.contains(at)) {
-                    auto seen_distance = seen[at];
-                    if (seen_distance < distance) continue; // skip / give up
+                    // Explore
+                    q.push({
+                        next
+                        ,distance+1
+                    });
 
                 }
-                seen[at] = distance;
+            }
+        } // while q
 
-                if (distance > max_path_length) continue; // Give up on evidently to long path
+        std::print("\nseen:{}",seen.size());
 
-                // Explore
-                for (auto next : vecs_neighbors(region,at)) {
-
-                    // expand tracked
-                    if (not tracked.contains(next)) {
-                        // init
-                        tracked[next] = std::make_tuple(
-                            std::numeric_limits<size_t>::max() 
-                            ,vecs_t{}
-                        );
-                    }
-
-                    // Better?
-                    auto& entry = tracked[next];
-                    auto& [best,prev] = entry; // refs for in-place mutation below
-                    if (distance < best) {
-                        best = distance; // mutate ref
-                        prev = at; // mutate ref
-
-                        // std::print("\n{} <- {} tracked:{}",next,at,entry);
-
-                        // Explore
-                        q.push({
-                            next
-                            ,distance+1
-                        });
-
-                    }
-                }
-            } // while q
-
-            std::print("\nseen:{}",seen.size());
-
-        } // for max_path_length
+        // ---
 
         return best;
     }; // solve_robots

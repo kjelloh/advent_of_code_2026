@@ -46,6 +46,27 @@ So I imagine I can make the queue into a priority queue and play with the heuris
 * The complexity is of course all indirections.
 * And the assumption that the robots and the end positions line up pairwise.
 
+OH! I see, I still have the algorithm to try longer and longer paths until we are 'there'?
+
+* That is most certainly NOT what we want to use with our 'gravity guided' (A*) search?!
+
+There also seems to be a bug in the code?
+
+```text
+1100001 next:([(5, 2), (5, 8), (3, 15), (5, 20), (5, 26), (5, 31), (3, 39), (5, 45), (5, 50), (3, 56), (5, 62), (1, 69)], 19)
+```
+
+* This means we are exploring x,y with y up to 69?!!
+* But looking at the input..., OK, yes it is 72 wide so we are still on the grid OK.
+
+Anyhow, I need to make the search simply continue until end!
+
+So Now I removed the iteration on max_path.
+
+* But now it terminates on the first reach of end.
+* And this is NOT correct!
+* We now need to exhaust the search space to know we have found the shortest path!
+
 ## 20261210
 
 Today I wrote the cpp-file from scratch.
