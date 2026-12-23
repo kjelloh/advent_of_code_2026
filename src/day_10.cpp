@@ -173,6 +173,7 @@ namespace part2 {
 
         using state_t = std::tuple<vecs_t,size_t>; // pos,distance
 
+        // Manhattan distance diff
         auto vec_diff = [](vec_t lhs,vec_t rhs){
             return (lhs.first - rhs.first) + (lhs.second - rhs.second);
         };
@@ -210,16 +211,13 @@ namespace part2 {
 
             auto [at,distance] = current;
 
-            // seen a better?
-            if (distance >= best) continue;
-            if (seen.contains(at)) {
-                auto seen_distance = seen[at];
-                if (distance >= seen_distance) {
-                    ++discarded;
-                    continue; // discard
-                }
-            }
-            seen[at] = distance;
+            // Stale?
+            auto iter = seen.find(at);
+            if (iter != seen.end() and (distance != iter->second)) {
+                ++discarded;
+                continue;
+            } 
+
             ++explored;
 
             if (loop_count++ % 10000 == 0) std::print("\n{} {} {} {} {}",seen.size(),explored,generated,discarded,current);
@@ -234,16 +232,23 @@ namespace part2 {
             for (auto next : vecs_neighbors(region,at)) {
                 ++generated;
                 auto next_distance = distance +1;
+
  
                 // Potential?
-                if (seen.contains(next) and (seen[next] <= next_distance)) {
+                auto iter = seen.find(next);
+                if (     (next_distance >= best) // already worse than current best
+                      or (iter != seen.end() and next_distance >= iter->second) // Already worse than already seen
+                    ) {
                     ++discarded;
                     continue;
                 }
+
+                // Yes
                 q.push({
                      next
                     ,next_distance
                 });
+                seen[next] = next_distance;
 
             }
         } // while q

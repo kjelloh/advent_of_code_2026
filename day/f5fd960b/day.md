@@ -1,5 +1,291 @@
 # --- Day 10: Icy Expanse ---
 
+## 20261223
+
+I get a hunch I have actually not understood A* very deep?
+
+* I imagined it was a 'gravity guided' search?
+* Which I still think it is.
+* But now I also realize it may also come with a neat way to cut down the search space?
+
+    * Like it should use a heuristic to optimistically estimate remaining distance to end?
+    * So if we can define a distance that we KNOW is larger than any best distance?
+    * Then we can cut of the search when we have no way to reach end within that distance?
+
+Now A* seems to call this an 'optimistic total distance' which confuses me?
+
+* I would have thought we want our estimate to be pessimistic?
+* In that we must be sure the actual best distance is for sure BETTER.
+* This allows us to cut of a candidate that just can't be the best.
+* So why call it an optimistic estimate? 
+* The reasoning seems to be something like this.
+
+    * Suppose we found one total distance start to end to be 20 steps.
+    * Suppose we have traveled 15 steps abd estimate the best distance to the target to be 8.
+    * Then we can not do better that 15 + 8 = 23 steps.
+    * This is already more than teh found 20 step path.
+
+OK, So the reason we want an 'optimistic' estimate is to know when we can't beat a found path length!
+
+* We want to cut of alternatives that can't beat a found path start-to-end.
+* Thus we need an optimistic estimate to KNOW any path to end from where we are is LONGER.
+* With this we can safely give up when our optimistic estimate is worse than any best known one.
+
+So my confusion stems from cutting off before we know any best distance and when we have at least path found?
+
+It seems chatGPT agrees with me here?
+
+* We want the estimate used for picking nest estimates 'best' to be pessimistic!
+
+    * In this way we are sure to explore ones that can be 'best'.
+
+* But we want the estimate used to give up to be optimistic!
+
+    * In this way we can discard candidates and be suer the one we keep contains the 'best'
+
+Now question is if A* then requires different estimates for exploring and for pruning the search space?
+
+* It seems a normal A* use the same heuristic in both cases?
+
+    * It estimates the nest most promising based on 'paid + remains estimate'
+    * Once at least one is found it prunes any 'paid + remains estimate' that can't beat the known.
+
+So we will have time to get back to this when I tweak my search for this puzzle.
+
+* Now I first want to make 'seen' covert what is in and what goes in to the queue.
+
+I now updated explore to look up next in seen only once +öus add queued ones to seen.
+
+```cpp
+            // Explore
+            for (auto next : vecs_neighbors(region,at)) {
+                ++generated;
+                auto next_distance = distance +1;
+
+ 
+                // Potential?
+                auto iter = seen.find(next);
+                if (iter != seen.end() and (next_distance >= iter->second)) {
+                    ++discarded;
+                    continue;
+                }
+                q.push({
+                     next
+                    ,next_distance
+                });
+                seen[next] = next_distance;
+
+            }
+
+```
+
+But now my search terminates almost immediately and finds NOTHING!
+
+* I think this is because I still have the seen check also after popping a candidate from the queue?
+
+```cpp
+        while (q.size() > 0) {
+            auto current = q.top(); q.pop();
+            // auto current = q.front(); q.pop();
+
+            auto [at,distance] = current;
+
+            // seen a better?
+            if (distance >= best) continue;
+            if (seen.contains(at)) {
+                auto seen_distance = seen[at];
+                if (distance >= seen_distance) {
+                    ++discarded;
+                    continue; // discard
+                }
+            }
+            seen[at] = distance;
+            // ...
+```
+
+* But this does NOT work anymore as we already 'seen' all we put on the queue!
+
+I removed the main loop check for seen.
+
+* BUT Now my search is MUCH WORSE!
+
+```text
+...
+11953 240001 824845 568204 ([(5, 1), (6, 15), (7, 17)], 32)
+12361 250001 859634 593198 ([(6, 1), (5, 13), (1, 20)], 51)
+12540 257336 884675 610451 END ([(7, 7), (7, 15), (7, 23)], 34)
+12582 260001 893765 616751 ([(6, 1), (5, 9), (7, 19)], 32)
+13023 270001 928017 640108 ([(7, 1), (3, 14), (3, 23)], 66)
+13244 280001 963526 664924 ([(5, 1), (3, 15), (4, 17)], 33)
+13444 290001 997412 689509 ([(6, 1), (3, 9), (5, 23)], 61)
+14023 300001 1031725 713679 ([(6, 1), (1, 11), (4, 17)], 109)
+...
+```
+
+* AHA! We now longer prune those with distance larger than known best!
+
+So if we have a best we can safely ignore pushing worse candidates to the queue (Now need to explore those)
+
+```cpp
+                // Potential?
+                auto iter = seen.find(next);
+                if (          (iter != seen.end()) 
+                          and (     (next_distance >= iter->second)
+                                 or (best <= iter->second))) {
+                    ++discarded;
+                    continue;
+                }
+```
+
+But now my search does NOT find the 34 step path anymore?!!
+
+```text
+find:[(1, 1), (1, 9), (1, 17)] -> [(7, 7), (7, 15), (7, 23)] on 9 x 25
+0 1 0 0 ([(1, 1), (1, 9), (1, 17)], 0)
+1005 5053 16861 9116 END ([(7, 7), (7, 15), (7, 23)], 60)
+2448 10001 34167 19908 ([(7, 6), (5, 11), (5, 23)], 39)
+4199 20001 68923 43204 ([(7, 4), (5, 9), (5, 19)], 44)
+5520 30001 103796 65890 ([(7, 4), (7, 10), (1, 21)], 35)
+6770 40001 138754 89637 ([(6, 3), (5, 13), (3, 22)], 56)
+7851 50001 172537 113862 ([(5, 7), (7, 10), (6, 23)], 63)
+9372 60001 206298 138920 ([(5, 5), (5, 15), (7, 17)], 28)
+9759 70001 239493 164398 ([(7, 6), (5, 9), (1, 21)], 29)
+10552 80001 273441 188020 ([(6, 3), (3, 15), (7, 18)], 45)
+11707 90001 308363 212682 ([(6, 1), (6, 9), (2, 19)], 36)
+12618 100001 343328 237929 ([(7, 1), (6, 9), (3, 21)], 41)
+14577 110001 378482 263119 ([(4, 1), (5, 9), (1, 19)], 46)
+15800 120001 413284 289051 ([(3, 1), (2, 9), (1, 18)], 53)
+17878 130001 447825 312087 ([(3, 5), (4, 9), (1, 18)], 74)
+21344 140001 482314 334584 ([(3, 4), (3, 11), (7, 22)], 33)
+26380 150001 516358 360259 ([(1, 3), (1, 9), (3, 20)], 31)
+27502 160001 551290 387291 ([(5, 3), (5, 9), (6, 21)], 35)
+27539 170001 585957 415215 ([(5, 2), (6, 9), (3, 22)], 22)
+27578 180001 620139 440115 ([(6, 5), (4, 9), (1, 21)], 25)
+seen:27578 elapsed:4362574541ns
+
+result:60
+```
+
+* So why does my prune now discard the 34 step path to the end?
+
+WOW! I am really BAD at this!
+
+* The seen[next] is only the best seen SO FAR!
+* This is irrelevant for what our current next may enable us to find.
+
+We need to be careful what we prune!
+
+* We can prune a next that is already worse than a known best.
+* And We can prune a next that is a more costly way to reach seen!
+
+```cpp
+    // Potential?
+    auto iter = seen.find(next);
+    if (     (next_distance >= best) // already worse than current best
+            or (iter != seen.end() and next_distance >= iter->second) // Already worse than already seen
+        ) {
+        ++discarded;
+        continue;
+    }
+```
+
+Now the search works again.
+
+* But we have NOT improved the search space at all!
+
+```text
+...
+24924 210001 723531 512795 ([(7, 5), (7, 10), (2, 19)], 23)
+24973 220001 757763 537249 ([(2, 1), (1, 9), (6, 21)], 22)
+seen:25293 elapsed:5463361750ns
+
+result:34
+```
+
+* From  20261221 we had...
+
+```text
+...
+24867 250001 861012 560502 ([(5, 3), (1, 9), (6, 17)], 22)
+25252 260001 894924 586290 ([(1, 1), (1, 9), (1, 21)], 18)
+seen:25269 elapsed:10509179708ns
+
+result:34
+```
+
+But I now understand I still need to prune 'stale' candidates from the queue!
+
+* So even if we now 'see' what is on the queue.
+* We still have the situation that a candidate may have gone stale while waiting in the queue!
+* It is stale if the distance it carries is still the best seen distance.
+
+```cpp
+        while (q.size() > 0) {
+            auto current = q.top(); q.pop();
+            // auto current = q.front(); q.pop();
+
+            auto [at,distance] = current;
+
+            // Stale?
+            auto iter = seen.find(at);
+            if (iter != seen.end() and (distance != iter->second)) {
+                ++discarded;
+                continue;
+            } 
+            // ...
+```
+
+* But we still explore 25293 constellations.
+
+```text
+find:[(1, 1), (1, 9), (1, 17)] -> [(7, 7), (7, 15), (7, 23)] on 9 x 25
+0 1 0 0 ([(1, 1), (1, 9), (1, 17)], 0)
+1005 2122 7031 4017 END ([(7, 7), (7, 15), (7, 23)], 51)
+1084 2209 7326 4199 END ([(7, 7), (7, 15), (7, 23)], 50)
+1354 2586 8617 5018 END ([(7, 7), (7, 15), (7, 23)], 45)
+1383 2612 8700 5046 END ([(7, 7), (7, 15), (7, 23)], 44)
+1400 2642 8802 5094 END ([(7, 7), (7, 15), (7, 23)], 43)
+1418 2675 8920 5153 END ([(7, 7), (7, 15), (7, 23)], 42)
+1440 2710 9044 5214 END ([(7, 7), (7, 15), (7, 23)], 41)
+1453 2758 9207 5283 END ([(7, 7), (7, 15), (7, 23)], 40)
+1482 2843 9501 5401 END ([(7, 7), (7, 15), (7, 23)], 39)
+1520 2896 9680 5475 END ([(7, 7), (7, 15), (7, 23)], 38)
+1799 3550 11930 7147 END ([(7, 7), (7, 15), (7, 23)], 37)
+2283 4829 16430 10221 END ([(7, 7), (7, 15), (7, 23)], 36)
+2283 4874 16581 10316 END ([(7, 7), (7, 15), (7, 23)], 35)
+4425 10001 34333 23223 ([(6, 3), (6, 13), (1, 23)], 31)
+7137 20001 68456 47656 ([(6, 5), (1, 13), (3, 20)], 27)
+8292 30001 102766 71912 ([(7, 4), (7, 11), (3, 22)], 31)
+9784 40001 137163 96081 ([(5, 3), (7, 13), (3, 22)], 27)
+10328 42139 144631 101570 END ([(7, 7), (7, 15), (7, 23)], 34)
+12106 50001 171725 120651 ([(7, 1), (3, 15), (1, 21)], 30)
+15150 60001 206659 144573 ([(3, 5), (7, 9), (1, 18)], 28)
+18508 70001 240833 168122 ([(1, 6), (7, 10), (1, 19)], 30)
+20770 80001 274895 192656 ([(1, 6), (3, 14), (1, 20)], 29)
+21700 90001 308813 217090 ([(2, 3), (1, 13), (2, 17)], 17)
+22910 100001 342926 241341 ([(1, 3), (4, 11), (6, 17)], 26)
+24027 110001 377873 266709 ([(1, 3), (3, 12), (1, 17)], 25)
+24861 120001 412314 291805 ([(5, 5), (6, 13), (3, 22)], 25)
+24943 130001 446944 316650 ([(5, 6), (5, 9), (6, 23)], 24)
+25102 140001 481365 341188 ([(6, 5), (1, 12), (7, 18)], 19)
+seen:25293 elapsed:3884457750ns
+
+result:34
+```
+
+* Before we spent 5463361750ns
+* Now we spend    3884457750ns
+
+WOW! These algorithm are a MYSTERY!
+
+* How can we explore the same count of constellations but to it FASTER?
+
+AHA! I now still count all candidates PUSHED but I now DISCARD MORE OF THEM?!
+
+* Now I    explore:140001, generate:481365 and discard:341188
+* Before I explore:220001, generate:757763 and discard:537249
+* That is actually quite an improvement?!
+
 ## 20261221
 
 I think I have an understanding what I need to add to make the search 'cut through' the enormous search space.
