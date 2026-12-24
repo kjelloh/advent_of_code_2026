@@ -1,5 +1,91 @@
 # --- Day 10: Icy Expanse ---
 
+## 20261224
+
+OK. Time to apply the known best path for each robot to navigate the constellation through the maze!
+
+* Can I reuse the best-path algorithm from part 1?
+* Well, almost?
+* I used a Dijkstra so it generates shortest distance to each reachable position.
+* But we want a map of shortest distance to the target.
+
+So maybe it is better to just hand-roll a new one for part 2?
+
+* We actually only need a flood-fill end-to-start (and all reachable).
+
+So I am still not satisfied with how to 'talk about' this simple flood fill
+
+* I named the result type to_end_map_t (to mirror the aim to create a map for distance to shelter for each gris position.
+* But I find my code a bit to wordy?
+* Still, it seems to work?
+
+```cpp
+    to_end_map_t flood_fill(auto const& region,vec_t start,vec_t end) {
+        size_t R = region.size();
+        size_t C = region[0].size();
+        to_end_map_t best{};
+        using state_t = std::tuple<vec_t,size_t>; // map pos -> distance traveled
+        best[start] = 0;
+        std::deque<state_t> q{};
+        q.push_front({start,0});
+        while (q.size() > 0) {
+            auto current = q.front();
+            q.pop_front();
+            auto [at,distance] = current;
+            auto [r,c] = at;
+
+            // End?
+            if (at == end) {
+                std::print("\nEND:{} {}",at,distance);
+                break;
+            }
+
+            // Explore
+            for (auto dp : DPS) {
+                auto [dr,dc] = dp;
+                auto nr = r + dr;
+                auto nc = c + dc;
+                vec_t next{nr,nc};
+
+                // Valid?
+                if (nr<0) continue;
+                if (nc<0) continue;
+                if (nr>=R) continue;
+                if (nc>=C) continue;
+                if (region[nr][nc] == '#') continue;
+
+                // New?
+                size_t next_distance = distance+1;
+                auto iter = best.find(next);
+                if (iter == best.end()) {
+                    q.push_front({next,next_distance});
+                    best[next] = next_distance;
+                }
+            }
+        }
+
+        return best;
+    }
+```
+
+And I can start my robot constellation search with creating this map for all three shelters.
+
+WAIT!
+
+* I need to map also all dead ends!
+* Now I break when I have flood filled to the robot.
+* But to guide my constellation search I need distances for all grid positions!
+
+```cpp
+            // // End?
+            // if (at == end) {
+            //     std::print("\nEND:{} {}",at,distance);
+            //     break;
+            // }
+
+```
+
+
 ## 20261223
 
 I get a hunch I have actually not understood A* very deep?
@@ -285,6 +371,53 @@ AHA! I now still count all candidates PUSHED but I now DISCARD MORE OF THEM?!
 * Now I    explore:140001, generate:481365 and discard:341188
 * Before I explore:220001, generate:757763 and discard:537249
 * That is actually quite an improvement?!
+
+On the real input I now get:
+
+```text
+...
+320931 1920001 7165824 5223055 ([(3, 3), (1, 9), (1, 23), (6, 27)], 24)
+321041 1927144 7192369 5242746 END ([(7, 7), (7, 15), (7, 23), (7, 31)], 25)
+321041 1930001 7202961 5250320 ([(7, 4), (4, 9), (1, 17), (7, 31)], 23)
+...
+410174 2690001 10006632 7315597 ([(4, 1), (1, 13), (5, 20), (1, 29)], 12)
+seen:410723 elapsed:98598786667ns
+```
+
+Where we before had (pure DFS):
+
+```text
+...
+330001 ([(3, 3), (7, 11), (1, 18), (5, 31)], 25)
+331227 END ([(7, 7), (7, 15), (7, 23), (7, 31)], 25)
+seen:331227 elapsed:7145270167ns
+
+result:25
+```
+
+AHA! It was pure luck with our DFS!
+
+* It terminates on the first reach of END and it happened to be the best one!
+* While our new search finds better and better paths to end.
+* And also our new one must keep searching to exhaust search space to know it found the best one!
+
+Now I imagine some next steps.
+
+* I can try and add an estimate of what the best remaining distance can be.
+    * And then prune if this can't beat current best.
+    * Or maybe even give up on a remaining that just CAN'T be the best?
+    * This latter would enable us to prune even before we found even one?
+    * But then, what could possible be a safe estimate given we navigate a constellation through a maze?
+    * Is there even possible to define such an estimate for our case?
+* I can make the gravity pull along the known best path for each robot?
+    * It seems this is the design others have applied to this puzzle?
+
+AHA! We DO have an optimistic remaining distance!
+
+* We can't beat the shortest remaining distance for ONE robot!
+* We can be SURE the remaining distance for the robot constellation is at BEST the remaining for one robot.
+* In fact, it can at BEST be the remaining for the robot with the longest remaining best distance!
+
 
 ## 20261221
 

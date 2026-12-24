@@ -123,6 +123,55 @@ namespace part1 {
 
 namespace part2 {
 
+    using to_end_map_t = std::map<vec_t,size_t>; // map position -> distance to end
+
+    to_end_map_t flood_fill(auto const& region,vec_t start,vec_t end) {
+        size_t R = region.size();
+        size_t C = region[0].size();
+        to_end_map_t best{};
+        using state_t = std::tuple<vec_t,size_t>; // map pos -> distance traveled
+        best[start] = 0;
+        std::deque<state_t> q{};
+        q.push_front({start,0});
+        while (q.size() > 0) {
+            auto current = q.front();
+            q.pop_front();
+            auto [at,distance] = current;
+            auto [r,c] = at;
+
+            // // End?
+            // if (at == end) {
+            //     std::print("\nEND:{} {}",at,distance);
+            //     break;
+            // }
+
+            // Explore
+            for (auto dp : DPS) {
+                auto [dr,dc] = dp;
+                auto nr = r + dr;
+                auto nc = c + dc;
+                vec_t next{nr,nc};
+
+                // Valid?
+                if (nr<0) continue;
+                if (nc<0) continue;
+                if (nr>=R) continue;
+                if (nc>=C) continue;
+                if (region[nr][nc] == '#') continue;
+
+                // New?
+                size_t next_distance = distance+1;
+                auto iter = best.find(next);
+                if (iter == best.end()) {
+                    q.push_front({next,next_distance});
+                    best[next] = next_distance;
+                }
+            }
+        }
+
+        return best;
+    }
+
     using vecs_t = std::vector<vec_t>;
 
     auto vecs_neighbors = [](auto const& region,vecs_t at) -> std::vector<vecs_t> {
@@ -161,6 +210,15 @@ namespace part2 {
     }; // vecs_neighbors
 
     auto solve_robots = [](auto const& region,vecs_t robots,vecs_t shelters) -> size_t {
+
+        to_end_map_t to_end_map{};
+        for (uint i=0;i<shelters.size();++i) {
+            auto map = flood_fill(region,shelters[i],robots[i]);
+            to_end_map.insert(map.begin(),map.end());
+        }
+        return 0;
+
+
         size_t best{std::numeric_limits<size_t>::max()};
 
         auto const X = region.size();
