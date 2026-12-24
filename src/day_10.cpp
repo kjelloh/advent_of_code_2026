@@ -251,10 +251,17 @@ namespace part2 {
             auto [rhs_pos,rhs_distance] = rhs;
             size_t lhs_heuristic = lhs_distance;
             size_t rhs_heuristic = rhs_distance;
+            size_t max_lhs{};
+            size_t max_rhs{};
             for (uint i=0;i<lhs_pos.size();++i) {
-                lhs_heuristic +=  to_end_map.at(lhs_pos[i]);
-                rhs_heuristic +=  to_end_map.at(rhs_pos[i]);
+                // lhs_heuristic +=  to_end_map.at(lhs_pos[i]);
+                // rhs_heuristic +=  to_end_map.at(rhs_pos[i]);
+                max_lhs = std::max(max_lhs,to_end_map.at(lhs_pos[i]));
+                max_rhs = std::max(max_rhs,to_end_map.at(rhs_pos[i]));
+
             }
+            lhs_heuristic += max_lhs;
+            rhs_heuristic += max_rhs;
             return lhs_heuristic > rhs_heuristic;
         };
         auto gravity = shortest_path_gravity;

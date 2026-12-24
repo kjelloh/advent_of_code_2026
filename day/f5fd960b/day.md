@@ -487,6 +487,36 @@ So is there an ingredient we can add?
 * So it still navigates the real input well for small-grid-many-robots?
 * But enhances the large-grid-two-robots case?
 
+I now tried to use a heuristic that had the furthest away robot to the pull.
+
+```cpp
+    auto shortest_path_gravity = [&to_end_map](state_t const& lhs,state_t const& rhs) -> bool {
+        auto [lhs_pos,lhs_distance] = lhs;
+        auto [rhs_pos,rhs_distance] = rhs;
+        size_t lhs_heuristic = lhs_distance;
+        size_t rhs_heuristic = rhs_distance;
+        size_t max_lhs{};
+        size_t max_rhs{};
+        for (uint i=0;i<lhs_pos.size();++i) {
+            // lhs_heuristic +=  to_end_map.at(lhs_pos[i]);
+            // rhs_heuristic +=  to_end_map.at(rhs_pos[i]);
+            max_lhs = std::max(max_lhs,to_end_map.at(lhs_pos[i]));
+            max_rhs = std::max(max_rhs,to_end_map.at(rhs_pos[i]));
+
+        }
+        lhs_heuristic += max_lhs;
+        rhs_heuristic += max_rhs;
+        return lhs_heuristic > rhs_heuristic;
+    };
+```
+
+It now DOES find an answer for the full input!
+
+* It is stills SLOW on the large two-robot grid.
+* But I get the correct answer!
+
+It is still opaque to me how I can understand why the change had this effect?
+
 ## 20261223
 
 I get a hunch I have actually not understood A* very deep?
