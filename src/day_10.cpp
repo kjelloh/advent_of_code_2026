@@ -216,8 +216,6 @@ namespace part2 {
             auto map = flood_fill(region,shelters[i],robots[i]);
             to_end_map.insert(map.begin(),map.end());
         }
-        return 0;
-
 
         size_t best{std::numeric_limits<size_t>::max()};
 
@@ -291,10 +289,19 @@ namespace part2 {
                 ++generated;
                 auto next_distance = distance +1;
 
- 
+                size_t min_to_end = std::accumulate(
+                    next.begin()
+                    ,next.end()
+                    ,size_t{std::numeric_limits<size_t>::max()}
+                    ,[to_end_map](auto acc,auto pos){
+                        acc = std::max(acc,to_end_map.at(pos));
+                        return acc;
+                    }
+                );
+                 
                 // Potential?
                 auto iter = seen.find(next);
-                if (     (next_distance >= best) // already worse than current best
+                if (     (next_distance + min_to_end >= best) // already worse than current best
                       or (iter != seen.end() and next_distance >= iter->second) // Already worse than already seen
                     ) {
                     ++discarded;

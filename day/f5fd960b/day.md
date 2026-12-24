@@ -70,6 +70,19 @@ So I am still not satisfied with how to 'talk about' this simple flood fill
 
 And I can start my robot constellation search with creating this map for all three shelters.
 
+```cpp
+    auto solve_robots = [](auto const& region,vecs_t robots,vecs_t shelters) -> size_t {
+
+        to_end_map_t to_end_map{};
+        for (uint i=0;i<shelters.size();++i) {
+            auto map = flood_fill(region,shelters[i],robots[i]);
+            to_end_map.insert(map.begin(),map.end());
+        }
+
+        // ...
+
+```
+
 WAIT!
 
 * I need to map also all dead ends!
@@ -84,6 +97,85 @@ WAIT!
             // }
 
 ```
+
+OK. Now I can look up the known distance to the shelter at any position.
+
+* We can use this knowledge to prune harder?
+
+```cpp
+    size_t min_to_end = std::accumulate(
+        next.begin()
+        ,next.end()
+        ,size_t{std::numeric_limits<size_t>::max()}
+        ,[to_end_map](auto acc,auto pos){
+            acc = std::max(acc,to_end_map.at(pos));
+            return acc;
+        }
+    );
+        
+    // Potential?
+    auto iter = seen.find(next);
+    if (     (next_distance + min_to_end >= best) // already worse than current best
+            or (iter != seen.end() and next_distance >= iter->second) // Already worse than already seen
+        ) {
+        ++discarded;
+        continue;
+    }
+```
+
+* So I use the distance to end for the robot that is furthest away.
+* We should not be able to beat that for the whole constellation?
+
+BUT - Now my search is MUCH SLOWER!
+
+```text
+...
+9733 40001 137169 96134 ([(7, 4), (5, 11), (3, 21)], 30)
+10678 45588 156547 109967 END ([(7, 7), (7, 15), (7, 23)], 34)
+11888 50001 171673 120668 ([(7, 1), (3, 9), (6, 23)], 28)
+...
+25671 150001 515753 365577 ([(7, 4), (4, 9), (7, 18)], 17)
+seen:25838 elapsed:15559806500ns
+
+result:34
+```
+
+WHY?
+
+* Now    elapsed:15 559 806 500ns
+* Before elapsed:98 598 786 667ns
+
+AHA! We ARE BETTER in fact!
+
+* Now:    explored: 150001 generated:  515753 :discarded: 365577
+* Before: explored:2690001 generated:10006632 :discarded:7315597
+* We actually now generate MUCH fewer candidates!
+
+How do we do on the real input?
+
+```text
+...
+358648 2160001 8061217 5871056 ([(4, 3), (1, 10), (6, 21), (7, 27)], 25)
+358973 2170001 8098025 5898940 ([(7, 2), (5, 15), (4, 23), (3, 29)], 24)
+359007 2175957 8120433 5915365 END ([(7, 7), (7, 15), (7, 23), (7, 31)], 25)
+359007 2180001 8135363 5926122 ([(5, 7), (3, 14), (3, 22), (7, 29)], 24)
+...
+450076 3100001 11530709 8429624 ([(7, 2), (3, 14), (5, 23), (1, 29)], 21)
+seen:450351 elapsed:421257207708ns
+
+result:25
+```
+
+Still MUCH TO SLOW!!
+
+* We now use robots sum of manhattan distance to the shelter as gravity.
+* My intuition tells me this causes us to explore all constellation to get out of 'pockets'?
+* That is, manhattan distance pull is diagonal (robot to the left and shelter to the right).
+* But the maze may call for going up and then down.
+* Which would go against the pull?
+* It seems our state behaves like water gravitating to shelter(s)?
+* So to find a down-then-up we need to overflow such 'pockets'?
+* And this forces us to explore WAY TOO MANY constellations!
 
 
 ## 20261223
