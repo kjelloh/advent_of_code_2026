@@ -249,9 +249,15 @@ namespace part2 {
         auto shortest_path_gravity = [&to_end_map](state_t const& lhs,state_t const& rhs) -> bool {
             auto [lhs_pos,lhs_distance] = lhs;
             auto [rhs_pos,rhs_distance] = rhs;
-            return false;
+            size_t lhs_heuristic = lhs_distance;
+            size_t rhs_heuristic = rhs_distance;
+            for (uint i=0;i<lhs_pos.size();++i) {
+                lhs_heuristic +=  to_end_map.at(lhs_pos[i]);
+                rhs_heuristic +=  to_end_map.at(rhs_pos[i]);
+            }
+            return lhs_heuristic > rhs_heuristic;
         };
-        auto gravity = manhattan_gravity;
+        auto gravity = shortest_path_gravity;
         using unvisited_t = std::vector<state_t>;
         std::priority_queue<state_t,unvisited_t,decltype(gravity)> q(gravity);
         // std::queue<state_t> q{}; // Try simple DFS to explore example search space

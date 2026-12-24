@@ -271,6 +271,108 @@ So applying an ACTUAL manhattan distance pull is NOT a good gravity for this puz
 
 OK, too complicated to dig into now.
 
+I think I now want to try what I think is the correct solution?
+
+* I want the 'gravity' to pull towards the known best path.
+* I can first try the sum?
+* Then compare with pulling towards the longest best path?
+
+    * Is there a different?
+    * If so, is it better?
+    * If so, why?
+
+```cpp
+        auto shortest_path_gravity = [&to_end_map](state_t const& lhs,state_t const& rhs) -> bool {
+            auto [lhs_pos,lhs_distance] = lhs;
+            auto [rhs_pos,rhs_distance] = rhs;
+            size_t lhs_heuristic{};
+            size_t rhs_heuristic{};
+            for (uint i=0;i<lhs_pos.size();++i) {
+                lhs_heuristic += lhs_distance + to_end_map.at(lhs_pos[i]);
+                rhs_heuristic += rhs_distance + to_end_map.at(rhs_pos[i]);
+            }
+            return lhs_heuristic > rhs_heuristic;
+        };
+        auto gravity = shortest_path_gravity;
+```
+
+This SIGNIFICANTLY shortens the search!
+
+```text
+find:[(1, 1), (1, 9), (1, 17)] -> [(7, 7), (7, 15), (7, 23)] on 9 x 25
+0 1 0 0 ([(1, 1), (1, 9), (1, 17)], 0)
+12053 10001 34382 22252 ([(7, 5), (5, 9), (7, 17)], 20)
+13016 10903 37509 24398 END ([(7, 7), (7, 15), (7, 23)], 34)
+21667 20001 68829 47124 ([(3, 3), (3, 14), (3, 20)], 29)
+seen:25673 elapsed:2826338542ns
+
+result:34
+```
+
+But om the real input we still don't cut off enough of the search space!
+
+```text
+find:[(1, 1), (1, 9), (1, 17), (1, 25)] -> [(7, 7), (7, 15), (7, 23), (7, 31)] on 9 x 33
+0 1 0 0 ([(1, 1), (1, 9), (1, 17), (1, 25)], 0)
+17032 10001 36241 19005 ([(7, 5), (3, 15), (1, 17), (5, 29)], 18)
+31968 20001 73027 40680 ([(6, 1), (2, 11), (3, 19), (6, 25)], 13)
+34491 21775 79559 44651 END ([(7, 7), (7, 15), (7, 23), (7, 31)], 25)
+45781 30001 109918 63622 ([(7, 5), (3, 15), (2, 19), (7, 25)], 17)
+...
+```
+
+* So it now finds the best path 25 almost immediately!
+* But then it continues to explore more candidates without really getting anywhere?
+* Maybe it is my 'stale?' check that is to dismissive?
+
+```cpp
+    // Stale?
+    auto iter = seen.find(at);
+    if (iter != seen.end() and (distance != iter->second)) {
+        ++discarded;
+        continue;
+    } 
+```
+
+* Maybe I should update the seen for the path when I find a path to end?
+
+OK, AGAIN chatGPT pointed out a bug in by gravity function.
+
+* I sum the traveled distance of the constellation once per robot when adding the remaining distance to end!
+
+```cpp
+        auto shortest_path_gravity = [&to_end_map](state_t const& lhs,state_t const& rhs) -> bool {
+            auto [lhs_pos,lhs_distance] = lhs;
+            auto [rhs_pos,rhs_distance] = rhs;
+            size_t lhs_heuristic = lhs_distance;
+            size_t rhs_heuristic = rhs_distance;
+            for (uint i=0;i<lhs_pos.size();++i) {
+                lhs_heuristic +=  to_end_map.at(lhs_pos[i]);
+                rhs_heuristic +=  to_end_map.at(rhs_pos[i]);
+            }
+            return lhs_heuristic > rhs_heuristic;
+        };
+
+```
+
+BUT - This made my search WORSE!
+
+```text
+find:[(1, 1), (1, 9), (1, 17), (1, 25)] -> [(7, 7), (7, 15), (7, 23), (7, 31)] on 9 x 33
+0 1 0 0 ([(1, 1), (1, 9), (1, 17), (1, 25)], 0)
+110 37 125 15 END ([(7, 7), (7, 15), (7, 23), (7, 31)], 29)
+150 56 188 36 END ([(7, 7), (7, 15), (7, 23), (7, 31)], 28)
+208 102 345 120 END ([(7, 7), (7, 15), (7, 23), (7, 31)], 27)
+221 132 448 179 END ([(7, 7), (7, 15), (7, 23), (7, 31)], 26)
+9047 10001 36941 24115 ([(7, 7), (1, 13), (2, 19), (7, 29)], 20)
+14247 20001 74241 49751 ([(5, 6), (2, 13), (1, 20), (6, 29)], 25)
+18899 25926 96140 65368 END ([(7, 7), (7, 15), (7, 23), (7, 31)], 25)
+...
+```
+
+* Before: 34491 21775 79559 44651 END ([(7, 7), (7, 15), (7, 23), (7, 31)], 25)
+* After:  18899 25926 96140 65368 END ([(7, 7), (7, 15), (7, 23), (7, 31)], 25)
+
 ## 20261223
 
 I get a hunch I have actually not understood A* very deep?
