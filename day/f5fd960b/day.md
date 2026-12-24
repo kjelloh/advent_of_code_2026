@@ -373,6 +373,120 @@ find:[(1, 1), (1, 9), (1, 17), (1, 25)] -> [(7, 7), (7, 15), (7, 23), (7, 31)] o
 * Before: 34491 21775 79559 44651 END ([(7, 7), (7, 15), (7, 23), (7, 31)], 25)
 * After:  18899 25926 96140 65368 END ([(7, 7), (7, 15), (7, 23), (7, 31)], 25)
 
+WOW! I did it AGAIN!!
+
+* I mirror what I need to do to make parts work together!
+* Now I find the max robot remaining by init to MAX!
+* I must of course init to zero!!
+
+```cpp
+    size_t min_to_end = std::accumulate(
+        next.begin()
+        ,next.end()
+        ,size_t{std::numeric_limits<size_t>::max()}
+        ,[to_end_map](auto acc,auto pos){
+            acc = std::max(acc,to_end_map.at(pos));
+            return acc;
+        }
+    );
+    auto iter = seen.find(next);
+    if (     (next_distance + min_to_end >= best) // already worse than current best
+            or (iter != seen.end() and next_distance >= iter->second) // Already worse than already seen
+        ) {
+        ++discarded;
+        continue;
+    }
+
+```
+
+* It is the NAMING 'min_to_end' that affected me!
+* I want to check for  (distance + optimistic remaining) greater than any best.
+* I think I rename it to optimistic_to_end?
+
+```cpp
+    size_t optimistic_to_end = std::accumulate(
+        next.begin()
+        ,next.end()
+        ,size_t{0}
+        ,[to_end_map](auto acc,auto pos){
+            acc = std::max(acc,to_end_map.at(pos));
+            return acc;
+        }
+    );
+        
+    // Potential?
+    auto iter = seen.find(next);
+    if (     (next_distance + optimistic_to_end >= best) // already worse than current best
+            or (iter != seen.end() and next_distance >= iter->second) // Already worse than already seen
+        ) {
+        ++discarded;
+        continue;
+    }
+```
+
+I tried it on the real input.
+
+* And now my search handles robot constellations of over three and up to ten on fairly small grids quite fast.
+* But it takes FOREVER on a large grid with only two robots.
+
+```text
+...
+25449 158160 483219 323208 END ([(47, 47), (47, 95)], 526)
+25449 158375 483856 323659 END ([(47, 47), (47, 95)], 525)
+25449 160001 488788 326907 ([(33, 35), (45, 79)], 471)
+25449 170001 519171 347431 ([(7, 23), (35, 61)], 258)
+28961 180001 549770 369155 ([(16, 25), (31, 69)], 272)
+29906 190001 580186 389175 ([(25, 35), (40, 65)], 452)
+32119 200001 610549 409749 ([(20, 25), (30, 63)], 287)
+35137 210001 640799 429724 ([(29, 25), (31, 59)], 299)
+35486 220001 671066 449543 ([(18, 43), (34, 63)], 420)
+35824 230001 701093 469548 ([(17, 29), (30, 63)], 325)
+36196 240001 731196 489383 ([(22, 29), (27, 61)], 317)
+38467 247424 753744 504663 END ([(47, 47), (47, 95)], 524)
+38467 250001 761554 509908 ([(9, 41), (45, 72)], 371)
+38513 260001 792053 530390 ([(19, 27), (27, 65)], 280)
+38632 270001 822237 550256 ([(25, 43), (33, 67)], 392)
+39286 280001 852296 570240 ([(15, 24), (42, 69)], 271)
+39286 280935 855232 572053 END ([(47, 47), (47, 95)], 523)
+39286 281150 855869 572504 END ([(47, 47), (47, 95)], 522)
+39286 290001 882805 590698 ([(22, 27), (38, 61)], 294)
+39286 300001 913218 610661 ([(18, 35), (39, 63)], 433)
+39286 310001 943098 630800 ([(25, 21), (28, 61)], 276)
+40644 318329 968503 648076 END ([(47, 47), (47, 95)], 521)
+40656 319935 973380 651302 END ([(47, 47), (47, 95)], 520)
+...
+```
+
+I find this strange?
+
+* Where can it get stuck on a large grid with only two robots?
+* Can I tweak my priority (gravity) to work better on large-grid-few-robots?
+* Because it seems obvious the problem is not pruning?
+* It finds shorter and shorter paths.
+* Only VERY inefficient? 
+
+I wonder if we may be better of to have the robot that has the longest remaining path pull the constellation?
+
+* Now we prefer to explore robot constellations with the best sum of remaining distance to end.
+* We should be able to try to have the robot with the longest remaining path do the pulling?
+* Or even maybe the robot with the shortest remaining path?
+* But then we 'tear the constellation apart'?
+
+From the example we see the proposed best path is to keep the constellation fairly together?
+
+* It allows the right robot to wander of to the right.
+* But this also allows for the middle robot to move to its down-corridor.
+
+Maybe I have misunderstood solutions I watched?
+
+* Pulling the constellation to best path for each robot may NOT be a good strategy?
+* WAIT! It worked reasonable well for the real input EXCEPT for the large grid!
+
+So is there an ingredient we can add?
+
+* So it still navigates the real input well for small-grid-many-robots?
+* But enhances the large-grid-two-robots case?
+
 ## 20261223
 
 I get a hunch I have actually not understood A* very deep?
