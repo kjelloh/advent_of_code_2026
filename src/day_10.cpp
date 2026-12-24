@@ -235,7 +235,7 @@ namespace part2 {
         };
 
         // Create a 'pull' for the priority queue
-        auto gravity = [vec_diff,&end](state_t const& lhs,state_t const& rhs) -> bool {
+        auto manhattan_gravity = [vec_diff,&end](state_t const& lhs,state_t const& rhs) -> bool {
             auto [lhs_pos,lhs_dist] = lhs;
             auto [rhs_pos,rhs_dist] = rhs;
             size_t lhs_heuristic{};
@@ -244,8 +244,14 @@ namespace part2 {
                 lhs_heuristic += vec_diff(end[i],lhs_pos[i]);
                 rhs_heuristic += vec_diff(end[i],rhs_pos[i]);
             }
-            return lhs < rhs;
+            return lhs_heuristic > rhs_heuristic;
         };
+        auto shortest_path_gravity = [&to_end_map](state_t const& lhs,state_t const& rhs) -> bool {
+            auto [lhs_pos,lhs_distance] = lhs;
+            auto [rhs_pos,rhs_distance] = rhs;
+            return false;
+        };
+        auto gravity = manhattan_gravity;
         using unvisited_t = std::vector<state_t>;
         std::priority_queue<state_t,unvisited_t,decltype(gravity)> q(gravity);
         // std::queue<state_t> q{}; // Try simple DFS to explore example search space

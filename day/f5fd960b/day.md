@@ -177,6 +177,99 @@ Still MUCH TO SLOW!!
 * So to find a down-then-up we need to overflow such 'pockets'?
 * And this forces us to explore WAY TOO MANY constellations!
 
+SO now we add the final touch!
+
+* We gravitate to follow the known best path for the robots.
+* We can do this by gravitating to the lowest sum of robots remaining distance?
+
+WAIT!
+
+* I have had a BUG in my gravity ALL ALONG!
+* I compare the states (NOT THE HEURISTICS!!)
+
+```cpp
+        // Create a 'pull' for the priority queue
+        auto manhattan_gravity = [vec_diff,&end](state_t const& lhs,state_t const& rhs) -> bool {
+            auto [lhs_pos,lhs_dist] = lhs;
+            auto [rhs_pos,rhs_dist] = rhs;
+            size_t lhs_heuristic{};
+            size_t rhs_heuristic{};
+            for (uint i=0;i<end.size();++i) {
+                lhs_heuristic += vec_diff(end[i],lhs_pos[i]);
+                rhs_heuristic += vec_diff(end[i],rhs_pos[i]);
+            }
+            return lhs < rhs; // BUG!! Should return lhs_heuristic < rhs_heuristic!
+        };
+```
+
+Just to get a taste of how 'good' the manhattan-distance-pull could actually be, lets fix this first!
+
+* NOTE: Never did chatGPT tell me I had an error in my gravity?!
+* Maybe I never provided it?
+
+I asked chatGPT now and got to know even MORE problems with my gravity!
+
+* First charGPT DID find the bug that I did NOT compare the heuristics.
+* Then it also told me I compare the WRONG WAY AROUND!
+
+    * The priority queue assumes a greater-than '>' comparator!
+    * TYPICAL me to assume it took the same comparator as sort?!!
+
+* Then chatGPT also though I was to harsh to use the sum?
+
+    * It said that given all robots may in fact be able to move in tandem.
+    * A more optimistic heuristic would be the max distance of any robot?
+
+Lets first correct the two bugs.
+
+```cpp
+        // Create a 'pull' for the priority queue
+        auto manhattan_gravity = [vec_diff,&end](state_t const& lhs,state_t const& rhs) -> bool {
+            auto [lhs_pos,lhs_dist] = lhs;
+            auto [rhs_pos,rhs_dist] = rhs;
+            size_t lhs_heuristic{};
+            size_t rhs_heuristic{};
+            for (uint i=0;i<end.size();++i) {
+                lhs_heuristic += vec_diff(end[i],lhs_pos[i]);
+                rhs_heuristic += vec_diff(end[i],rhs_pos[i]);
+            }
+            return lhs_heuristic > rhs_heuristic;
+        };
+
+```
+
+Now we can observe what happens to our three robot example?
+
+```text
+...
+17124 100001 344118 243076 ([(7, 3), (1, 12), (3, 22)], 32)
+17418 102686 353197 249545 END ([(7, 7), (7, 15), (7, 23)], 34)
+18063 110001 378595 267877 ([(7, 1), (7, 15), (3, 17)], 32)
+...
+26012 230001 791592 561480 ([(2, 3), (7, 11), (2, 19)], 15)
+seen:26016 elapsed:23123222000ns
+
+result:34
+```
+
+* Now:    explored:230001 generated:791592 discarded:561480
+* Before: explored:150001 generated:515753 discarded:365577
+* Now:    seen:26016 elapsed:23 123 222 000ns
+* Before: seen:25838 elapsed:15 559 806 500ns
+
+WHAT! This is MUCH WORSE?!
+
+I now got some valuable suggestions from chatGPT.
+
+* It confirms my gravity is now the actual manhattan distance applied correctly.
+* But it turns out my bug caused a BETTER search!
+
+So applying an ACTUAL manhattan distance pull is NOT a good gravity for this puzzle!
+
+* With my bug we prioritized LARGER states (larger row, then column, then distance)
+* Somehow this worked better?
+
+OK, too complicated to dig into now.
 
 ## 20261223
 
@@ -591,7 +684,7 @@ We simply remove the break in 'best?' check.
 
 ```
 
-And NOW we actually find teh correct number of robots for the example.
+And NOW we actually find teh correct number of robots for the third region three robot example.
 
 * But we are SLOW!!
 * Either our 'gravity' does nothing to pull the search faster to end candidates?
