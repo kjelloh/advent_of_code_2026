@@ -215,6 +215,8 @@ L-J)"
         return result;
     }
 
+    const std::array<char,6> SHAPES{'J','L','7','F','|','-'};
+
     std::map<vec_t,Edge> EDGE_AT{
          {{-1,0},Edge::TOP}
         ,{{0,1},Edge::RIGHT}
@@ -274,19 +276,31 @@ L-J)"
         return result;
     }
 
-    using shapes_t = std::vector<char>;
+    using shapes_t = std::set<char>;
 
     shapes_t to_possible_shapes(edges_t const& edges) {
-        return shapes_t{};
+        shapes_t result{};
+        std::map<char,edges_t> candidates{};
+        for (auto edge : edges) {
+            for (auto shape : SHAPES) {
+                if (EDGES_OF[shape].contains(edge)) candidates[shape].insert(edge);
+            }
+        }
+        for (auto candidate : candidates) {
+            if (candidate.second.size() == 2) result.insert(candidate.first);
+        }
+        std::print("\nto_possible_shapes:{}",result);
+        return result;
     }
 
     bool P1Test_solve_test_in_0() {
         P1Test tf{};
         tf.SetUp();
-        if (to_possible_edges({0,0},tf.model[0]) != edges_t{Edge::BOTTOM,Edge::RIGHT}) return false;
-        if (to_possible_shapes(to_possible_edges({0,0},tf.model[0])) != shapes_t{'F'}) return false;
-        if (to_repaired(tf.model[0]) != tf.repaired[0]) return false;
-        if (solve_for(1,tf.model[0]) != "290521") return false;
+        if (std::print("\n\ntest:");to_possible_edges({0,0},tf.model[0]) != edges_t{Edge::BOTTOM,Edge::RIGHT}) return false;
+        if (std::print("\n\ntest:");to_possible_shapes(to_possible_edges({0,0},tf.model[0])) != shapes_t{'F'}) return false;
+        if (std::print("\n\ntest:");to_possible_shapes(to_possible_edges({0,2},tf.model[0])) != shapes_t{'7'}) return false;
+        if (std::print("\n\ntest:");to_repaired(tf.model[0]) != tf.repaired[0]) return false;
+        if (std::print("\n\ntest:");solve_for(1,tf.model[0]) != "290521") return false;
         return true;
     }
 

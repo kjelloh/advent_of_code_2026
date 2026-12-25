@@ -323,7 +323,7 @@ So can we make something like this compile?
 
 ```
 
-A short time later I get this design.
+A short time later I created this design.
 
 ```cpp
     enum class Edge {
@@ -507,7 +507,7 @@ It seems we need to think about the solving process?
 
 So let's go with this to get our log and tests to pass so far?
 
-DARN! I forgot that using my own stronly typed enums I break built in std::print!
+DARN! I forgot that using my own strongly typed enums I break built in std::print!
 
 ```cpp
   // Fails for strongly typed enums in result!
@@ -633,6 +633,69 @@ to_possible_edges: {"RIGHT", "BOTTOM"}
 TEST:false
 BYE!
 ```
+
+OK, how can we implement to_possible_shapes?
+
+```cpp
+    shapes_t to_possible_shapes(edges_t const& edges) {
+        shapes_t result{};
+        std::map<char,edges_t> candidates{};
+        for (auto edge : edges) {
+            for (auto shape : SHAPES) {
+                if (EDGES_OF[shape].contains(edge)) candidates[shape].insert(edge);
+            }
+        }
+        for (auto candidate : candidates) {
+            if (candidate.second.size() == 2) result.insert(candidate.first);
+        }
+        std::print("\nto_possible_shapes:{}",result);
+        return result;
+    }
+```
+
+Now my tests for possible according to example passes ok!
+
+* I also used C++ if-statement statement-list option to print spacing new-lines between tests.
+
+```cpp
+    bool P1Test_solve_test_in_0() {
+        P1Test tf{};
+        tf.SetUp();
+        if (std::print("\n\ntest:");to_possible_edges({0,0},tf.model[0]) != edges_t{Edge::BOTTOM,Edge::RIGHT}) return false;
+        if (std::print("\n\ntest:");to_possible_shapes(to_possible_edges({0,0},tf.model[0])) != shapes_t{'F'}) return false;
+        if (std::print("\n\ntest:");to_possible_shapes(to_possible_edges({0,2},tf.model[0])) != shapes_t{'7'}) return false;
+        if (std::print("\n\ntest:");to_repaired(tf.model[0]) != tf.repaired[0]) return false;
+        if (std::print("\n\ntest:");solve_for(1,tf.model[0]) != "290521") return false;
+        return true;
+    }
+```
+
+```text
+-------------------------------
+Hello from day 9
+-------------------------------
+
+
+
+test:
+to_possible_edges: {"RIGHT", "BOTTOM"}
+
+test:
+to_possible_edges: {"RIGHT", "BOTTOM"}
+to_possible_shapes:{'F'}
+
+test:
+to_possible_edges: {"LEFT", "BOTTOM"}
+to_possible_shapes:{'7'}
+
+test:
+to_repaired
+R:0 x C:0
+TEST:false
+BYE!
+```
+
+I think it works that it print false on failure and nothing on pass?
 
 ## 20261209
 
