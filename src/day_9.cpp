@@ -242,8 +242,10 @@ L-J)"
 
     using edges_t = std::set<Edge>;
 
-    edges_t to_possible_edges(vec_t pos,Model const& model) {
-        edges_t result{};
+    using edge_candidates_t = std::tuple<edges_t,edges_t>; // possible,required
+    edge_candidates_t to_candidate_edges(vec_t pos,Model const& model) {
+        edges_t possible{};
+        edges_t required{};
         auto const R = model.size();
         auto const C = (model.size()>0)?model[0].size():0; 
         auto [r,c] = pos;
@@ -262,34 +264,40 @@ L-J)"
             switch (neighbor) {
                 case '#': continue;
                 case '.': 
-                    result.insert(EDGE_IN_DIR[{dr,dc}]);
+                    possible.insert(EDGE_IN_DIR[{dr,dc}]);
                 break;
                 default:
-                std::print("\n{}-{} {}->{}",edge,ADJACENT_TO[edge],neighbor,EDGES_OF[neighbor]);
+                    std::print("\n{}-{} {}->{}",edge,ADJACENT_TO[edge],neighbor,EDGES_OF[neighbor]);
                     if (EDGES_OF[neighbor].contains(ADJACENT_TO[edge])) {
-                        result.insert(edge);
+                        required.insert(edge);
                     }
                 break;
                 // ...
             }
 
         }
-        std::print("\nto_possible_edges: {}",result);
+        edge_candidates_t result{possible,required};
+        std::print("\nto_candidate_edges: {}",result);
         return result;
     }
 
     using shapes_t = std::set<char>;
 
-    shapes_t to_possible_shapes(edges_t const& edges) {
+    shapes_t to_possible_shapes(edge_candidates_t const& edge_candidates) {
         shapes_t result{};
-        std::map<char,edges_t> candidates{};
-        for (auto edge : edges) {
-            for (auto shape : SHAPES) {
-                if (EDGES_OF[shape].contains(edge)) candidates[shape].insert(edge);
+        std::map<char,std::pair<int,int>> candidates{};
+        auto const& [possible,required] = edge_candidates;
+        for (auto shape : SHAPES) {
+            for (auto maybe_edge : possible) {
+                if (EDGES_OF[shape].contains(maybe_edge)) ++candidates[shape].first;
+            }
+            for (auto must_edge : required) {
+                if (EDGES_OF[shape].contains(must_edge)) ++candidates[shape].second;
             }
         }
         for (auto candidate : candidates) {
-            if (candidate.second.size() == 2) result.insert(candidate.first);
+            auto [provided_count,required_count] = candidate.second;
+            if (std::max(provided_count,required_count) == 2) result.insert(candidate.first);
         }
         std::print("\nto_possible_shapes:{}",result);
         return result;
@@ -298,15 +306,15 @@ L-J)"
     bool P1Test_solve_test_in_0() {
         P1Test tf{};
         tf.SetUp();
-        if (std::print("\n\ntest:");to_possible_edges({0,0},tf.model[0]) != edges_t{Edge::BOTTOM,Edge::RIGHT}) return false;
-        if (std::print("\n\ntest:");to_possible_shapes(to_possible_edges({0,0},tf.model[0])) != shapes_t{'F'}) return false;
-        if (std::print("\n\ntest:");to_possible_shapes(to_possible_edges({0,2},tf.model[0])) != shapes_t{'7'}) return false;
+        if (std::print("\n\ntest:");to_candidate_edges({0,0},tf.model[0]) != edge_candidates_t{{Edge::BOTTOM,Edge::RIGHT},{}}) return false;
+        if (std::print("\n\ntest:");to_possible_shapes(to_candidate_edges({0,0},tf.model[0])) != shapes_t{'F'}) return false;
+        if (std::print("\n\ntest:");to_possible_shapes(to_candidate_edges({0,2},tf.model[0])) != shapes_t{'7'}) return false;
 
 
         auto expected = tf.model[0];
         expected[0][0] = 'F';
         expected[0][2] = '7';
-        if (std::print("\n\ntest:intermediate?");to_possible_shapes(to_possible_edges({0,1},expected)) != shapes_t{'-'}) return false;
+        if (std::print("\n\ntest:intermediate?");to_possible_shapes(to_candidate_edges({0,1},expected)) != shapes_t{'-'}) return false;
 
         if (std::print("\n\ntest:");to_repaired(tf.model[0]) != tf.repaired[0]) return false;
         if (std::print("\n\ntest:");solve_for(1,tf.model[0]) != "290521") return false;

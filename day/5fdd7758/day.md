@@ -758,7 +758,133 @@ BYE!
 
 So I somehow need to pick the one I now KNOW work.
 
-* That is, I should not CARE that I may, in teh future' connect to BOTTOM?
+* That is, I should not CARE that I may, in the future' connect to BOTTOM?
+
+NO! That does not work.
+
+* I identify the corners because it only have two edges to connect to.
+
+  * And here we do NOT care if the neighbor is known or open for future shape?
+  * Or DO we require the neighbor to be future defined?
+  * NO, both works (as long as there is s shape that fits the connectable edges we are fine)
+
+So what is 'new' is that we now have three connectable edges?
+
+* But only two known connectable edges.
+* We have three connectable edges (one future defined and two already known)
+
+I am tempted to try to distinguish between 'future possible' and 'known available'?
+
+* Then the corner shapes are defined because it has exactly two possible edges.
+* So we have no options but to chose a trace that does the connection.
+
+Now I feed my reasoning to chatGPT and it suggested something along the same lines.
+
+* It suggests I should separate aspects of neighbor edges
+
+  * Required: A connection must exist.
+  * Possible: A connection may exist.
+  * Forbidden: A connection cannot exist.
+
+* But this is kind-of the opposite of how I thought about it until now?
+
+  * The 'required' matches my 'known' (but looking from the neighbor to investigated tile)?
+  * The 'possible' matches my 'future possible' from a not yet defined  neighbor '.'
+  * The 'forbidden' matches a '#' neighbor.
+
+Now I suppose from the rule that all traces are edge-to-edge (no junctions) that 'required' makes sense?
+
+* A neighbor may 'require' that the tile we investigate DOES connect?
+* While a '.' only offers a future connection.
+
+Maybe our algorithm can be based on what neighbors requires from us?
+
+* A '.' OFFERS a future connection (A TRUE possible)
+* A shape REQUIRES a connection from its neighbors.
+
+So what happens if I make to_possible_edges return two sets of edges?
+
+* One set of 'may' connections?
+* One set of 'required' connections?
+
+I then should rename it to to_candidate_edges?
+
+DARN! I made it work on the first try?
+
+* I made the now named to_candidate_edges return a tuple of possible and required edges
+
+```cpp
+    using edge_candidates_t = std::tuple<edges_t,edges_t>; // possible,required
+    edge_candidates_t to_candidate_edges(vec_t pos,Model const& model) {
+        edges_t possible{};
+        edges_t required{};
+        auto const R = model.size();
+        auto const C = (model.size()>0)?model[0].size():0; 
+        auto [r,c] = pos;
+        for (auto [dr,dc] : std::array<vec_t,4>{{{0,-1},{-1,0},{0,1},{1,0}}}) {
+            auto nr = r+dr;
+            auto nc = c+dc;
+
+            if (nr<0) continue;
+            if (nc<0) continue;
+            if (nr>=R) continue;
+            if (nc>=C) continue;
+            char neighbor = model[nr][nc];
+
+            // auto edge = EDGE_AT[{nr,nc}]; WRONG
+            auto edge = EDGE_IN_DIR[{dr,dc}];
+            switch (neighbor) {
+                case '#': continue;
+                case '.': 
+                    possible.insert(EDGE_IN_DIR[{dr,dc}]);
+                break;
+                default:
+                    std::print("\n{}-{} {}->{}",edge,ADJACENT_TO[edge],neighbor,EDGES_OF[neighbor]);
+                    if (EDGES_OF[neighbor].contains(ADJACENT_TO[edge])) {
+                        required.insert(edge);
+                    }
+                break;
+                // ...
+            }
+
+        }
+        edge_candidates_t result{possible,required};
+        std::print("\nto_candidate_edges: {}",result);
+        return result;
+    }
+```
+
+* Then I made to_possible_shapes process both possible and required
+
+```cpp
+    shapes_t to_possible_shapes(edge_candidates_t const& edge_candidates) {
+        shapes_t result{};
+        std::map<char,std::pair<int,int>> candidates{};
+        auto const& [possible,required] = edge_candidates;
+        for (auto shape : SHAPES) {
+            for (auto maybe_edge : possible) {
+                if (EDGES_OF[shape].contains(maybe_edge)) ++candidates[shape].first;
+            }
+            for (auto must_edge : required) {
+                if (EDGES_OF[shape].contains(must_edge)) ++candidates[shape].second;
+            }
+        }
+        for (auto candidate : candidates) {
+            auto [provided_count,required_count] = candidate.second;
+            if (std::max(provided_count,required_count) == 2) result.insert(candidate.first);
+        }
+        std::print("\nto_possible_shapes:{}",result);
+        return result;
+    }
+```
+
+* It now counts possible and required separately for each shape.
+* And a shape with exactly 2 possible OR required connections gets picked as 'possible'
+
+Now I have not yet thought through if this is overkill?
+
+* Will I ever get several candidates for a '.' tile?
+
 
 ## 20261209
 
