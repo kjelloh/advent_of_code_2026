@@ -360,6 +360,62 @@ A short time later I get this design.
 
 Now let's implement them!
 
+I got this far and realized something!!
+
+```cpp
+    edges_t to_possible_edges(vec_t pos,Model const& model) {
+        edges_t result{};
+        auto const R = model.size();
+        auto const C = (model.size()>0)?model[0].size():0; 
+        auto [r,c] = pos;
+        for (auto [dr,dc] : std::vector<vec_t>{{0,-1},{-1,0},{0,1},{1,0}}) {
+            auto nr = r+dr;
+            auto nc = c+dc;
+
+            if (nr<0) continue;
+            if (nc<0) continue;
+            if (nr>=R) continue;
+            if (nc>=C) continue;
+            char ch = model[nr][nc];
+            switch (ch) {
+                case '#': continue;
+                case '.': /* So which edge is this again? */ break;
+                case 'F': /* Can we connect? */ break;
+                // ...
+            }
+
+        }
+        return result;
+    }
+
+```
+
+* I need a way to map a direction to an Edge type!
+
+  * If time in the direction of dr,dc is a '.' we may later be able to connect?
+
+* I need a way to determine if I can connect to a neighboring shape!
+
+  * So if I have a shape '-' to the left I may connect.
+  * But if the shape to the left is 'J' I can NOT.
+
+Hm... What are the operations and models I need to implement such logic? What questions do I need to answer?
+
+* What edges is at direction dr,dc?
+* What is the foreign Edge to my Edge?
+
+  * That is, what is the adjacent edge to my LEFT edge?
+
+* Does shape S have edge Edge?
+
+  * So I can ask, does neighboring shape S have the edge foreign to my free edge?
+
+I suppose there may be some primitives actually best suited for these operations?
+
+* I know I implemented 'pipes' in day 12.
+* With these I could model a shape as a pair of edges.
+* Is this an efficient approach here?
+
 ## 20261209
 
 Oh my!

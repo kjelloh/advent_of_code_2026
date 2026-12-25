@@ -195,7 +195,28 @@ L-J)"
     using edges_t = std::vector<Edge>;
 
     edges_t to_possible_edges(vec_t pos,Model const& model) {
-        return edges_t{};
+        edges_t result{};
+        auto const R = model.size();
+        auto const C = (model.size()>0)?model[0].size():0; 
+        auto [r,c] = pos;
+        for (auto [dr,dc] : std::vector<vec_t>{{0,-1},{-1,0},{0,1},{1,0}}) {
+            auto nr = r+dr;
+            auto nc = c+dc;
+
+            if (nr<0) continue;
+            if (nc<0) continue;
+            if (nr>=R) continue;
+            if (nc>=C) continue;
+            char ch = model[nr][nc];
+            switch (ch) {
+                case '#': continue;
+                case '.': /* So which edge is this again? */ break;
+                case 'F': /* Can we connect? */ break;
+                // ...
+            }
+
+        }
+        return result;
     }
 
     using shapes_t = std::vector<char>;
