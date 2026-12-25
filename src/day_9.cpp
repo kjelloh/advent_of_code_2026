@@ -15,11 +15,14 @@
 #include "string_to_lines.cpp"
 
 using Model = std::vector<std::string>;
+
 void print(Model model) {
     for (auto const& row : model) {
         std::print("\n{}",row);
     }
-    std::print("\nR:{} x C:{}",model.size(),model[0].size());
+    auto R = model.size();
+    size_t C = R>0?model[0].size():0;
+    std::print("\nR:{} x C:{}",R,C);
 }
 
 Model parse(int part,std::string_view sv) {
@@ -172,9 +175,17 @@ L-J)"
         return true;
     }
 
+    Model to_repaired(Model const& broken) {
+        Model result{};
+        std::print("\nto_repaired");
+        print(result);
+        return result;
+    }
+
     bool P1Test_solve_test_in_0() {
         P1Test tf{};
         tf.SetUp();
+        if (to_repaired(tf.model[0]) != tf.repaired[0]) return false;
         if (solve_for(1,tf.model[0]) != "290521") return false;
         return true;
     }

@@ -162,6 +162,41 @@ TEST:false
 BYE!
 ```
 
+I currently have no way of testing that my 'repair' results in the one expected in the examples?
+
+* Should I refactor my code to have a 'to_repaired' function to tst separately?
+
+YES.
+
+```cpp
+    Model to_repaired(Model const& broken) {
+        Model result{};
+        std::print("\nto_repaired");
+        print(result);
+        return result;
+    }
+
+    bool P1Test_solve_test_in_0() {
+        P1Test tf{};
+        tf.SetUp();
+        if (to_repaired(tf.model[0]) != tf.repaired[0]) return false;
+        // ...
+  
+```
+
+I also fixed print to handle an empty model.
+
+```cpp
+void print(Model model) {
+    for (auto const& row : model) {
+        std::print("\n{}",row);
+    }
+    auto R = model.size();
+    size_t C = R>0?model[0].size():0;
+    std::print("\nR:{} x C:{}",R,C);
+}
+```
+
 ## 20261209
 
 Oh my!
