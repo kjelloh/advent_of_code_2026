@@ -217,7 +217,7 @@ L-J)"
 
     const std::array<char,6> SHAPES{'J','L','7','F','|','-'};
 
-    std::map<vec_t,Edge> EDGE_AT{
+    std::map<vec_t,Edge> EDGE_IN_DIR{
          {{-1,0},Edge::TOP}
         ,{{0,1},Edge::RIGHT}
         ,{{1,0},Edge::BOTTOM}
@@ -257,13 +257,15 @@ L-J)"
             if (nc>=C) continue;
             char neighbor = model[nr][nc];
 
-            auto edge = EDGE_AT[{nr,nc}];
+            // auto edge = EDGE_AT[{nr,nc}]; WRONG
+            auto edge = EDGE_IN_DIR[{dr,dc}];
             switch (neighbor) {
                 case '#': continue;
                 case '.': 
-                    result.insert(EDGE_AT[{dr,dc}]);
+                    result.insert(EDGE_IN_DIR[{dr,dc}]);
                 break;
                 default:
+                std::print("\n{}-{} {}->{}",edge,ADJACENT_TO[edge],neighbor,EDGES_OF[neighbor]);
                     if (EDGES_OF[neighbor].contains(ADJACENT_TO[edge])) {
                         result.insert(edge);
                     }
@@ -299,6 +301,13 @@ L-J)"
         if (std::print("\n\ntest:");to_possible_edges({0,0},tf.model[0]) != edges_t{Edge::BOTTOM,Edge::RIGHT}) return false;
         if (std::print("\n\ntest:");to_possible_shapes(to_possible_edges({0,0},tf.model[0])) != shapes_t{'F'}) return false;
         if (std::print("\n\ntest:");to_possible_shapes(to_possible_edges({0,2},tf.model[0])) != shapes_t{'7'}) return false;
+
+
+        auto expected = tf.model[0];
+        expected[0][0] = 'F';
+        expected[0][2] = '7';
+        if (std::print("\n\ntest:intermediate?");to_possible_shapes(to_possible_edges({0,1},expected)) != shapes_t{'-'}) return false;
+
         if (std::print("\n\ntest:");to_repaired(tf.model[0]) != tf.repaired[0]) return false;
         if (std::print("\n\ntest:");solve_for(1,tf.model[0]) != "290521") return false;
         return true;

@@ -697,6 +697,69 @@ BYE!
 
 I think it works that it print false on failure and nothing on pass?
 
+Now, can I also detect possible between two shapes?
+
+* The tile between 'F' and '7' must be a '-'.
+
+```text
+F.7#
+....
+```
+
+NO! My code can NOT handle this!
+
+* I added the test for the example for (0,1) between 'F' and '7'.
+
+```cpp
+        // ...
+        auto expected = tf.model[0];
+        expected[0][0] = 'F';
+        expected[0][2] = '7';
+        if (std::print("\n\ntest:intermediate?");to_possible_shapes(to_possible_edges({0,1},expected)) != shapes_t{'-'}) return false;
+        // ...
+
+```
+
+* But my to_possible_edges does not pick up on left and right possible edges.
+
+```text
+test:intermediate?
+to_possible_edges: {"BOTTOM"}
+to_possible_shapes:{}
+TEST:false
+```
+
+OK, so I looked up edge with position instead of direction!
+
+* So I fixed and also renamed look-up
+
+```cpp
+    edges_t to_possible_edges(vec_t pos,Model const& model) {
+
+        // ...
+
+        // auto edge = EDGE_AT[{nr,nc}]; WRONG
+        auto edge = EDGE_IN_DIR[{dr,dc}];
+
+        // ...
+```
+
+So now I get all the shape options.
+
+```text
+test:intermediate?
+LEFT-RIGHT F->{"RIGHT", "BOTTOM"}
+RIGHT-LEFT 7->{"LEFT", "BOTTOM"}
+to_possible_edges: {"LEFT", "RIGHT", "BOTTOM"}
+to_possible_shapes:{'-', '7', 'F'}
+TEST:false
+BYE!
+```
+
+So I somehow need to pick the one I now KNOW work.
+
+* That is, I should not CARE that I may, in teh future' connect to BOTTOM?
+
 ## 20261209
 
 Oh my!
