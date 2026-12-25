@@ -29,7 +29,6 @@ Model parse(int part,std::string_view sv) {
     int start{};
     int length{};
     for (auto line : lines) {
-        std::print("\nline:{}",line);
         result.push_back(std::string(line));
     }
     return result;
@@ -91,13 +90,13 @@ L-J)"
 };
 
 
-    class P1Test : public ::testing::Test {
-    protected:
+    class P1Test  {
+    public:
 
         std::vector<Model> model{};
         std::vector<Model> repaired{};
 
-        void SetUp() override {
+        void SetUp() {
             for (auto const& in_s : test_in) {
                 std::istringstream in{in_s};
                 // static so that it stays put while parsing on it with std::string_view
@@ -115,12 +114,12 @@ L-J)"
 
     using P2Test = P1Test;
 
-    TEST(p1,parse_test_in) {
+    bool p1_parse_test_in() {
         std::istringstream in{test_in[0]};
         auto s = in_to_string(in);
         auto model = parse(1, s);
         print(model);
-        std::println("");
+        return (model.size() > 0);
     }
 
     size_t to_base_print_time(char tile) {
@@ -160,36 +159,41 @@ L-J)"
                 result += to_print_time(tile,r,c);
             }
         }
+        if (true) std::print("\nto_print_time:{}",result);
         return result;
     }
 
-    TEST_F(P1Test,test_driven_dev) {
-        EXPECT_EQ(to_print_time(repaired[0]),290521);
-        EXPECT_EQ(26338,to_print_time('J',25,2));
-        EXPECT_EQ(to_print_time(repaired[2]),50104);
+    bool P1Test_test_driven_dev() {
+        P1Test tf{};
+        tf.SetUp();
+        if (to_print_time(tf.repaired[0]) != 290521) return false;
+        if (to_print_time('J',25,2) != 26338) return false;
+        if (to_print_time(tf.repaired[2]) != 50104) return false;
+        return true;
     }
 
-    TEST_F(P1Test,solve_test_in_0) {
-        auto answer = solve_for(1,model[0]);
+    bool P1Test_solve_test_in_0() {
+        P1Test tf{};
+        tf.SetUp();
+        if (solve_for(1,tf.model[0]) != "290521") return false;
+        return true;
+    }
+
+    bool P1Test_solve_test_in_1() {
+        P1Test tf{};
+        tf.SetUp();
         std::println("");
-        EXPECT_EQ(answer,"290521");
-    }
-
-    TEST_F(P1Test,solve_test_in_1) {
-        auto answer = solve_for(1,model[1]);
-        std::println("");
-        EXPECT_EQ(answer,"1853455");
-    }
-
-    TEST_F(P2Test,test_driven_dev_p2) {
+        if (solve_for(1,tf.model[1]) != "1853455") return false;
+        return true;
     }
 
     bool run_selected_tests() {
-        bool result{};
 
-        const std::string SELECTED_TEST{"test_driven_dev"};
-
-        return result;      
+        // if (not p1_parse_test_in()) return false;
+        // if (not P1Test_test_driven_dev()) return false;
+        if (not P1Test_solve_test_in_0()) return false;
+        // if (not P1Test_solve_test_in_1()) return false;
+        return true;      
     }
 
 }

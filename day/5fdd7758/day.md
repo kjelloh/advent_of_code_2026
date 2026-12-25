@@ -68,6 +68,100 @@ int main(int argc,char* argv[]) {
 
 Now I can refactor my google tests into plain bool-returning functions?
 
+I can simply take the macro-generated google test.
+
+```cpp
+    TEST(p1,parse_test_in) {
+        std::istringstream in{test_in[0]};
+        auto s = in_to_string(in);
+        auto model = parse(1, s);
+        print(model);
+        std::println("");
+    }
+```
+
+And just make it into a plain bool-returning function?
+
+```cpp
+    bool p1_parse_test_in() {
+        bool result{};
+        std::istringstream in{test_in[0]};
+        auto s = in_to_string(in);
+        auto model = parse(1, s);
+        print(model);
+        std::println("");
+        return result;
+    }
+```
+
+YES. No problems at all!
+
+* So I did the same thing with all the other google test functions.
+
+I refactored the class that setup the test fixture for previous TEST_F functions.
+
+```cpp
+    class P1Test  {
+    public:
+
+        std::vector<Model> model{};
+        std::vector<Model> repaired{};
+
+        void SetUp() {
+            for (auto const& in_s : test_in) {
+                std::istringstream in{in_s};
+                // static so that it stays put while parsing on it with std::string_view
+                auto s = in_to_string(in);
+                model.push_back(parse(1, s));
+            }
+            for (auto const& in_s : expected_in) {
+                std::istringstream in{in_s};
+                // static so that it stays put while parsing on it with std::string_view
+                auto s = in_to_string(in);
+                repaired.push_back(parse(1, s));
+            }
+        }
+    };
+```
+
+Then I could write my test cases to still use the fixture as-is.
+
+```cpp
+    bool P1Test_test_driven_dev() {
+        P1Test tf{};
+        tf.SetUp();
+        if (to_print_time(tf.repaired[0]) != 290521) return false;
+        if (to_print_time('J',25,2) != 26338) return false;
+        if (to_print_time(tf.repaired[2]) != 50104) return false;
+        return true;
+    }
+```
+
+I now discover I am next to implement an actual 'solver'
+
+```cpp
+    bool run_selected_tests() {
+
+        // if (not p1_parse_test_in()) return false;
+        // if (not P1Test_test_driven_dev()) return false;
+        if (not P1Test_solve_test_in_0()) return false;
+        // if (not P1Test_solve_test_in_1()) return false;
+        return true;      
+    }
+```
+
+```text
+-------------------------------
+Hello from day 9
+-------------------------------
+
+
+solve_for: 6 x 6
+answer:??,??
+TEST:false
+BYE!
+```
+
 ## 20261209
 
 Oh my!
