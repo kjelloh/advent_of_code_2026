@@ -184,24 +184,11 @@ L-J)"
     TEST_F(P2Test,test_driven_dev_p2) {
     }
 
-    auto run_selected_tests(int part) {
+    bool run_selected_tests() {
+        bool result{};
 
         const std::string SELECTED_TEST{"test_driven_dev"};
 
-        std::string filter_arg{std::format(
-             "--gtest_filter=*.{}"
-            ,SELECTED_TEST
-        )};
-        std::print("\nrun_selected_tests '{}'",filter_arg);
-        char dummy_arg_0[1] = "";
-        char* google_argv[] = {
-             dummy_arg_0
-            ,filter_arg.data()
-        };
-        int google_argc = 2;
-        ::testing::InitGoogleTest(&google_argc,google_argv);
-
-        int result = RUN_ALL_TESTS();  
         return result;      
     }
 
@@ -213,37 +200,7 @@ int main(int argc,char* argv[]) {
     std::print("\n-------------------------------");
     std::print("\n\n");
     try {
-
-        if (argc == 1) {
-            auto result = test::run_selected_tests(1);
-            auto all_pass = (result == 0);
-                
-            std::cout << "All tests " << (all_pass ? "PASSED" : "FAILED") << std::endl;
-            return all_pass; 
-        }
-        else if (argc == 2) {
-            // Run selected tests for part
-            size_t part = std::stoi(argv[1]);
-            auto result = test::run_selected_tests(part);
-            auto all_pass = (result == 0);
-                
-            std::cout << "All tests " << (all_pass ? "PASSED" : "FAILED") << std::endl;
-            return all_pass; 
-
-        }
-        else if (argc > 2) {
-            // run required part on provided file
-            size_t part = std::stoi(argv[1]);
-            auto file = argv[2];
-            std::fstream in{file};
-            auto sv = in_to_string(in);
-            auto model = parse(1,sv);
-            auto result = solve_for(part,model);
-            std::print("\nDay:{} Part:{} Answer:{}",DAY,part,result);
-        }
-        else {
-            throw std::format("Please provide part and optional input file");
-        }
+        std::print("\nTEST:{}",test::run_selected_tests());
     }
     catch (std::string const& s) {
         std::print("\n{}",s);
