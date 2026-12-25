@@ -197,6 +197,169 @@ void print(Model model) {
 }
 ```
 
+Ok, so what is our goal again?
+
+* We are to repair traces.
+* Each tile on the board is supposed to be an obstruction or a trace.
+* And a trace is never a junction (it only connects one end to the next).
+
+And, I assume a broken trace can't have been an obstruction before it broke?
+
+* Also, we can't expect to be able to repair all broken traces?
+
+So this is somewhat 'sudoku like?
+
+* That is, we can make better and better guess the fewer 'unknowns' we have?
+
+So we have an example to learn from.
+
+```text
+...#..
+......
+F...F.
+L..7..
+......
+...#..
+```
+
+* First we see that all '.' are the ones to repair.
+* The four corners must be 'corner traces'?
+
+  * They have two ends that must connect to the board.
+  * This is because two directions are outside the board (so can't be connection)?
+
+From this we may speculate what our 'state' should be able to model?
+
+* It should model the number of possible connections?
+
+  * This middle trace has only one possible connection?
+
+  ```text
+  ###
+  #.#
+  ...
+  ```
+
+  * Does this mean it can't be a trace (we don't allow dead end traces)?
+
+* Maybe it should be able to model possible shapes it can be?
+
+  * The example shows this upper left corner can only be a 'F' shape'
+
+  ```text
+  ...       ->      F..
+  ...               ...
+  ```
+
+  * The example shows the left of this obstruction must be shape '7'
+
+  ```text
+  ...#      ->      ..7#
+  ....              ....
+  ```
+
+  * Because (2 possible that are left-and-down)
+
+* AHA! We need to also model edges?
+
+  * So we know 2 'edges' are possible (and the edges are LEFT and DOWN)
+
+So we can combine this information into a list of possible edges?
+
+Lets go through the examples and see if 'possible edges' is enough to guide us?
+
+* The trace between 'F' and '7' must be a '-'
+
+  * Because possible contains LEFT and RIGHT
+
+  ```text
+  F.7#
+  ....
+  ```
+
+To get a feel for this problem I can now examine possible 'edges' for each broken tile?
+
+* First make a model of all the broken tiles.
+* Then generate 'possible edges' for these broken tiles.
+* Log them so I can take a look?
+
+I already get a hunch we will end up with a breadth first search with a priority queue?
+
+* Breadth first because we 'repair' those we can to progress.
+* Priority queue because we focus on those that can be repairable.
+
+  * That is, we wait with tiles with to many unknowns.
+
+But lets take this one small step at a time!
+
+* Why not make a state with a broken tile position paired with a list of possible 'edges' to connect too?
+
+Can we make this compile?
+
+```cpp
+    bool P1Test_solve_test_in_0() {
+        P1Test tf{};
+        tf.SetUp();
+        if (to_possible(tf.model[0][0][0]) != possible_t{{'F'}}) return false;
+        // ...
+```
+
+* That is, the upper left corner tile has only shape 'F' as possible.
+* Do we need both a way to detect possible shapes as well as possible edges?
+
+I think I will go with both?!
+
+So can we make something like this compile?
+
+```cpp
+    bool P1Test_solve_test_in_0() {
+        P1Test tf{};
+        tf.SetUp();
+        if (to_possible_edges(tf.model[0][0][0]) != possible_t{Edge::B,Edge::R}) return false;
+        if (to_possible_shapes(to_possible_edges(tf.model[0][0][0])) != possible_t{{'F'}}) return false;
+        // ...
+
+```
+
+A short time later I get this design.
+
+```cpp
+    enum class Edge {
+         Unknown
+        ,LEFT
+        ,TOP
+        ,RIGHT
+        ,BOTTOM
+        ,Undefined
+    }; // Edge
+    using edges_t = std::vector<Edge>;
+
+    edges_t to_possible_edges(vec_t pos,Model const& model) {
+        return edges_t{};
+    }
+
+    using shapes_t = std::vector<char>;
+
+    shapes_t to_possible_shapes(edges_t const& edges) {
+        return shapes_t{};
+    }
+
+    bool P1Test_solve_test_in_0() {
+        P1Test tf{};
+        tf.SetUp();
+        if (to_possible_edges({0,0},tf.model[0]) != edges_t{Edge::BOTTOM,Edge::RIGHT}) return false;
+        if (to_possible_shapes(to_possible_edges({0,0},tf.model[0])) != shapes_t{'F'}) return false;
+        // ...
+
+```
+
+* to_possible_edges now takes the model and a position and returns possible edges
+* to_possible_shapes takes edges and returns possible shapes.
+* Shapes are still just the character 'F','L', ... representing the shape.
+* Edges are a strongly typed enum with easy to read LEFT,RIGHT,TOP,BOTTOM for edges.
+
+Now let's implement them!
+
 ## 20261209
 
 Oh my!

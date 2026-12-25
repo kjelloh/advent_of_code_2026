@@ -16,6 +16,8 @@
 
 using Model = std::vector<std::string>;
 
+using vec_t = std::tuple<int64_t,int64_t>;
+
 void print(Model model) {
     for (auto const& row : model) {
         std::print("\n{}",row);
@@ -182,9 +184,31 @@ L-J)"
         return result;
     }
 
+    enum class Edge {
+         Unknown
+        ,LEFT
+        ,TOP
+        ,RIGHT
+        ,BOTTOM
+        ,Undefined
+    }; // Edge
+    using edges_t = std::vector<Edge>;
+
+    edges_t to_possible_edges(vec_t pos,Model const& model) {
+        return edges_t{};
+    }
+
+    using shapes_t = std::vector<char>;
+
+    shapes_t to_possible_shapes(edges_t const& edges) {
+        return shapes_t{};
+    }
+
     bool P1Test_solve_test_in_0() {
         P1Test tf{};
         tf.SetUp();
+        if (to_possible_edges({0,0},tf.model[0]) != edges_t{Edge::BOTTOM,Edge::RIGHT}) return false;
+        if (to_possible_shapes(to_possible_edges({0,0},tf.model[0])) != shapes_t{'F'}) return false;
         if (to_repaired(tf.model[0]) != tf.repaired[0]) return false;
         if (solve_for(1,tf.model[0]) != "290521") return false;
         return true;
