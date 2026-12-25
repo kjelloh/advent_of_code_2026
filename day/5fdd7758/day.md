@@ -1,5 +1,7 @@
 # --- Day 9: Peaceful Parlor ---
 
+{% raw %}
+
 ## 20261225
 
 OK, Where are we?
@@ -672,3 +674,4 @@ The best we can do is supposed to be:
 5 L-J#LJ
 ```
 
+{% endraw %}
