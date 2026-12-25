@@ -885,6 +885,25 @@ Now I have not yet thought through if this is overkill?
 
 * Will I ever get several candidates for a '.' tile?
 
+YES! If a '.' is surrounded by ALL '.' it will in fact be possible to place any shape in there?
+
+I also had a discussion with chatGPT but I felt it was confused?
+
+I think I will sleep on it and see if and how I cab design an algorithm from what I have?
+
+* My intuition is I may be able to use a priority queue based on possible shapes for a position?
+* Then I can fill in those that can only be a single possible shape?
+* Then iterate until I ran out of 'single possible shape' positions?
+
+What I have to warp my head around is how to expand my search space?
+
+* Do I expand to neighbors of the tile I 'repair'?
+* Or do I place all tiles to repair on the queue and somehow make the priority queue reshuffle as their state gets updated?
+
+I would actually be surprised if what worked?
+
+* Surely the priority queue orders the inserted state on push (and not on pull)?
+* Or if it does a search on pull, then I can make the queue reshuffle as I process tiles to repair?
 
 ## 20261209
 
