@@ -416,6 +416,222 @@ I suppose there may be some primitives actually best suited for these operations
 * With these I could model a shape as a pair of edges.
 * Is this an efficient approach here?
 
+OK, so lets try to not get smart right away shall we?
+
+* What do I get if I just design what I need to ask the questions I need answered?
+
+I decided on pre-defined constants for lookup-tables.
+
+```cpp
+    std::map<vec_t,Edge> EDGE_AT{
+         {{-1,0},Edge::TOP}
+        ,{{0,1},Edge::RIGHT}
+        ,{{1,0},Edge::BOTTOM}
+        ,{{0,-1},Edge::LEFT}
+    };
+
+    std::map<Edge,Edge> ADJACENT_TO{
+          {Edge::LEFT,Edge::RIGHT}
+         ,{Edge::TOP,Edge::BOTTOM}
+         ,{Edge::RIGHT,Edge::LEFT}
+         ,{Edge::BOTTOM,Edge::TOP}
+    };
+
+    std::map<char,std::set<Edge>> EDGES_OF{
+         {'-',{Edge::LEFT,Edge::RIGHT}}
+        ,{'|',{Edge::TOP,Edge::BOTTOM}}
+        ,{'J',{Edge::LEFT,Edge::TOP}}
+        ,{'L',{Edge::TOP,Edge::RIGHT}}
+        ,{'7',{Edge::LEFT,Edge::BOTTOM}}
+        ,{'F',{Edge::BOTTOM,Edge::RIGHT}}
+    };
+```
+
+Then I could write my query function BUT also revealed another quirk!
+
+```cpp
+    edges_t to_possible_edges(vec_t pos,Model const& model) {
+        edges_t result{};
+        auto const R = model.size();
+        auto const C = (model.size()>0)?model[0].size():0; 
+        auto [r,c] = pos;
+        for (auto [dr,dc] : std::array<vec_t,4>{{{0,-1},{-1,0},{0,1},{1,0}}}) {
+            auto nr = r+dr;
+            auto nc = c+dc;
+
+            if (nr<0) continue;
+            if (nc<0) continue;
+            if (nr>=R) continue;
+            if (nc>=C) continue;
+            char neighbor = model[nr][nc];
+
+            auto edge = EDGE_AT[{nr,nc}];
+            switch (neighbor) {
+                case '#': continue;
+                case '.': 
+                    result.push_back(EDGE_AT[{dr,dc}]);
+                break;
+                default:
+                    if (EDGES_OF[neighbor].contains(ADJACENT_TO[edge])) {
+                        result.push_back(edge);
+                    }
+                break;
+                // ...
+            }
+
+        }
+        return result;
+    }
+```
+
+* For '.' neighbor I may IN TEH FUTURE be able to connect
+* But for an actual shape I can only connect if the shape offers an edge in my direction!
+
+So it seems we need to model two types of 'possible'?
+
+* Known possible from neighbor shape offers an edge.
+* Unknown possible from note yet known neighbor.
+
+How and where do I handle this?
+
+* So my to_possible_edges needs a semantic clarification?
+
+  * Does it return both know possible and future possible edges?
+  * Or does it only return 'weak' possible (to have client figure out if connection is possible)?
+
+It seems we need to think about the solving process?
+
+* If we by 'possible' we mean 'currently available' it does what it says?
+
+So let's go with this to get our log and tests to pass so far?
+
+DARN! I forgot that using my own stronly typed enums I break built in std::print!
+
+```cpp
+  // Fails for strongly typed enums in result!
+  std::print("\nto_possible_edges: {}",result);
+```
+
+I now struggled through the rabbit hole of making a custom formatter 'work'.
+
+```cpp
+    template<>
+    struct std::formatter<Edge> : std::formatter<std::string_view>
+    {
+        auto format(Edge e, std::format_context& ctx) const
+        {
+            std::string_view name;
+
+            switch (e)
+            {
+                case Unknown:   name = "Unknown";   break;
+                case LEFT:      name = "LEFT";      break;
+                case TOP:       name = "TOP";       break;
+                case RIGHT:     name = "RIGHT";     break;
+                case BOTTOM:    name = "BOTTOM";    break;
+                case Undefined: name = "Undefined"; break;
+                default:        name = "??Edge??";   break;
+            }
+
+            return std::formatter<std::string_view>::format(name, ctx);
+        }
+    }; // std::formatter<Edge>
+```
+
+* First I got compiler error because I tried this in my namespace test.
+
+  ```text
+  [ 67%] Building CXX object CMakeFiles/day_9.dir/src/day_9.cpp.o
+  /Users/kjell-olovhogdahl/Documents/GitHub/advent_of_code_2026/src/day_9.cpp:198:17: error: class template specialization of 'formatter' not in a namespace enclosing '__1'
+    198 |     struct std::formatter<Edge> : std::formatter<std::string_view>
+        |                 ^
+  ...
+  
+  ```
+
+  * The std::formatter can't be 'seen' from within my namespace test.
+
+So I moved it to my global namespace.
+
+* Now my compiler seem to complain I have no parser member?
+
+```text
+to deleted constructor of 'formatter<vector<Edge, allocator<Edge>>, char>'
+   98 |       formatter<_Tp, _CharT> __f;
+      |                              ^
+...
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/c++/v1/__format/format_functions.h:99:28: error: no member named 'parse' in 'std::formatter<std::vector<Edge>>'
+   99 |       __ctx.advance_to(__f.parse(__ctx));
+...
+```
+
+Now even chatGPT was confused?
+
+So I did my own detective work and found out the problem was the signature of 'format'.
+
+```cpp
+template<>
+struct std::formatter<Edge> : std::formatter<string_view> {
+
+    auto format(Edge e, auto& ctx) const {
+        std::string_view name;
+
+        switch (e)
+        {
+            case Edge::Unknown:   name = "Unknown"; break;
+            case Edge::LEFT:      name = "LEFT"; break;
+            case Edge::TOP:       name = "TOP"; break;
+            case Edge::RIGHT:     name = "RIGHT"; break;
+            case Edge::BOTTOM:    name = "BOTTOM"; break;
+            case Edge::Undefined: name = "Undefined"; break;
+            default:              name = "Invalid"; break;
+        }
+
+        return std::formatter<string_view>::format(name, ctx);
+    }
+
+};
+```
+
+* I needed the 'context' ctx to be auto& (NOT std::format_context&)?
+* It DID work also if a made format an old-school template.
+
+```cpp
+    template <class FmtContext>
+    auto format(Edge e, FmtContext& ctx) const {
+```
+
+GO FIGURE!!
+
+* So chatGPT concluded it may be because we have to use the 'context' type of the underlying  std::formatter for string_view?
+
+Now I could print out mu edges OK.
+
+* I also made edges_t a set so I could use '!=' between two values in my test (and not bother with the ordering)
+
+```cpp
+    bool P1Test_solve_test_in_0() {
+        P1Test tf{};
+        tf.SetUp();
+        if (to_possible_edges({0,0},tf.model[0]) != edges_t{Edge::BOTTOM,Edge::RIGHT}) return false;
+        if (to_possible_shapes(to_possible_edges({0,0},tf.model[0])) != shapes_t{'F'}) return false;
+        // ...
+```
+
+Now the first test PASSES and the second fails (not yet implemented)
+
+```text
+-------------------------------
+Hello from day 9
+-------------------------------
+
+
+to_possible_edges: {"RIGHT", "BOTTOM"}
+to_possible_edges: {"RIGHT", "BOTTOM"}
+TEST:false
+BYE!
+```
+
 ## 20261209
 
 Oh my!

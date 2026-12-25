@@ -8,6 +8,7 @@
 #include <map>
 #include <numeric>
 #include <chrono>
+#include <format>
 
 #include <gtest/gtest.h>
 
@@ -15,8 +16,38 @@
 #include "string_to_lines.cpp"
 
 using Model = std::vector<std::string>;
-
 using vec_t = std::tuple<int64_t,int64_t>;
+
+enum Edge : int {
+        Unknown
+    ,LEFT
+    ,TOP
+    ,RIGHT
+    ,BOTTOM
+    ,Undefined
+}; // Edge
+
+template<>
+struct std::formatter<Edge> : std::formatter<string_view> {
+
+    auto format(Edge e, auto& ctx) const {
+        std::string_view name;
+
+        switch (e)
+        {
+            case Edge::Unknown:   name = "Unknown"; break;
+            case Edge::LEFT:      name = "LEFT"; break;
+            case Edge::TOP:       name = "TOP"; break;
+            case Edge::RIGHT:     name = "RIGHT"; break;
+            case Edge::BOTTOM:    name = "BOTTOM"; break;
+            case Edge::Undefined: name = "Undefined"; break;
+            default:              name = "Invalid"; break;
+        }
+
+        return std::formatter<string_view>::format(name, ctx);
+    }
+
+};
 
 void print(Model model) {
     for (auto const& row : model) {
@@ -184,22 +215,37 @@ L-J)"
         return result;
     }
 
-    enum class Edge {
-         Unknown
-        ,LEFT
-        ,TOP
-        ,RIGHT
-        ,BOTTOM
-        ,Undefined
-    }; // Edge
-    using edges_t = std::vector<Edge>;
+    std::map<vec_t,Edge> EDGE_AT{
+         {{-1,0},Edge::TOP}
+        ,{{0,1},Edge::RIGHT}
+        ,{{1,0},Edge::BOTTOM}
+        ,{{0,-1},Edge::LEFT}
+    };
+
+    std::map<Edge,Edge> ADJACENT_TO{
+          {Edge::LEFT,Edge::RIGHT}
+         ,{Edge::TOP,Edge::BOTTOM}
+         ,{Edge::RIGHT,Edge::LEFT}
+         ,{Edge::BOTTOM,Edge::TOP}
+    };
+
+    std::map<char,std::set<Edge>> EDGES_OF{
+         {'-',{Edge::LEFT,Edge::RIGHT}}
+        ,{'|',{Edge::TOP,Edge::BOTTOM}}
+        ,{'J',{Edge::LEFT,Edge::TOP}}
+        ,{'L',{Edge::TOP,Edge::RIGHT}}
+        ,{'7',{Edge::LEFT,Edge::BOTTOM}}
+        ,{'F',{Edge::BOTTOM,Edge::RIGHT}}
+    };
+
+    using edges_t = std::set<Edge>;
 
     edges_t to_possible_edges(vec_t pos,Model const& model) {
         edges_t result{};
         auto const R = model.size();
         auto const C = (model.size()>0)?model[0].size():0; 
         auto [r,c] = pos;
-        for (auto [dr,dc] : std::vector<vec_t>{{0,-1},{-1,0},{0,1},{1,0}}) {
+        for (auto [dr,dc] : std::array<vec_t,4>{{{0,-1},{-1,0},{0,1},{1,0}}}) {
             auto nr = r+dr;
             auto nc = c+dc;
 
@@ -207,15 +253,24 @@ L-J)"
             if (nc<0) continue;
             if (nr>=R) continue;
             if (nc>=C) continue;
-            char ch = model[nr][nc];
-            switch (ch) {
+            char neighbor = model[nr][nc];
+
+            auto edge = EDGE_AT[{nr,nc}];
+            switch (neighbor) {
                 case '#': continue;
-                case '.': /* So which edge is this again? */ break;
-                case 'F': /* Can we connect? */ break;
+                case '.': 
+                    result.insert(EDGE_AT[{dr,dc}]);
+                break;
+                default:
+                    if (EDGES_OF[neighbor].contains(ADJACENT_TO[edge])) {
+                        result.insert(edge);
+                    }
+                break;
                 // ...
             }
 
         }
+        std::print("\nto_possible_edges: {}",result);
         return result;
     }
 
@@ -255,6 +310,7 @@ L-J)"
 }
 
 int main(int argc,char* argv[]) {
+                    static_assert(std::formattable<Edge, char>);
     std::print("\n-------------------------------");
     std::print("\nHello from day {}",DAY);
     std::print("\n-------------------------------");
