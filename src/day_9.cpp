@@ -212,13 +212,6 @@ L-J)"
         return true;
     }
 
-    Model to_repaired(Model const& broken) {
-        Model result{};
-        std::print("\nto_repaired");
-        print(result);
-        return result;
-    }
-
     const std::array<char,6> SHAPES{'J','L','7','F','|','-'};
 
     std::map<vec_t,Edge> EDGE_IN_DIR{
@@ -246,10 +239,10 @@ L-J)"
 
     using edges_t = std::set<Edge>;
 
-    using edge_candidates_t = std::tuple<edges_t,edges_t>; // possible,required
+    using edge_candidates_t = std::tuple<edges_t,edges_t>; // possible,available
     edge_candidates_t to_candidate_edges(vec_t pos,Model const& model) {
         edges_t possible{};
-        edges_t required{};
+        edges_t available{};
         auto const R = model.size();
         auto const C = (model.size()>0)?model[0].size():0; 
         auto [r,c] = pos;
@@ -273,14 +266,14 @@ L-J)"
                 default:
                     std::print("\n{}-{} {}->{}",edge,ADJACENT_TO[edge],neighbor,EDGES_OF[neighbor]);
                     if (EDGES_OF[neighbor].contains(ADJACENT_TO[edge])) {
-                        required.insert(edge);
+                        available.insert(edge);
                     }
                 break;
                 // ...
             }
 
         }
-        edge_candidates_t result{possible,required};
+        edge_candidates_t result{possible,available};
         std::print("\nto_candidate_edges: {}",result);
         return result;
     }
@@ -289,23 +282,29 @@ L-J)"
 
     shapes_t to_possible_shapes(edge_candidates_t const& edge_candidates) {
         shapes_t result{};
-        std::map<char,std::pair<int,int>> candidates{};
-        auto const& [possible,required] = edge_candidates;
+        auto const& [possible,available] = edge_candidates;
+
         for (auto shape : SHAPES) {
-            for (auto maybe_edge : possible) {
-                if (EDGES_OF[shape].contains(maybe_edge)) ++candidates[shape].first;
+            auto const& shape_edges = EDGES_OF.at(shape);
+            bool connects_all_available = std::ranges::includes(shape_edges,available);
+            bool fits_union = std::ranges::all_of(
+                 shape_edges
+                ,[&possible,&available](Edge edge){
+                    return possible.contains(edge) or available.contains(edge);
+                }
+            );
+            if (connects_all_available and fits_union) {
+                result.insert(shape);
             }
-            for (auto must_edge : required) {
-                if (EDGES_OF[shape].contains(must_edge)) ++candidates[shape].second;
-            }
-        }
-        for (auto candidate : candidates) {
-            auto [provided_count,required_count] = candidate.second;
-            // Prefer 'required' before 'possible'
-            if (required_count == 2) result.insert(candidate.first);
-            else if (provided_count == 2) result.insert(candidate.first);
         }
         std::print("\nto_possible_shapes:{}",result);
+        return result;
+    }
+
+    Model to_repaired(Model const& broken) {
+        Model result{};
+        std::print("\nto_repaired");
+        print(result);
         return result;
     }
 
