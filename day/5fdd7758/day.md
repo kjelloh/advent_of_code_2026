@@ -2,6 +2,135 @@
 
 {% raw %}
 
+## 20261226
+
+I have now slept on it and believe I have gained some insights?
+
+* This seems to be a SAT problems (find shapes that 'repair' tiles)?
+* When I ask chatGPT it says this is a 'Constraint Satisfiable Problem' (CSP)
+
+So what I asked myself was how to model the problem?
+
+* I am to 'repair' tiles until no more tiles can be repaired.
+* But how do I model this?
+* One way could be to keep a 'board candidate'?
+
+  * In the example this would require a 6x6 or 10x10 tile model.
+  * For the real input this would require 140x140 tile grid.
+  * Is a full grid candidate state feasible?
+
+* Another way could be to assume this is a 'best first search' (Dijsktra like) problem?
+
+  * If this is true we need only one mutable model of the grid?
+  * We only pick the mutations we KNOW is the right one
+  * And continue like this until we ran out of tiles with a unique 'repair'?
+
+Now I fear the part 2 of this problem is in fact to find a FULL repair?
+
+* That is, in part 2 we are to start 'guessing' and explore until we find a full repair?
+* If so I am tempted to go for an algorithm design that allows me to add that tweak for part 2?
+
+So according to chartGPT I should assume this is a  Constraint Satisfiable Problem?
+
+* Then I have a set of 'variables' to 'solve for'
+* Each tile to repair is then modeled as one variable.
+* It seems I can understand this as aim to 'assign' the variable a shape?
+* So it seems I can use my 'possible shapes' as the variable for a tile?
+* And somehow find variables with only one shape option and bind it?
+* Then repeat this until I can find no more 'variables' to 'bind'?
+
+OK, so what does chatGPT think about my reasoning?
+
+* I got some insight from what chatGPT served me as comments.
+* I can model the board as a grid of shape candidates.
+
+  * That is, I keep a set of possible shapes for each grid position.
+  * Then '#' is modelled as an empty set.
+
+* This is feasible also for the large 140x140 grid.
+* I do NOT need to support search-and-back-track for part 1.
+
+  * But I can add it later using the same model?
+
+Now my algorithm becomes an iteration of 'filling in the blanks'?
+
+* I first initiate the grid-of-possible-shapes to reflect the unrepaired board?
+* I design a way to always pick the next position with only a single possible shape.
+
+Can I design this around a queue of some sort?
+
+* Like a queue of positions to investigate?
+* I pop a position?
+* I then check if the grid-of-possible-shapes for that position contains only one option?
+* If it does I push its neighboring positions onto the queue?
+
+NO! That seems to NOT capture my need to focus only on positions with only one option?
+
+* So assume I keep a single mutable grid-of-possible-shapes 'on the side'
+* What then goes on the queue to guide my processing?
+* Should I be tempted to push a pair of position and possible shapes?
+* But this seems strange too as I should only focus on positions with only one possible shape?
+
+OK, so the queue should always only contain positions with only one possible shape.
+
+* Then I can pop such a position, and populate the queue with any neighbor with only one shape option?
+* But then, how can I be sure I don't run out of candidates on the queue?
+
+  * That is, after I have explored all initially single option positions?
+  * Can I be sure attending to these will put all new single option positions on the queue?
+  * It feels like I may fail to propagate to possible 'isolated islands' of single option positions?
+
+I now fed my latest reasoning to chatGPT to 'search' for ore insights?
+
+* It tells me a work queue with positions of tiles with only one option should work.
+* And if I initialize the queue with all singletons on the board I will cover all 'islands'
+
+  * Although I am still not convinced about this?
+  * Suppose the board has two 'islands' separated by '#'?
+  * But these 'islands' only contains '.'?
+  * The my queue will STILL not try positions in both islands.
+  * OK; in fact, the queue will be initially empty!
+  * AHA! So this will in fact never happen!
+  * We need to always have 'seeds' with singletons to even be able to solve this!
+
+* It tells me how to process the queue.
+
+  * pop next singleton position.
+  * Reduce the options of its neighbors.
+  * Push new neighbor positions with now only one shape option.
+  * Repeat until the queue is empty.
+
+* And I assume I need some administration to not do the same work over and over.
+
+  * I should now queue a position already on the queue!
+  * But I may revisit the same position several times?
+  * Like, i visit it one time and updates its neighbors.
+  * Later I visit its neighbors that causes me to be revisited?
+  * NO! That should never happen?!
+  * Once I have been 'bound' I need no further processing!
+  * NOTHING can now happen to me that affects my neighbors!
+  * So YES, I should use some 'seen' mechanism to only process once for each singleton!
+
+So what are the next steps?
+
+* FIrst I should make so i pick only ONE shape option if it is given by 'required' edges?!
+
+  * I can do this by considering 'possible' edges ONLY if 'required' did not bind my options!
+
+```cpp
+        for (auto candidate : candidates) {
+            auto [provided_count,required_count] = candidate.second;
+            // Prefer 'required' before 'possible'
+            if (required_count == 2) result.insert(candidate.first);
+            else if (provided_count == 2) result.insert(candidate.first);
+        }
+```
+
+* Then I can start designing the grid-of-options and the queue of singleton option positions?
+
+
+
+
 ## 20261225
 
 OK, Where are we?

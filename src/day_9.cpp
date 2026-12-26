@@ -145,6 +145,10 @@ L-J)"
                 auto s = in_to_string(in);
                 repaired.push_back(parse(1, s));
             }
+            for (auto const& m : model) {
+                std::print("\n\nSetup:");
+                print(m);
+            }
         }
     };
 
@@ -297,7 +301,9 @@ L-J)"
         }
         for (auto candidate : candidates) {
             auto [provided_count,required_count] = candidate.second;
-            if (std::max(provided_count,required_count) == 2) result.insert(candidate.first);
+            // Prefer 'required' before 'possible'
+            if (required_count == 2) result.insert(candidate.first);
+            else if (provided_count == 2) result.insert(candidate.first);
         }
         std::print("\nto_possible_shapes:{}",result);
         return result;
