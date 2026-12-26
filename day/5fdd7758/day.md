@@ -401,7 +401,7 @@ I deigned an to_start that initiates the grid-of-shape-options and the queue of 
     }
 ```
 
-DARN! My tp_candidate_edges totally IGNORES what is already the tile!
+DARN! My to_candidate_edges totally IGNORES what is already the tile!
 
 * I added so at least a '#' returns the empty set of edges.
 
@@ -413,6 +413,19 @@ DARN! My tp_candidate_edges totally IGNORES what is already the tile!
 ```
 
 But how do I now adapt so I KEEP shapes that are already on the grid?!!
+
+My quick fix was a helper that made the filtering.
+
+```cpp
+    shapes_t to_possible_shapes(vec_t pos,Model const& model) {
+        auto [r,c] = pos;
+        auto shape = model[r][c];
+        if (shape == '#') return {};
+        if (shape != '.') return {shape};
+        return to_possible_shapes(to_candidate_edges({r,c},model));
+    }
+```
+
 
 ## 20261225
 

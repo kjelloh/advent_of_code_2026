@@ -248,7 +248,7 @@ L-J)"
         auto [r,c] = pos;
 
         if (model[r][c] == '#') return {};
-        
+
         for (auto [dr,dc] : std::array<vec_t,4>{{{0,-1},{-1,0},{0,1},{1,0}}}) {
             auto nr = r+dr;
             auto nc = c+dc;
@@ -304,6 +304,14 @@ L-J)"
         return result;
     }
 
+    shapes_t to_possible_shapes(vec_t pos,Model const& model) {
+        auto [r,c] = pos;
+        auto shape = model[r][c];
+        if (shape == '#') return {};
+        if (shape != '.') return {shape};
+        return to_possible_shapes(to_candidate_edges({r,c},model));
+    }
+
     using state_t = std::vector<std::vector<shapes_t>>; // Grid of shape options
     std::tuple<state_t,std::queue<vec_t>> to_start(Model const& model) {
         state_t state{};
@@ -313,7 +321,7 @@ L-J)"
         for (size_t r=0;r<R;++r) {
             state.push_back({});
             for (size_t c=0;c<C;++c) {
-                auto candidates = to_possible_shapes(to_candidate_edges({r,c},model));
+                auto candidates = to_possible_shapes(vec_t{r,c},model);
                 state.back().push_back(candidates);
                 if (candidates.size()==1) q.push({r,c});
             }
