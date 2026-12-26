@@ -246,6 +246,9 @@ L-J)"
         auto const R = model.size();
         auto const C = (model.size()>0)?model[0].size():0; 
         auto [r,c] = pos;
+
+        if (model[r][c] == '#') return {};
+        
         for (auto [dr,dc] : std::array<vec_t,4>{{{0,-1},{-1,0},{0,1},{1,0}}}) {
             auto nr = r+dr;
             auto nc = c+dc;
@@ -301,9 +304,28 @@ L-J)"
         return result;
     }
 
+    using state_t = std::vector<std::vector<shapes_t>>; // Grid of shape options
+    std::tuple<state_t,std::queue<vec_t>> to_start(Model const& model) {
+        state_t state{};
+        std::queue<vec_t> q{};
+        size_t R = model.size();
+        size_t C = (R>0)?model[0].size():0;
+        for (size_t r=0;r<R;++r) {
+            state.push_back({});
+            for (size_t c=0;c<C;++c) {
+                auto candidates = to_possible_shapes(to_candidate_edges({r,c},model));
+                state.back().push_back(candidates);
+                if (candidates.size()==1) q.push({r,c});
+            }
+        }
+        std::print("\n{} {}",state,q);
+        return {state,q};
+    }
+
     Model to_repaired(Model const& broken) {
         Model result{};
         std::print("\nto_repaired");
+        auto [state,q] = to_start(broken);
         print(result);
         return result;
     }

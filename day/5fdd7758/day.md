@@ -375,6 +375,45 @@ So far so GOOD?
   * Like it told me to make to_candidate_edges to read the neighbors shape options instead of its character?
   * But maybe that makes sense when I get there?
 
+STILL - The LLM:s are great search engines?!!
+
+So where were we?
+
+I deigned an to_start that initiates the grid-of-shape-options and the queue of singleton options.
+
+```cpp
+    using state_t = std::vector<std::vector<shapes_t>>; // Grid of shape options
+    std::tuple<state_t,std::queue<vec_t>> to_start(Model const& model) {
+        state_t state{};
+        std::queue<vec_t> q{};
+        size_t R = model.size();
+        size_t C = (R>0)?model[0].size():0;
+        for (size_t r=0;r<R;++r) {
+            state.push_back({});
+            for (size_t c=0;c<C;++c) {
+                auto candidates = to_possible_shapes(to_candidate_edges({r,c},model));
+                state.back().push_back(candidates);
+                if (candidates.size()==1) q.push({r,c});
+            }
+        }
+        std::print("\n{} {}",state,q);
+        return {state,q};
+    }
+```
+
+DARN! My tp_candidate_edges totally IGNORES what is already the tile!
+
+* I added so at least a '#' returns the empty set of edges.
+
+```cpp
+    edge_candidates_t to_candidate_edges(vec_t pos,Model const& model) {
+        // ...
+        if (model[r][c] == '#') return {};
+
+```
+
+But how do I now adapt so I KEEP shapes that are already on the grid?!!
+
 ## 20261225
 
 OK, Where are we?
