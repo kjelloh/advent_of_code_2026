@@ -629,6 +629,75 @@ YES! We DO have the expected result!
 
 We lack the solve_for though (calculating the print time!)
 
+* I am a little worried though I have approached this problem a little 'wrong'?
+* For some reason I focused on propagating from singletons.
+* Will this get me to a correct solution for part 1?
+* I mean, I actually initiated the grid-of-options by attending to all '.'!
+
+  * If I do not, will the initial singletons still be enough to solve the board?
+
+Maybe I should give it a quick try?
+
+* NO. The initial singletons does not propagate to the example solution.
+* If I initialize the grid-of-shape-options to just what follows from initial grid. 
+
+```cpp
+            for (size_t c=0;c<C;++c) {
+                auto shape = model[r][c];
+                switch (shape) {
+                    case '#': 
+                        options_grid.back().push_back({}); 
+                        break;
+                    case '.':
+                        options_grid.back().push_back(shapes_t{SHAPES.begin(),SHAPES.end()}); 
+                        break;
+                    default:
+                        options_grid.back().push_back({shape});
+                        q.push({r,c});
+                        break;
+
+                }
+                // auto candidates = to_possible_shapes(vec_t{r,c},model);
+                // options_grid.back().push_back(candidates);
+                // if (candidates.size()==1) q.push({r,c});
+            }
+```
+
+* Then my repair iteration runs out of singletons before we exhausted what is possible to deduct!
+
+```text
+to_repaired
+[{'-', '7', 'F', 'J', 'L', '|'}, {'-', '7', 'F', 'J', 'L', '|'}, {'-', '7', 'F', 'J', 'L', '|'}, {}, {'-', '7', 'F', 'J', 'L', '|'}, {'-', '7', 'F', 'J', 'L', '|'}]
+[{'-', '7', 'F', 'J', 'L', '|'}, {'-', '7', 'F', 'J', 'L', '|'}, {'-', '7', 'F', 'J', 'L', '|'}, {'-', '7', 'F', 'J', 'L', '|'}, {'-', '7', 'F', 'J', 'L', '|'}, {'-', '7', 'F', 'J', 'L', '|'}]
+[{'F'}, {'-', '7', 'F', 'J', 'L', '|'}, {'-', '7', 'F', 'J', 'L', '|'}, {'-', '7', 'F', 'J', 'L', '|'}, {'F'}, {'-', '7', 'F', 'J', 'L', '|'}]
+[{'L'}, {'-', '7', 'F', 'J', 'L', '|'}, {'-', '7', 'F', 'J', 'L', '|'}, {'7'}, {'-', '7', 'F', 'J', 'L', '|'}, {'-', '7', 'F', 'J', 'L', '|'}]
+[{'-', '7', 'F', 'J', 'L', '|'}, {'-', '7', 'F', 'J', 'L', '|'}, {'-', '7', 'F', 'J', 'L', '|'}, {'-', '7', 'F', 'J', 'L', '|'}, {'-', '7', 'F', 'J', 'L', '|'}, {'-', '7', 'F', 'J', 'L', '|'}]
+[{'-', '7', 'F', 'J', 'L', '|'}, {'-', '7', 'F', 'J', 'L', '|'}, {'-', '7', 'F', 'J', 'L', '|'}, {}, {'-', '7', 'F', 'J', 'L', '|'}, {'-', '7', 'F', 'J', 'L', '|'}]
+[(2, 0), (2, 4), (3, 0), (3, 3)]
+(2, 0):{'F'} explore:TOP:(1, 0) {'-', '7', 'F', 'J', 'L', '|'} -> reduced:{'-', 'J', 'L'}
+(2, 0):{'F'} explore:RIGHT:(2, 1) {'-', '7', 'F', 'J', 'L', '|'} -> reduced:{'-', '7', 'J'}
+(2, 4):{'F'} explore:LEFT:(2, 3) {'-', '7', 'F', 'J', 'L', '|'} -> reduced:{'7', 'J', '|'}
+(2, 4):{'F'} explore:TOP:(1, 4) {'-', '7', 'F', 'J', 'L', '|'} -> reduced:{'-', 'J', 'L'}
+(2, 4):{'F'} explore:RIGHT:(2, 5) {'-', '7', 'F', 'J', 'L', '|'} -> reduced:{'-', '7', 'J'}
+(2, 4):{'F'} explore:BOTTOM:(3, 4) {'-', '7', 'F', 'J', 'L', '|'} -> reduced:{'J', 'L', '|'}
+(3, 0):{'L'} explore:RIGHT:(3, 1) {'-', '7', 'F', 'J', 'L', '|'} -> reduced:{'-', '7', 'J'}
+(3, 0):{'L'} explore:BOTTOM:(4, 0) {'-', '7', 'F', 'J', 'L', '|'} -> reduced:{'-', '7', 'F'}
+(3, 3):{'7'} explore:LEFT:(3, 2) {'-', '7', 'F', 'J', 'L', '|'} -> reduced:{'-', 'F', 'L'}
+(3, 3):{'7'} explore:TOP:(2, 3) {'7', 'J', '|'} -> reduced:{'J'}
+(3, 3):{'7'} explore:RIGHT:(3, 4) {'J', 'L', '|'} -> reduced:{'L', '|'}
+(3, 3):{'7'} explore:BOTTOM:(4, 3) {'-', '7', 'F', 'J', 'L', '|'} -> reduced:{'J', 'L', '|'}
+(2, 3):{'J'} explore:LEFT:(2, 2) {'-', '7', 'F', 'J', 'L', '|'} -> reduced:{'-', 'F', 'L'}
+(2, 3):{'J'} explore:TOP:(1, 3) {'-', '7', 'F', 'J', 'L', '|'} -> reduced:{'7', 'F', '|'}
+...#..
+......
+F..JF.
+L..7..
+......
+...#..
+```
+
+OK, good to know. But lets park this now and hope for the best for part 1?
+
 ## 20261226
 
 I have now slept on it and believe I have gained some insights?
