@@ -472,6 +472,34 @@ L-J)"
         auto options_grid = to_propagated(tf.model[0]);
         print(to_model(options_grid));
         print(options_grid);
+        return true;
+    }
+
+    using path_t = std::vector<vec_t>;
+    bool find_path(options_grid_t& options_grid,path_t& path,std::tuple<vec_t,size_t> const& end) {
+        std::print("\n{}:{}",path.size(),path.back());
+        return false;
+    }
+
+    bool P2Test_solve_test_in() {
+        P1Test tf{};
+        tf.setup();
+        auto options_grid = to_propagated(tf.model[0]);
+        size_t path_length{}; 
+        for (auto const& row : options_grid) {
+            for (auto const& option : row) {
+                if (option.size() > 0) ++ path_length;
+            }
+        }
+        // It seems (0,0) is never blocked?
+        path_t path{};
+        vec_t start{0,0};
+        path.push_back(start);
+        if (find_path(options_grid,path,{start,path_length})) {
+            std::print("\n{}",path);
+            std::print("\n{}",to_model(options_grid));
+            return true;
+        }
         return false;
     }
 
@@ -484,7 +512,8 @@ L-J)"
             if (not P1Test_solve_test_in_1()) return false;
         }
         if (part == 2) {
-            if (not P2Test_test_driven_dev()) return false;
+            // if (not P2Test_test_driven_dev()) return false;
+            if (not P2Test_solve_test_in()) return false;
 
         }
         return true;      

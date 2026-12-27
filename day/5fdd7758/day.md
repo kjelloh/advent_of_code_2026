@@ -825,6 +825,86 @@ hm... OK, does not seem like a good strategy to trace options like that? Or...
 
 Seems tempting?
 
+You know what? I am going to try that!
+
+* It seems to me that a recursive function could be the thing to go for?
+* And to search for a path that contains shapes (traces).
+
+So what features do we need?
+
+* We need to know when we found the single loop.
+* It seems we could imagine we find closed loops that does NOT involve all shapes?
+* So we are iun fact looking for the longest possible path?
+  * And fingers crossed this will include all shapes (traces)?
+
+Now I am not a friend of recursive functions. But just for that reason I will do it as a good exercise.
+
+What are the operations we need to piece together?
+
+* We are searching for the longest path shape-to-shape.
+* We travel the options-grid.
+* In his way we can branch when swe get to grid positions with unresolved options.
+* When we found the longest path we can apply this paths as the 'repair'
+  * If we knew there is only one path we could repair when we comes out of the recursion!
+
+OH, WAIT! Wr CAN actually detect when we found the correct path!
+
+* If we first count all non-blocked ('#') shapes we know the length of the path we are looking for!
+* Then if we are back where we started AND the path length includes all shapes - we are DONE!
+
+So how can such a recursive function look like?
+
+* We want to call it with a start position.
+* We want it to also be able to call itself for next candidates.
+* And we want it to detect when it has found the path.
+  * And when so we want it to 'repair' the grid when it unwinds the recursion.
+* To navigate we need it to return if it found the path or not.
+  * So the return value should be at least a boolean?
+* Now, as a recursive function we can use a single mutable current path?
+
+Lets get our feet wet with a prototype?
+
+* I went with a test that initiates find_path with a grid, a path and an end position and path length.
+
+```cpp
+    bool P2Test_solve_test_in() {
+        P1Test tf{};
+        tf.setup();
+        auto options_grid = to_propagated(tf.model[0]);
+        size_t path_length{}; 
+        for (auto const& row : options_grid) {
+            for (auto const& option : row) {
+                if (option.size() > 0) ++ path_length;
+            }
+        }
+        // It seems (0,0) is never blocked?
+        path_t path{};
+        vec_t start{0,0};
+        path.push_back(start);
+        if (find_path(options_grid,path,{start,path_length})) {
+            std::print("\n{}",path);
+            std::print("\n{}",to_model(options_grid));
+            return true;
+        }
+        return false;
+    }
+```
+
+* Then I introduced this recursive find_path.
+
+  ```cpp
+      using path_t = std::vector<vec_t>;
+      bool find_path(options_grid_t& options_grid,path_t& path,std::tuple<vec_t,size_t> const& end) {
+          std::print("\n{}:{}",path.size(),path.back());
+          return false;
+      }
+  ```
+
+  * The idea is that I can use the back of the path as current position to explore.
+  * I can look up the options for that position.
+  * Then I can branch for each option.
+
+
 ## 20261226
 
 I have now slept on it and believe I have gained some insights?
