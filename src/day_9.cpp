@@ -361,33 +361,43 @@ L-J)"
                 if (nr>=R) continue;
                 if (nc>=C) continue;
 
-                auto our_edge = EDGE_IN_DIR[{dr,dc}];
-                auto& candidate = options_grid[nr][nc];
+                auto explored_edge = EDGE_IN_DIR[{dr,dc}];
+                auto& neighbor_options = options_grid[nr][nc];
 
-                if (not (candidate.size()>1)) continue; // empty or singleton already max reduced
+                if (not (neighbor_options.size()>1)) continue; // empty or singleton already max reduced
 
                 std::print(
                      "\n{}:{} explore:{}:{} {}"
                     ,current
                     ,me
-                    ,our_edge
+                    ,explored_edge
                     ,vec_t{nr,nc}
-                    ,candidate);
+                    ,neighbor_options);
 
                 // Try to use 'us' to reduce candidate options
                 // 1) If current singleton needs a connection form neighbor I can reduce to shapes that does connect
                 // 2) If current singleton offer no edge to neighbor I can reduce to shapes that does NOT connect
-                auto neighbor_edge = ADJACENT_TO[our_edge];
-                bool we_offer_connection = EDGES_OF[*me.begin()].contains(our_edge);
+                auto neighbor_edge = ADJACENT_TO[explored_edge];
+                bool we_offer_connection = EDGES_OF[*me.begin()].contains(explored_edge);
                 auto erased_count = std::erase_if(
-                        candidate
+                     neighbor_options
                     ,[we_offer_connection,neighbor_edge](auto shape){
-                        bool candidate_offer_edge = EDGES_OF[shape].contains(neighbor_edge);
-                        if (we_offer_connection and not candidate_offer_edge) return true; // eliminate
-                        if (not we_offer_connection and candidate_offer_edge) return true; // eliminate
-                        return false; // keep
+                        bool candidate_offer_connection = EDGES_OF[shape].contains(neighbor_edge);
+                        bool does_not_comply = we_offer_connection xor candidate_offer_connection;
+                        return does_not_comply;
                 });
-                if (erased_count>0) std::print(" -> {}",candidate);
+                if (erased_count>0) std::print(" -> reduced:{}",neighbor_options);
+                if (erased_count>0 and neighbor_options.size()==1) {
+                    q.push({nr,nc});
+                }
+            }
+        }
+        for (auto const& row : options_grid) {
+            result.push_back({});
+            for (auto const& options : row) {
+                if (options.size() == 0) result.back().push_back('#');
+                else if (options.size()==1) result.back().push_back(*options.begin());
+                else result.back().push_back('.');
             }
         }
         print(result);

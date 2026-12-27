@@ -558,7 +558,76 @@ Is our logic correct now?
 * '(0, 2):{'7'} explore:BOTTOM:(1, 2) {'-', '7', 'F', 'J', 'L', '|'} -> {'J', 'L', '|'}' ok.
 * ...
 
+I now cleaned up the naming and logic a little and tackled next step.
 
+* If we changed the explored neighbor into a singleton we shall push it to the queue!
+* In this way we will propagate its constraints towards our reduced board.
+
+```cpp
+    // Explore
+
+        // ...
+
+        if (erased_count>0 and neighbor_options.size()==1) {
+            q.push({nr,nc});
+        }
+
+```
+
+OK, That was OVER OPTIMISTIC!
+
+* Actually NONE of the reduced neighbors ended up as a new singleton!
+
+So we need a more capable reduction that can reduce between two sets op shape options?
+
+* Maybe I tackled this the wrong way around?
+* We should iterate over tiles to repair?
+* But then the reduction itself becomes a guess to explore?!!
+* Then we need to be able to generate candidate reductions plus backtracking?
+
+GOD! Please tell me we do not have such a complex setup?!!
+
+WAIT!
+
+* Maybe we actually have the most reduced board as given in the example?
+
+```cpp
+    for (auto const& row : options_grid) {
+        result.push_back({});
+        for (auto const& options : row) {
+            if (options.size() == 0) result.back().push_back('#');
+            else if (options.size()==1) result.back().push_back(*options.begin());
+            else result.back().push_back('.');
+        }
+    }
+    print(result);
+```
+
+And we get the result.
+
+```text
+F-7#F7
+L.....
+F..JF.
+L..7..
+F.....
+L-J#LJ
+```
+
+Now the example told us we should be able to reduce it to this.
+
+```text
+F-7#F7
+L.....
+F..JF.
+L..7..
+F.....
+L-J#LJ
+```
+
+YES! We DO have the expected result!
+
+We lack the solve_for though (calculating the print time!)
 
 ## 20261226
 
