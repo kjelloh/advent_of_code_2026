@@ -18,6 +18,8 @@
 using Model = std::vector<std::string>;
 using vec_t = std::tuple<int64_t,int64_t>;
 
+const std::array<vec_t,4> DP{{{0,-1},{-1,0},{0,1},{1,0}}};
+
 enum Edge : int {
         Unknown
     ,LEFT
@@ -81,6 +83,14 @@ std::string solve_for(int part,Model model) {
 
     std::print("\nanswer:{}",answer);
     return answer;
+}
+
+using shapes_t = std::set<char>;
+using options_grid_t = std::vector<std::vector<shapes_t>>;
+void print(options_grid_t const& grid) {
+    for (auto const& row : grid) {
+        std::print("\n{}",row);
+    }
 }
 
 namespace test {
@@ -249,7 +259,7 @@ L-J)"
 
         if (model[r][c] == '#') return {};
 
-        for (auto [dr,dc] : std::array<vec_t,4>{{{0,-1},{-1,0},{0,1},{1,0}}}) {
+        for (auto [dr,dc] : DP) {
             auto nr = r+dr;
             auto nc = c+dc;
 
@@ -281,8 +291,6 @@ L-J)"
         return result;
     }
 
-    using shapes_t = std::set<char>;
-
     shapes_t to_possible_shapes(edge_candidates_t const& edge_candidates) {
         shapes_t result{};
         auto const& [possible,available] = edge_candidates;
@@ -312,31 +320,60 @@ L-J)"
         return to_possible_shapes(to_candidate_edges({r,c},model));
     }
 
-    using state_t = std::vector<std::vector<shapes_t>>; // Grid of shape options
-    std::tuple<state_t,std::queue<vec_t>> to_start(Model const& model) {
-        state_t state{};
+    using state_t = std::tuple<options_grid_t,std::queue<vec_t>>; // Grid of shape options
+    state_t to_start(Model const& model) {
+        options_grid_t options_grid{};
         std::queue<vec_t> q{};
         size_t R = model.size();
         size_t C = (R>0)?model[0].size():0;
         for (size_t r=0;r<R;++r) {
-            state.push_back({});
+            options_grid.push_back({});
             for (size_t c=0;c<C;++c) {
                 auto candidates = to_possible_shapes(vec_t{r,c},model);
-                state.back().push_back(candidates);
+                options_grid.back().push_back(candidates);
                 if (candidates.size()==1) q.push({r,c});
             }
         }
-        std::print("\n{} {}",state,q);
-        return {state,q};
+        print(options_grid);
+        std::print("\n{}",q);
+        return {options_grid,q};
     }
 
     Model to_repaired(Model const& broken) {
         Model result{};
         std::print("\nto_repaired");
-        auto [state,q] = to_start(broken);
+        size_t R = broken.size();
+        size_t C = (R>0)?broken[0].size():0;
+        auto [options_grid,q] = to_start(broken);
+        while (q.size() > 0) {
+            // BFS (FIFO queue)
+            auto current = q.front();
+            q.pop();
+            auto [r,c] = current;
+            // Explore
+            for (auto [dr,dc] : DP) {
+                auto nr = r+dr;
+                auto nc = c+dc;
+
+                if (nr<0) continue;
+                if (nc<0) continue;
+                if (nr>=R) continue;
+                if (nc>=C) continue;
+
+                auto& candidate = options_grid[nr][nc];
+                std::print("\nexplore:{}:{}",vec_t{nr,nc},candidate);
+
+                if (candidate.size()>0) {
+                    // Try to use 'us' to reduce candidate options
+                    // 1) If current singleton needs a connection form neighbor I can reduce to shapes that does connect
+                    // 2) If current singleton offer no edge to neighbor I can reduce to shapes that does NOT connect
+                }
+
+            }
+        }
         print(result);
         return result;
-    }
+    } // to_repaired
 
     bool P1Test_solve_test_in_0() {
         P1Test tf{};
@@ -344,7 +381,6 @@ L-J)"
         if (std::print("\n\ntest:");to_candidate_edges({0,0},tf.model[0]) != edge_candidates_t{{Edge::BOTTOM,Edge::RIGHT},{}}) return false;
         if (std::print("\n\ntest:");to_possible_shapes(to_candidate_edges({0,0},tf.model[0])) != shapes_t{'F'}) return false;
         if (std::print("\n\ntest:");to_possible_shapes(to_candidate_edges({0,2},tf.model[0])) != shapes_t{'7'}) return false;
-
 
         auto expected = tf.model[0];
         expected[0][0] = 'F';

@@ -2,6 +2,234 @@
 
 {% raw %}
 
+## 20261227
+
+For some reason I dread taking the next step?
+
+* I fear I will get the details wrong.
+* And debugging this tricky algorithm seems daunting.
+
+Never the less, I know I will feel better once I get through the initial confusion.
+
+* So we have now determined we are to solve a grid of shape candidates.
+* We are to 'reduce' each tile options until we can't reduce the options any more.
+
+So lets flesh out the algorithm and see what we need to refactor to work on this new model?
+
+I added the initiation to my 'to_repaired'
+
+```cpp
+    Model to_repaired(Model const& broken) {
+        Model result{};
+        std::print("\nto_repaired");
+        auto [state,q] = to_start(broken);
+        print(result);
+        return result;
+    }
+```
+
+* I now find myself in between the grid-of-options model and the original grid-of-shapes.
+* So 'to_repaired' uses a grid-of-options for its processing.
+* And returns a grid-of-shapes (the puzzle provided model)
+
+It seems I should actually switch to have it return the grid-of-options instead?
+
+DARN!
+
+* Then I can't compare with example expected repaired?!
+
+OK, I backed away from this but refactored into helper types and a helper print of the grid-of-options
+
+```cpp
+    using options_grid_t = std::vector<std::vector<shapes_t>>;
+    void print(options_grid_t const& grid) {
+        for (auto const& row : grid) {
+            std::print("\n{}",row);
+        }
+    }
+    using state_t = std::tuple<options_grid_t,std::queue<vec_t>>; // Grid of shape options
+    // ...
+```
+
+* But now my previous call to print(model) fails to compile!
+
+```text
+/Users/kjell-olovhogdahl/Documents/GitHub/advent_of_code_2026/src/day_9.cpp:348:9: error: no matching function for call to 'print'
+  348 |         print(result);
+...
+```
+
+* This is because I added the new print overload inside namespace test.
+* And the existing one is in the global namespace.
+* So the call to print inside namespace now now longer sees the print in the global namespace!
+
+```cpp
+
+void print(Model) {
+  // ...
+}
+
+namespace test {
+  void print(options_grid_t) {
+    // ...
+  }
+
+  // call to print here sees ONLY test::print!
+}
+
+```
+
+* So I have to move print to the global (same) namespace as the other print for overload to work.
+
+With my helper print I can read the created initial options grid better.
+
+```text
+[{'F'}, {'-', '7', 'F'}, {'7'}, {}, {'F'}, {'7'}]
+[{'L'}, {'-', '7', 'F', 'J', 'L', '|'}, {'-', '7', 'F', 'J', 'L', '|'}, {'-', '7', 'F'}, {'-', 'J', 'L'}, {'7', 'J', '|'}]
+[{'F'}, {'-', '7', 'J'}, {'-', '7', 'F', 'J', 'L', '|'}, {'J'}, {'F'}, {'7', 'J'}]
+[{'L'}, {'-', '7', 'J'}, {'-', 'F', 'L'}, {'7'}, {'L', '|'}, {'7', 'J', '|'}]
+[{'F'}, {'-', '7', 'F', 'J', 'L', '|'}, {'-', '7', 'F', 'J', 'L', '|'}, {'J', 'L'}, {'-', '7', 'F', 'J', 'L', '|'}, {'7', 'J', '|'}]
+[{'L'}, {'-', 'J', 'L'}, {'J'}, {}, {'L'}, {'J'}]
+[(0, 0), (0, 2), (0, 4), (0, 5), (1, 0), (2, 0), (2, 3), (2, 4), (3, 0), (3, 3), (4, 0), (5, 0), (5, 2), (5, 4), (5, 5)]
+```
+
+And we can visually compare it to the example grid.
+
+```text
+  0123456789
+0 ...#..
+1 ......
+2 F...F.
+3 L..7..
+4 ......
+5 ...#..
+```
+
+* (0,3) '#' is empty set {} ok 
+* (2,0) 'F' is singleton {'F'} ok
+* (2,4) 'F' is singleton {'F'} ok
+* It seems to check out for given shapes?
+
+To explore I now took the time to define the directions to explore as a pre-compiled constant.
+
+```cpp
+const std::array<vec_t,4> DP{{{0,-1},{-1,0},{0,1},{1,0}}};
+```
+
+* And was reminded about C++ std__array vexing syntax (extra enclosing {}) *sigh*
+
+I can now start to flesh out to_repaired.
+
+```cpp
+    Model to_repaired(Model const& broken) {
+        Model result{};
+        std::print("\nto_repaired");
+        size_t R = broken.size();
+        size_t C = (R>0)?broken[0].size():0;
+        auto [options_grid,q] = to_start(broken);
+        while (q.size() > 0) {
+            // BFS (FIFO queue)
+            auto current = q.front();
+            q.pop();
+            auto [r,c] = current;
+            // Explore
+            for (auto [dr,dc] : DP) {
+                auto nr = r+dr;
+                auto nc = c+dc;
+
+                if (nr<0) continue;
+                if (nc<0) continue;
+                if (nr>=R) continue;
+                if (nc>=C) continue;
+
+                auto& candidate = options_grid[nr][nc];
+                std::print("\nexplore:{}:{}",vec_t{nr,nc},candidate);
+
+            }
+        }
+        print(result);
+        return result;
+    } // to_repaired
+
+```
+
+* And I can view the log for insights.
+
+```text
+[(0, 0), (0, 2), (0, 4), (0, 5), (1, 0), (2, 0), (2, 3), (2, 4), (3, 0), (3, 3), (4, 0), (5, 0), (5, 2), (5, 4), (5, 5)]
+explore:(0, 1):{'-', '7', 'F'}
+explore:(1, 0):{'L'}
+explore:(0, 1):{'-', '7', 'F'}
+explore:(0, 3):{}
+explore:(1, 2):{'-', '7', 'F', 'J', 'L', '|'}
+explore:(0, 3):{}
+explore:(0, 5):{'7'}
+explore:(1, 4):{'-', 'J', 'L'}
+explore:(0, 4):{'F'}
+explore:(1, 5):{'7', 'J', '|'}
+explore:(0, 0):{'F'}
+explore:(1, 1):{'-', '7', 'F', 'J', 'L', '|'}
+explore:(2, 0):{'F'}
+explore:(1, 0):{'L'}
+explore:(2, 1):{'-', '7', 'J'}
+explore:(3, 0):{'L'}
+explore:(2, 2):{'-', '7', 'F', 'J', 'L', '|'}
+explore:(1, 3):{'-', '7', 'F'}
+explore:(2, 4):{'F'}
+explore:(3, 3):{'7'}
+explore:(2, 3):{'J'}
+explore:(1, 4):{'-', 'J', 'L'}
+explore:(2, 5):{'7', 'J'}
+explore:(3, 4):{'L', '|'}
+explore:(2, 0):{'F'}
+explore:(3, 1):{'-', '7', 'J'}
+explore:(4, 0):{'F'}
+explore:(3, 2):{'-', 'F', 'L'}
+explore:(2, 3):{'J'}
+explore:(3, 4):{'L', '|'}
+explore:(4, 3):{'J', 'L'}
+explore:(3, 0):{'L'}
+explore:(4, 1):{'-', '7', 'F', 'J', 'L', '|'}
+explore:(5, 0):{'L'}
+explore:(4, 0):{'F'}
+explore:(5, 1):{'-', 'J', 'L'}
+explore:(5, 1):{'-', 'J', 'L'}
+explore:(4, 2):{'-', '7', 'F', 'J', 'L', '|'}
+explore:(5, 3):{}
+explore:(5, 3):{}
+explore:(4, 4):{'-', '7', 'F', 'J', 'L', '|'}
+explore:(5, 5):{'J'}
+explore:(5, 4):{'L'}
+explore:(4, 5):{'7', 'J', '|'}
+```
+
+OK, It is already overwhelming!
+
+* Why am I doing these puzzles (I really don't like these convoluted problems...)?
+* I suppose it is because pulling though is so rewarding?
+* And it feels good to keep my brain working memory and abstract thinking abilities sharp?
+
+Anyhow, where do we go from here?
+
+* First I was confused what to actually update?
+* Then I realized I visit singletons and are to 'propagate' this singletons constraints to its neighbors.
+* BUT - only on non-singleton ones!
+
+I now milked AI for insight into how I can think about this operation.
+
+* Claude suggests I determine whe current and neighbor 'disagree'?
+  * I like that insight.
+  * It seems we may design a single filter for this?
+* And chatGPT suggested I think about this as 'does our offered edge agree with neighbor shape edges'?
+  * This gets us a boolean logic table we_offer neighbor_requires.
+  * false false -> valid neighbor shape (we offer no edge and shape does not connect to our edge)
+  * false true -> invalid (we offer no edge but neighbor option requires one)
+  * true false -> invalid (We offer a connection but neighbor option does not connect)
+  * true true -> valid (we offer an edge and neighbor shape connects)
+
+So we basically reduce neighbor options based on 'we provide and neighbor complies'?
+
+
 ## 20261226
 
 I have now slept on it and believe I have gained some insights?
@@ -426,6 +654,9 @@ My quick fix was a helper that made the filtering.
     }
 ```
 
+My brain HURTS!
+
+* But I learn a LOT!!
 
 ## 20261225
 
