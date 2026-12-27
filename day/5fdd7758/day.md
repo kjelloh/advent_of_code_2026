@@ -698,6 +698,30 @@ L..7..
 
 OK, good to know. But lets park this now and hope for the best for part 1?
 
+So I moved the code around and implemented solve_for.
+
+```cpp
+std::string solve_for(int part,Model broken) {
+    std::string answer{"??,??"};
+    std::print("\nsolve_for: {} x {}",broken.size(),broken[0].size());
+
+    if (part==1) {
+        auto repaired = to_repaired(broken);
+        auto result = to_print_time(repaired);
+        answer = std::to_string(result);
+    }
+    else {
+    }
+
+    std::print("\nanswer:{}",answer);
+    return answer;
+}
+```
+
+AND IT WORKED for part 1!
+
+I AM GLAD!
+
 ## 20261226
 
 I have now slept on it and believe I have gained some insights?

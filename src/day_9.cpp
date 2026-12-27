@@ -464,13 +464,16 @@ L-J)"
 }
 
 int main(int argc,char* argv[]) {
-                    static_assert(std::formattable<Edge, char>);
     std::print("\n-------------------------------");
     std::print("\nHello from day {}",DAY);
     std::print("\n-------------------------------");
     std::print("\n\n");
     try {
         std::print("\nTEST:{}",test::run_selected_tests());
+        std::ifstream in{argv[1]};
+        auto s = in_to_string(in);
+        auto model = parse(1,s);
+        std::print("\np1:{}",solve_for(1,model));
     }
     catch (std::string const& s) {
         std::print("\n{}",s);
