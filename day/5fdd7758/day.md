@@ -229,6 +229,122 @@ I now milked AI for insight into how I can think about this operation.
 
 So we basically reduce neighbor options based on 'we provide and neighbor complies'?
 
+I designed this.
+
+```cpp
+    Model to_repaired(Model const& broken) {
+        Model result{};
+        std::print("\nto_repaired");
+        size_t R = broken.size();
+        size_t C = (R>0)?broken[0].size():0;
+        auto [options_grid,q] = to_start(broken);
+        while (q.size() > 0) {
+            // BFS (FIFO queue)
+            auto current = q.front();
+            q.pop();
+            auto [r,c] = current;
+            auto me = options_grid[r][c];
+            // Explore
+            for (auto [dr,dc] : DP) {
+                auto nr = r+dr;
+                auto nc = c+dc;
+
+                if (nr<0) continue;
+                if (nc<0) continue;
+                if (nr>=R) continue;
+                if (nc>=C) continue;
+
+                auto our_edge = EDGE_IN_DIR[{dr,dc}];
+                auto& candidate = options_grid[nr][nc];
+                std::print(
+                     "\n{}:{} explore:{}:{} {}"
+                    ,current
+                    ,me
+                    ,our_edge
+                    ,vec_t{nr,nc}
+                    ,candidate);
+
+                if (candidate.size()>0) {
+                    // Try to use 'us' to reduce candidate options
+                    // 1) If current singleton needs a connection form neighbor I can reduce to shapes that does connect
+                    // 2) If current singleton offer no edge to neighbor I can reduce to shapes that does NOT connect
+                    auto neighbor_edge = ADJACENT_TO[our_edge];
+                    bool we_offer_connection = me.contains(our_edge);
+                    auto erased_count = std::erase_if(
+                         candidate
+                        ,[we_offer_connection,neighbor_edge](auto shape){
+                            bool candidate_offer_edge = EDGES_OF[shape].contains(neighbor_edge);
+                            if (we_offer_connection and not candidate_offer_edge) return true; // eliminate
+                            if (not we_offer_connection and candidate_offer_edge) return true; // eliminate
+                            return false; // keep
+                    });
+                    std::print(" erased:{}",erased_count);
+                }
+            }
+        }
+        print(result);
+        return result;
+    } // to_repaired
+```
+
+But it dos nto seem to do the right thing?
+
+```text
+(0, 0):{'F'} explore:RIGHT:(0, 1) {'-', '7', 'F'} erased:2
+(0, 0):{'F'} explore:BOTTOM:(1, 0) {'L'} erased:1
+(0, 2):{'7'} explore:LEFT:(0, 1) {'F'} erased:1
+(0, 2):{'7'} explore:RIGHT:(0, 3) {}
+(0, 2):{'7'} explore:BOTTOM:(1, 2) {'-', '7', 'F', 'J', 'L', '|'} erased:3
+(0, 4):{'F'} explore:LEFT:(0, 3) {}
+(0, 4):{'F'} explore:RIGHT:(0, 5) {'7'} erased:1
+(0, 4):{'F'} explore:BOTTOM:(1, 4) {'-', 'J', 'L'} erased:2
+(0, 5):{} explore:LEFT:(0, 4) {'F'} erased:1
+(0, 5):{} explore:BOTTOM:(1, 5) {'7', 'J', '|'} erased:2
+(1, 0):{} explore:TOP:(0, 0) {'F'} erased:1
+(1, 0):{} explore:RIGHT:(1, 1) {'-', '7', 'F', 'J', 'L', '|'} erased:3
+(1, 0):{} explore:BOTTOM:(2, 0) {'F'} erased:0
+(2, 0):{'F'} explore:TOP:(1, 0) {}
+(2, 0):{'F'} explore:RIGHT:(2, 1) {'-', '7', 'J'} erased:3
+(2, 0):{'F'} explore:BOTTOM:(3, 0) {'L'} erased:1
+(2, 3):{'J'} explore:LEFT:(2, 2) {'-', '7', 'F', 'J', 'L', '|'} erased:3
+(2, 3):{'J'} explore:TOP:(1, 3) {'-', '7', 'F'} erased:2
+(2, 3):{'J'} explore:RIGHT:(2, 4) {'F'} erased:0
+(2, 3):{'J'} explore:BOTTOM:(3, 3) {'7'} erased:0
+(2, 4):{'F'} explore:LEFT:(2, 3) {'J'} erased:0
+(2, 4):{'F'} explore:TOP:(1, 4) {'-'} erased:0
+(2, 4):{'F'} explore:RIGHT:(2, 5) {'7', 'J'} erased:2
+(2, 4):{'F'} explore:BOTTOM:(3, 4) {'L', '|'} erased:2
+(3, 0):{} explore:TOP:(2, 0) {'F'} erased:1
+(3, 0):{} explore:RIGHT:(3, 1) {'-', '7', 'J'} erased:3
+(3, 0):{} explore:BOTTOM:(4, 0) {'F'} erased:0
+(3, 3):{'7'} explore:LEFT:(3, 2) {'-', 'F', 'L'} erased:3
+(3, 3):{'7'} explore:TOP:(2, 3) {'J'} erased:0
+(3, 3):{'7'} explore:RIGHT:(3, 4) {}
+(3, 3):{'7'} explore:BOTTOM:(4, 3) {'J', 'L'} erased:2
+(4, 0):{'F'} explore:TOP:(3, 0) {}
+(4, 0):{'F'} explore:RIGHT:(4, 1) {'-', '7', 'F', 'J', 'L', '|'} erased:3
+(4, 0):{'F'} explore:BOTTOM:(5, 0) {'L'} erased:1
+(5, 0):{} explore:TOP:(4, 0) {'F'} erased:1
+(5, 0):{} explore:RIGHT:(5, 1) {'-', 'J', 'L'} erased:2
+(5, 2):{'J'} explore:LEFT:(5, 1) {'L'} erased:1
+(5, 2):{'J'} explore:TOP:(4, 2) {'-', '7', 'F', 'J', 'L', '|'} erased:3
+(5, 2):{'J'} explore:RIGHT:(5, 3) {}
+(5, 4):{'L'} explore:LEFT:(5, 3) {}
+(5, 4):{'L'} explore:TOP:(4, 4) {'-', '7', 'F', 'J', 'L', '|'} erased:3
+(5, 4):{'L'} explore:RIGHT:(5, 5) {'J'} erased:1
+(5, 5):{} explore:LEFT:(5, 4) {'L'} erased:1
+(5, 5):{} explore:TOP:(4, 5) {'7', 'J', '|'} erased:2
+```
+
+* First - we do not yet push any n ew singleton!
+
+  * But this is ok for this first test of the logic.
+
+* We see '(0, 0):{'F'} explore:RIGHT:(0, 1) {'-', '7', 'F'} erased:2'
+
+  * Now an 'F' should allow '-' and '7' to the right of it?
+  * But the code says it erases 2!
+
 
 ## 20261226
 
