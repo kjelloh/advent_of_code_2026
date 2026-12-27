@@ -20,7 +20,7 @@ using vec_t = std::tuple<int64_t,int64_t>;
 
 const std::array<vec_t,4> DP{{{0,-1},{-1,0},{0,1},{1,0}}};
 
-enum Edge : int {
+enum class Edge : int {
         Unknown
     ,LEFT
     ,TOP
@@ -363,6 +363,9 @@ L-J)"
 
                 auto our_edge = EDGE_IN_DIR[{dr,dc}];
                 auto& candidate = options_grid[nr][nc];
+
+                if (not (candidate.size()>1)) continue; // empty or singleton already max reduced
+
                 std::print(
                      "\n{}:{} explore:{}:{} {}"
                     ,current
@@ -371,22 +374,20 @@ L-J)"
                     ,vec_t{nr,nc}
                     ,candidate);
 
-                if (candidate.size()>0) {
-                    // Try to use 'us' to reduce candidate options
-                    // 1) If current singleton needs a connection form neighbor I can reduce to shapes that does connect
-                    // 2) If current singleton offer no edge to neighbor I can reduce to shapes that does NOT connect
-                    auto neighbor_edge = ADJACENT_TO[our_edge];
-                    bool we_offer_connection = me.contains(our_edge);
-                    auto erased_count = std::erase_if(
-                         candidate
-                        ,[we_offer_connection,neighbor_edge](auto shape){
-                            bool candidate_offer_edge = EDGES_OF[shape].contains(neighbor_edge);
-                            if (we_offer_connection and not candidate_offer_edge) return true; // eliminate
-                            if (not we_offer_connection and candidate_offer_edge) return true; // eliminate
-                            return false; // keep
-                    });
-                    std::print(" erased:{}",erased_count);
-                }
+                // Try to use 'us' to reduce candidate options
+                // 1) If current singleton needs a connection form neighbor I can reduce to shapes that does connect
+                // 2) If current singleton offer no edge to neighbor I can reduce to shapes that does NOT connect
+                auto neighbor_edge = ADJACENT_TO[our_edge];
+                bool we_offer_connection = EDGES_OF[*me.begin()].contains(our_edge);
+                auto erased_count = std::erase_if(
+                        candidate
+                    ,[we_offer_connection,neighbor_edge](auto shape){
+                        bool candidate_offer_edge = EDGES_OF[shape].contains(neighbor_edge);
+                        if (we_offer_connection and not candidate_offer_edge) return true; // eliminate
+                        if (not we_offer_connection and candidate_offer_edge) return true; // eliminate
+                        return false; // keep
+                });
+                if (erased_count>0) std::print(" -> {}",candidate);
             }
         }
         print(result);

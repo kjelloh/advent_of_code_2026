@@ -345,6 +345,220 @@ But it dos nto seem to do the right thing?
   * Now an 'F' should allow '-' and '7' to the right of it?
   * But the code says it erases 2!
 
+So is there something wrong with out logic?
+
+WAIT! We seem to explore also the wrong neighbors?
+
+* What's up with '(0, 2):{'7'} explore:RIGHT:(0, 3) {}'?
+
+  * This is the '#' on the input grid.
+  * Why do we explore this one?
+
+AHA! I filter it out later!
+
+* But I think it is cleaner to make it part of existing filtering?
+* ALSO! We can in fact skip any empty and singleton neighbor!
+
+```cpp
+  // Explore
+  for (auto [dr,dc] : DP) {
+      auto nr = r+dr;
+      auto nc = c+dc;
+
+      if (nr<0) continue;
+      if (nc<0) continue;
+      if (nr>=R) continue;
+      if (nc>=C) continue;
+
+      auto our_edge = EDGE_IN_DIR[{dr,dc}];
+      auto& candidate = options_grid[nr][nc];
+
+      if (not (candidate.size()>1)) continue; // empty or singleton already max reduced
+
+```
+
+Now we can attend to the reduction logic.
+
+```text
+(0, 0):{'F'} explore:RIGHT:(0, 1) {'-', '7', 'F'} erased:2
+(0, 2):{'7'} explore:BOTTOM:(1, 2) {'-', '7', 'F', 'J', 'L', '|'} erased:3
+(0, 4):{'F'} explore:BOTTOM:(1, 4) {'-', 'J', 'L'} erased:2
+(0, 5):{'7'} explore:BOTTOM:(1, 5) {'7', 'J', '|'} erased:2
+(1, 0):{'L'} explore:RIGHT:(1, 1) {'-', '7', 'F', 'J', 'L', '|'} erased:3
+(2, 0):{'F'} explore:RIGHT:(2, 1) {'-', '7', 'J'} erased:3
+(2, 3):{'J'} explore:LEFT:(2, 2) {'-', '7', 'F', 'J', 'L', '|'} erased:3
+(2, 3):{'J'} explore:TOP:(1, 3) {'-', '7', 'F'} erased:2
+(2, 4):{'F'} explore:RIGHT:(2, 5) {'7', 'J'} erased:2
+(2, 4):{'F'} explore:BOTTOM:(3, 4) {'L', '|'} erased:2
+(3, 0):{'L'} explore:RIGHT:(3, 1) {'-', '7', 'J'} erased:3
+(3, 3):{'7'} explore:LEFT:(3, 2) {'-', 'F', 'L'} erased:3
+(3, 3):{'7'} explore:BOTTOM:(4, 3) {'J', 'L'} erased:2
+(4, 0):{'F'} explore:RIGHT:(4, 1) {'-', '7', 'F', 'J', 'L', '|'} erased:3
+(5, 0):{'L'} explore:RIGHT:(5, 1) {'-', 'J', 'L'} erased:2
+(5, 2):{'J'} explore:TOP:(4, 2) {'-', '7', 'F', 'J', 'L', '|'} erased:3
+(5, 4):{'L'} explore:TOP:(4, 4) {'-', '7', 'F', 'J', 'L', '|'} erased:3
+(5, 5):{'J'} explore:TOP:(4, 5) {'7', 'J', '|'} erased:2
+```
+
+* So what is up with '(0, 0):{'F'} explore:RIGHT:(0, 1) {'-', '7', 'F'} erased:2'?
+* I added logging of the flags to erase_if.
+
+```cpp
+  // Try to use 'us' to reduce candidate options
+  // 1) If current singleton needs a connection form neighbor I can reduce to shapes that does connect
+  // 2) If current singleton offer no edge to neighbor I can reduce to shapes that does NOT connect
+  auto neighbor_edge = ADJACENT_TO[our_edge];
+  bool we_offer_connection = me.contains(our_edge);
+  auto erased_count = std::erase_if(
+          candidate
+      ,[we_offer_connection,neighbor_edge](auto shape){
+          bool candidate_offer_edge = EDGES_OF[shape].contains(neighbor_edge);
+          std::print(" {}:{} ",we_offer_connection,candidate_offer_edge);
+          if (we_offer_connection and not candidate_offer_edge) return true; // eliminate
+          if (not we_offer_connection and candidate_offer_edge) return true; // eliminate
+          return false; // keep
+  });
+
+```
+
+So now we can see the flags as the erase_if does its thing.
+
+```text
+(0, 0):{'F'} explore:RIGHT:(0, 1) {'-', '7', 'F'} false:true  false:true  false:false  erased:2
+```
+
+* So 'F':'-' gets false:true which is WRONG!
+
+  * 'F' does offer an edge to the right!
+
+  ```cpp
+            auto me = options_grid[r][c];
+
+                auto our_edge = EDGE_IN_DIR[{dr,dc}];
+
+                bool we_offer_connection = me.contains(our_edge);
+
+  ```
+
+DARN! It is a TRAP!
+
+* We check for and Edge in a set of shapes!
+
+  * Because 'me' is a set of shapes (char).
+  * And 'our_edge' is an enum!
+
+So it seems this still compiles because a char can be implicitly converted to an int!
+
+* The solution should be to make the enum into a strong type?
+
+Sure enough! If we make Edge enum into a 'class' enum.
+
+```cpp
+enum class Edge : int {
+        Unknown
+    ,LEFT
+    ,TOP
+    ,RIGHT
+    ,BOTTOM
+    ,Undefined
+}; // Edge
+```
+
+We get a compilation error trying to ask for contains(edge) form set of shapes (char)
+
+```text
+/Users/kjell-olovhogdahl/Documents/GitHub/advent_of_code_2026/src/day_9.cpp:381:47: error: no matching member function for call to 'contains'
+  381 |                 bool we_offer_connection = me.contains(our_edge);
+      |                                            ~~~^~~~~~~~
+...
+```
+
+* We now need to lookup our edges and check if it offers the edge we are examining.
+
+  ```cpp
+    bool we_offer_connection = EDGES_OF[*me.begin()].contains(our_edge);
+  ```
+
+  * It is a bit convoluted as we first trust we are a singleton and dereference begin-iterator to get to the shape
+  * Then we lookup the edges of this shape.
+
+It seems that maybe we could have gotten away with listing edges that connects for each grid position?
+
+Anyhow, now we get a new log of the processing.
+
+```text
+(0, 0):{'F'} explore:RIGHT:(0, 1) {'-', '7', 'F'} true:true  true:true  true:false  erased:1
+(0, 2):{'7'} explore:LEFT:(0, 1) {'-', '7'} true:true  true:false  erased:1
+(0, 2):{'7'} explore:BOTTOM:(1, 2) {'-', '7', 'F', 'J', 'L', '|'} true:false  true:false  true:false  true:true  true:true  true:true  erased:3
+(0, 4):{'F'} explore:BOTTOM:(1, 4) {'-', 'J', 'L'} true:false  true:true  true:true  erased:1
+(0, 5):{'7'} explore:BOTTOM:(1, 5) {'7', 'J', '|'} true:false  true:true  true:true  erased:1
+(1, 0):{'L'} explore:RIGHT:(1, 1) {'-', '7', 'F', 'J', 'L', '|'} true:true  true:true  true:false  true:true  true:false  true:false  erased:3
+(2, 0):{'F'} explore:RIGHT:(2, 1) {'-', '7', 'J'} true:true  true:true  true:true  erased:0
+(2, 3):{'J'} explore:LEFT:(2, 2) {'-', '7', 'F', 'J', 'L', '|'} true:true  true:false  true:true  true:false  true:true  true:false  erased:3
+(2, 3):{'J'} explore:TOP:(1, 3) {'-', '7', 'F'} true:false  true:true  true:true  erased:1
+(2, 4):{'F'} explore:TOP:(1, 4) {'J', 'L'} false:false  false:false  erased:0
+(2, 4):{'F'} explore:RIGHT:(2, 5) {'7', 'J'} true:true  true:true  erased:0
+(2, 4):{'F'} explore:BOTTOM:(3, 4) {'L', '|'} true:true  true:true  erased:0
+(3, 0):{'L'} explore:RIGHT:(3, 1) {'-', '7', 'J'} true:true  true:true  true:true  erased:0
+(3, 3):{'7'} explore:LEFT:(3, 2) {'-', 'F', 'L'} true:true  true:true  true:true  erased:0
+(3, 3):{'7'} explore:RIGHT:(3, 4) {'L', '|'} false:false  false:false  erased:0
+(3, 3):{'7'} explore:BOTTOM:(4, 3) {'J', 'L'} true:true  true:true  erased:0
+(4, 0):{'F'} explore:RIGHT:(4, 1) {'-', '7', 'F', 'J', 'L', '|'} true:true  true:true  true:false  true:true  true:false  true:false  erased:3
+(5, 0):{'L'} explore:RIGHT:(5, 1) {'-', 'J', 'L'} true:true  true:true  true:false  erased:1
+(5, 2):{'J'} explore:LEFT:(5, 1) {'-', 'J'} true:true  true:false  erased:1
+(5, 2):{'J'} explore:TOP:(4, 2) {'-', '7', 'F', 'J', 'L', '|'} true:false  true:true  true:true  true:false  true:false  true:true  erased:3
+(5, 4):{'L'} explore:TOP:(4, 4) {'-', '7', 'F', 'J', 'L', '|'} true:false  true:true  true:true  true:false  true:false  true:true  erased:3
+(5, 5):{'J'} explore:TOP:(4, 5) {'7', 'J', '|'} true:true  true:false  true:true  erased:1
+```
+
+We need a log that shows what remains so we can better see we do the right thing!
+
+```cpp
+    auto erased_count = std::erase_if(
+            candidate
+        ,[we_offer_connection,neighbor_edge](auto shape){
+            bool candidate_offer_edge = EDGES_OF[shape].contains(neighbor_edge);
+            if (we_offer_connection and not candidate_offer_edge) return true; // eliminate
+            if (not we_offer_connection and candidate_offer_edge) return true; // eliminate
+            return false; // keep
+    });
+    if (erased_count>0) std::print(" -> {}",candidate);
+
+```
+
+Is our logic correct now?
+
+```text
+(0, 0):{'F'} explore:RIGHT:(0, 1) {'-', '7', 'F'} -> {'-', '7'}
+(0, 2):{'7'} explore:LEFT:(0, 1) {'-', '7'} -> {'-'}
+(0, 2):{'7'} explore:BOTTOM:(1, 2) {'-', '7', 'F', 'J', 'L', '|'} -> {'J', 'L', '|'}
+(0, 4):{'F'} explore:BOTTOM:(1, 4) {'-', 'J', 'L'} -> {'J', 'L'}
+(0, 5):{'7'} explore:BOTTOM:(1, 5) {'7', 'J', '|'} -> {'J', '|'}
+(1, 0):{'L'} explore:RIGHT:(1, 1) {'-', '7', 'F', 'J', 'L', '|'} -> {'-', '7', 'J'}
+(2, 0):{'F'} explore:RIGHT:(2, 1) {'-', '7', 'J'}
+(2, 3):{'J'} explore:LEFT:(2, 2) {'-', '7', 'F', 'J', 'L', '|'} -> {'-', 'F', 'L'}
+(2, 3):{'J'} explore:TOP:(1, 3) {'-', '7', 'F'} -> {'7', 'F'}
+(2, 4):{'F'} explore:TOP:(1, 4) {'J', 'L'}
+(2, 4):{'F'} explore:RIGHT:(2, 5) {'7', 'J'}
+(2, 4):{'F'} explore:BOTTOM:(3, 4) {'L', '|'}
+(3, 0):{'L'} explore:RIGHT:(3, 1) {'-', '7', 'J'}
+(3, 3):{'7'} explore:LEFT:(3, 2) {'-', 'F', 'L'}
+(3, 3):{'7'} explore:RIGHT:(3, 4) {'L', '|'}
+(3, 3):{'7'} explore:BOTTOM:(4, 3) {'J', 'L'}
+(4, 0):{'F'} explore:RIGHT:(4, 1) {'-', '7', 'F', 'J', 'L', '|'} -> {'-', '7', 'J'}
+(5, 0):{'L'} explore:RIGHT:(5, 1) {'-', 'J', 'L'} -> {'-', 'J'}
+(5, 2):{'J'} explore:LEFT:(5, 1) {'-', 'J'} -> {'-'}
+(5, 2):{'J'} explore:TOP:(4, 2) {'-', '7', 'F', 'J', 'L', '|'} -> {'7', 'F', '|'}
+(5, 4):{'L'} explore:TOP:(4, 4) {'-', '7', 'F', 'J', 'L', '|'} -> {'7', 'F', '|'}
+(5, 5):{'J'} explore:TOP:(4, 5) {'7', 'J', '|'} -> {'7', '|'}
+```
+
+* '(0, 0):{'F'} explore:RIGHT:(0, 1) {'-', '7', 'F'} -> {'-', '7'}' seems correct ('F' don't agree)
+* '(0, 2):{'7'} explore:LEFT:(0, 1) {'-', '7'} -> {'-'}' seems correct ('7' don't agree)
+* '(0, 2):{'7'} explore:BOTTOM:(1, 2) {'-', '7', 'F', 'J', 'L', '|'} -> {'J', 'L', '|'}' ok.
+* ...
+
+
 
 ## 20261226
 
