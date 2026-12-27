@@ -130,6 +130,13 @@ std::map<vec_t,Edge> EDGE_IN_DIR{
     ,{{0,-1},Edge::LEFT}
 };
 
+std::map<Edge,vec_t> DIR_OF_EDGE{
+     {Edge::TOP,{-1,0}}
+    ,{Edge::RIGHT,{0,1}}
+    ,{Edge::BOTTOM,{1,0}}
+    ,{Edge::LEFT,{0,-1}}
+};
+
 std::map<Edge,Edge> ADJACENT_TO{
         {Edge::LEFT,Edge::RIGHT}
         ,{Edge::TOP,Edge::BOTTOM}
@@ -475,12 +482,12 @@ L-J)"
         return true;
     }
 
-    using path_t = std::vector<vec_t>;
+    using path_t = std::vector<std::tuple<vec_t,char>>;
     bool find_path(options_grid_t& options_grid,path_t& path,std::tuple<vec_t,size_t> const& end) {
         std::print("\n{}:{}",path.size(),path.back());
-        auto pos = path.back();
+        auto [pos,shape] = path.back();
         auto [r,c] = pos;
-        auto const& current = options_grid[r][c];
+        auto const& candidates = options_grid[r][c];
 
         // There?
         if (pos == std::get<0>(end) and path.size() == std::get<1>(end)) {
@@ -488,8 +495,10 @@ L-J)"
             return true;
         }
 
-        for (auto shape : current) {
-            // To what position does this shape connect?
+        auto current_shape_edges = EDGES_OF[shape];
+        for (auto candidate : candidates) {
+            auto candidate_edges = EDGES_OF[candidate];
+            // ??
         }
         return false;
     }
@@ -498,17 +507,25 @@ L-J)"
         P1Test tf{};
         tf.setup();
         auto options_grid = to_propagated(tf.model[0]);
+        size_t R = options_grid.size();
+        size_t C = (R>0)?options_grid[0].size():0;
+        // Find first singleton and shape count (path length)
         size_t path_length{}; 
-        for (auto const& row : options_grid) {
-            for (auto const& option : row) {
+        std::optional<std::tuple<vec_t,char>> start_option{};
+        for (uint r=0;r<R;++r) {
+            auto const& row = options_grid[r];
+            for (uint c=0;c<C;++c) {
+                auto const& option = row[c];
                 if (option.size() > 0) ++ path_length;
+                if (not start_option and option.size()==1) {
+                    start_option = {{r,c},*option.begin()};
+                }
             }
         }
-        // It seems (0,0) is never blocked?
         path_t path{};
-        vec_t start{0,0};
-        path.push_back(start);
-        if (find_path(options_grid,path,{start,path_length})) {
+        path.push_back(*start_option);
+        auto [end_pos,_] = *start_option; // end = start
+        if (find_path(options_grid,path,{end_pos,path_length})) {
             std::print("\n{}",path);
             std::print("\n{}",to_model(options_grid));
             return true;

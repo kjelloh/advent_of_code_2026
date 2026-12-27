@@ -945,6 +945,89 @@ WAIT! I need to also track what shapes I suggest!!
 * So our path should be pairs of positions and candidate shape?
 * Then the shape at the back of the path can bve used to determine the exit edge of next shape we try?
 
+DARN! Now it is CONVOLUTED AGAIN!!
+
+* For one I struggled to find a singleton to start at?
+* I decided to pick it while I was counting shapes for the path length.
+
+  ```cpp
+          // Find first singleton and shape count (path length)
+          size_t path_length{}; 
+          std::optional<std::tuple<vec_t,char>> start_option{};
+          for (uint r=0;r<R;++r) {
+              auto const& row = options_grid[r];
+              for (uint c=0;c<C;++c) {
+                  auto const& option = row[c];
+                  if (option.size() > 0) ++ path_length;
+                  if (not start_option and option.size()==1) {
+                      start_option = {{r,c},*option.begin()};
+                  }
+              }
+          }
+  ```
+  * REALLY? All this work to pick a start singleton?
+  * Notre that I wanted to find first singleton.
+  * So an optional seemed like a good idea to not have an additional 'found' flag?
+
+* This resulted in convoluted (har to read) pick of the end position?
+
+  ```cpp
+          auto [end_pos,_] = *start_option; // end = start
+          if (find_path(options_grid,path,{end_pos,path_length})) {
+
+  ```
+
+  * I suppose I could just 'spread out' single variables?
+  * But I want to aggregate what-goes-together if I can
+  * BUT - This is UGLY CODE!
+
+Then I still have the mess of determining next position of picked shape to explore?
+
+```cpp
+    using path_t = std::vector<std::tuple<vec_t,char>>;
+    bool find_path(options_grid_t& options_grid,path_t& path,std::tuple<vec_t,size_t> const& end) {
+        std::print("\n{}:{}",path.size(),path.back());
+        auto [pos,shape] = path.back();
+        auto [r,c] = pos;
+        auto const& candidates = options_grid[r][c];
+
+        // There?
+        if (pos == std::get<0>(end) and path.size() == std::get<1>(end)) {
+            std::print("\nEND");
+            return true;
+        }
+
+        auto current_shape_edges = EDGES_OF[shape];
+        for (auto candidate : candidates) {
+            auto candidate_edges = EDGES_OF[candidate];
+            // ??
+        }
+        return false;
+    }
+```
+
+* For one I need to check that picked shape fits to extend current path?
+  * I can't rule out I have options that actually does not fit?
+* Then I need to determine which edge connects to the path and which edge connects to next position?
+
+I did add a helper to map edge to a direction.
+
+```cpp
+std::map<Edge,vec_t> DIR_OF_EDGE{
+     {Edge::TOP,{-1,0}}
+    ,{Edge::RIGHT,{0,1}}
+    ,{Edge::BOTTOM,{1,0}}
+    ,{Edge::LEFT,{0,-1}}
+};
+```
+
+* One crux is that edges are sets.
+* So even if there are only two edges I cant do 'if first edge in path-edge...'
+  * There is a first edge I can get at by dereferencing begin().
+  * And I suppose the 'other edge' is then begin()+1?
+  * But it just feel to CONVOLUTED and fiddly?
+
+
 
 ## 20261226
 
