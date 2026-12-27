@@ -478,6 +478,19 @@ L-J)"
     using path_t = std::vector<vec_t>;
     bool find_path(options_grid_t& options_grid,path_t& path,std::tuple<vec_t,size_t> const& end) {
         std::print("\n{}:{}",path.size(),path.back());
+        auto pos = path.back();
+        auto [r,c] = pos;
+        auto const& current = options_grid[r][c];
+
+        // There?
+        if (pos == std::get<0>(end) and path.size() == std::get<1>(end)) {
+            std::print("\nEND");
+            return true;
+        }
+
+        for (auto shape : current) {
+            // To what position does this shape connect?
+        }
         return false;
     }
 

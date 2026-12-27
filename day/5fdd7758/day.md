@@ -904,6 +904,47 @@ Lets get our feet wet with a prototype?
   * I can look up the options for that position.
   * Then I can branch for each option.
 
+OK, I started to flesh out find_path.
+
+* I soon found a quirk!
+* I need a way to know the direction to move in!
+* That is, given I am at a grid pos with a set of options.
+* I try one shape candidate.
+* I now want to extend the path with the position of that candidate!
+
+  * It seems I need some way to know what edge connects back to the current path.
+  * Then understand at which position the next candidate leads to!
+
+```cpp
+    bool find_path(options_grid_t& options_grid,path_t& path,std::tuple<vec_t,size_t> const& end) {
+        std::print("\n{}:{}",path.size(),path.back());
+        auto pos = path.back();
+        auto [r,c] = pos;
+        auto const& current = options_grid[r][c];
+
+        // There?
+        if (pos == std::get<0>(end) and path.size() == std::get<1>(end)) {
+            std::print("\nEND");
+            return true;
+        }
+
+        for (auto shape : current) {
+            // To what position does this shape connect?
+            // That is, what position do we extend the path with?
+        }
+        return false;
+    }
+
+```
+
+* So each shape has two edges.
+* So one edge must connect to previous shape.
+
+WAIT! I need to also track what shapes I suggest!!
+
+* So our path should be pairs of positions and candidate shape?
+* Then the shape at the back of the path can bve used to determine the exit edge of next shape we try?
+
 
 ## 20261226
 
