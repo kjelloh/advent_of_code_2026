@@ -258,9 +258,8 @@ state_t to_start(Model const& model) {
     return {options_grid,q};
 }
 
-Model to_repaired(Model const& broken) {
-    Model result{};
-    std::print("\nto_repaired");
+
+options_grid_t to_propagated(Model const& broken) {
     size_t R = broken.size();
     size_t C = (R>0)?broken[0].size():0;
     auto [options_grid,q] = to_start(broken);
@@ -309,8 +308,13 @@ Model to_repaired(Model const& broken) {
             if (erased_count>0 and neighbor_options.size()==1) {
                 q.push({nr,nc});
             }
-        }
-    }
+        } // explore dp,dc
+    } // while q
+    return options_grid;
+}
+
+Model to_model(options_grid_t const& options_grid) {
+    Model result{};
     for (auto const& row : options_grid) {
         result.push_back({});
         for (auto const& options : row) {
@@ -319,6 +323,14 @@ Model to_repaired(Model const& broken) {
             else result.back().push_back('.');
         }
     }
+    return result;
+}
+
+Model to_repaired(Model const& broken) {
+    Model result{};
+    std::print("\nto_repaired");
+    auto options_grid = to_propagated(broken);
+    result = to_model(options_grid);
     print(result);
     return result;
 } // to_repaired
@@ -388,7 +400,7 @@ L-J)"
         std::vector<Model> model{};
         std::vector<Model> repaired{};
 
-        void SetUp() {
+        void setup() {
             for (auto const& in_s : test_in) {
                 std::istringstream in{in_s};
                 // static so that it stays put while parsing on it with std::string_view
@@ -402,7 +414,7 @@ L-J)"
                 repaired.push_back(parse(1, s));
             }
             for (auto const& m : model) {
-                std::print("\n\nSetup:");
+                std::print("\n\nsetup:");
                 print(m);
             }
         }
@@ -420,7 +432,7 @@ L-J)"
 
     bool P1Test_test_driven_dev() {
         P1Test tf{};
-        tf.SetUp();
+        tf.setup();
         if (to_print_time(tf.repaired[0]) != 290521) return false;
         if (to_print_time('J',25,2) != 26338) return false;
         if (to_print_time(tf.repaired[2]) != 50104) return false;
@@ -429,7 +441,7 @@ L-J)"
 
     bool P1Test_solve_test_in_0() {
         P1Test tf{};
-        tf.SetUp();
+        tf.setup();
         if (std::print("\n\ntest:");to_candidate_edges({0,0},tf.model[0]) != edge_candidates_t{{Edge::BOTTOM,Edge::RIGHT},{}}) return false;
         if (std::print("\n\ntest:");to_possible_shapes(to_candidate_edges({0,0},tf.model[0])) != shapes_t{'F'}) return false;
         if (std::print("\n\ntest:");to_possible_shapes(to_candidate_edges({0,2},tf.model[0])) != shapes_t{'7'}) return false;
@@ -446,18 +458,35 @@ L-J)"
 
     bool P1Test_solve_test_in_1() {
         P1Test tf{};
-        tf.SetUp();
+        tf.setup();
         std::println("");
         if (solve_for(1,tf.model[1]) != "1853455") return false;
         return true;
     }
 
-    bool run_selected_tests() {
+    bool P2Test_test_driven_dev() {
+        std::print("\nP2Test_test_driven_dev");
+        P1Test tf{};
+        tf.setup();
+        // What options are left for example?
+        auto options_grid = to_propagated(tf.model[0]);
+        print(to_model(options_grid));
+        print(options_grid);
+        return false;
+    }
 
-        // if (not p1_parse_test_in()) return false;
-        // if (not P1Test_test_driven_dev()) return false;
-        // if (not P1Test_solve_test_in_0()) return false;
-        if (not P1Test_solve_test_in_1()) return false;
+    bool run_selected_tests(int part) {
+
+        if (part == 1) {
+            // if (not p1_parse_test_in()) return false;
+            // if (not P1Test_test_driven_dev()) return false;
+            // if (not P1Test_solve_test_in_0()) return false;
+            if (not P1Test_solve_test_in_1()) return false;
+        }
+        if (part == 2) {
+            if (not P2Test_test_driven_dev()) return false;
+
+        }
         return true;      
     }
 
@@ -469,11 +498,23 @@ int main(int argc,char* argv[]) {
     std::print("\n-------------------------------");
     std::print("\n\n");
     try {
-        std::print("\nTEST:{}",test::run_selected_tests());
-        std::ifstream in{argv[1]};
-        auto s = in_to_string(in);
-        auto model = parse(1,s);
-        std::print("\np1:{}",solve_for(1,model));
+        bool do_test{true};
+        bool do_p1{false};
+        bool do_p2{true};
+        if (do_p1) {
+            if (do_test) {
+                std::print("\nTEST:{}",test::run_selected_tests(1));
+            }            
+            std::ifstream in{argv[1]};
+            auto s = in_to_string(in);
+            auto model = parse(1,s);
+            std::print("\np1:{}",solve_for(1,model));
+        }
+        if (do_p2) {
+            if (do_test) {
+                std::print("\nTEST:{}",test::run_selected_tests(2));
+            }
+        }
     }
     catch (std::string const& s) {
         std::print("\n{}",s);

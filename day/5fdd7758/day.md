@@ -722,6 +722,103 @@ AND IT WORKED for part 1!
 
 I AM GLAD!
 
+So now what's up for part 2?
+
+* We are to finalize the repair to get a CLOSED LOOP!
+
+That was in fact good news!
+
+* I feared a part 2 where I had to start guessing and backtracking on solution candidates!
+* That would have been horrific?
+* Or maybe NOT - what do I know?
+
+OK, so now we instead needs to search remaining repairs to get a closed loop!
+
+I have some ideas and worries?
+
+* Do my solution leave option sets that are NOT fully reduced?
+  * This can be the case due to my choice to only reduce from singletons.
+  * I can still get the right answer because I still find all possible singletons.
+  * But now I may need to first reduce remaining options further to a reasonable search space? 
+* Can I brute force this?
+  * That is, list all not repaired tiles.
+  * The permutate all possible selections until I get a closed path?
+* Or is  a deterministic iteration possible?
+  * That is, either each tile with options is now determined given we want a closed loop?
+  * Or at least some tiles can be determined with the new rule and then we can propagate until all are determined? 
+* Or do we now have to guess-and-back-track?
+
+WAIT! We DO have a guess-and-backtrack problem!!
+
+* We knew all along we can only repair by connecting edge-to-edge.
+* That is, we were not allowed to leave dead-ends?
+  * Or maybe if we allowed dead ends this problem is in fact easier?
+  * Then we could just pick any shape that fits good enough.
+  * And allow one or more dead-ends
+* So closing the loop is in fact the same as saying NO DEAD ENDS?
+
+Lets examine the example for clues?
+
+```text
+F-7#F7
+L.....
+F..JF.
+L..7..
+F.....
+L-J#LJ
+```
+
+The example shows one solution to repair into a single closed loop. 
+
+```text
+F-7#F7
+L7|FJ|
+FJLJFJ
+L7F7L7
+FJ|L7|
+L-J#LJ
+```
+
+I wonder how many options I have left unresolved by my algorithm?
+
+* Took me a little to refactor the code so I could get the options_grid as a separate product.
+
+* But after some messing around I could generate a log.
+
+```text
+F-7#F7
+L.....
+F..JF.
+L..7..
+F.....
+L-J#LJ
+R:6 x C:6
+[{'F'}, {'-'}, {'7'}, {}, {'F'}, {'7'}]
+[{'L'}, {'-', '7'}, {'J', 'L', '|'}, {'7', 'F'}, {'J', 'L'}, {'J', '|'}]
+[{'F'}, {'-', '7', 'J'}, {'-', 'F', 'L'}, {'J'}, {'F'}, {'7', 'J'}]
+[{'L'}, {'-', '7', 'J'}, {'-', 'F', 'L'}, {'7'}, {'L', '|'}, {'7', 'J', '|'}]
+[{'F'}, {'-', 'J'}, {'7', 'F', '|'}, {'J', 'L'}, {'7', 'F', '|'}, {'7', '|'}]
+[{'L'}, {'-'}, {'J'}, {}, {'L'}, {'J'}]
+```
+
+* Do we have the options we need?
+
+```text
+  0123456789
+0 F-7#F7
+1 L7|FJ|
+2 FJLJFJ
+  ...
+```
+
+* (1,1) repaired to '7' is in {'-', '7'} ok.
+  * But '-' also fits into (1,2)  {'J', 'L', '|'} (The 'J')
+  * Then (1,2) 'J' fits into (2,2) {'-', 'F', 'L'} (The 'L')
+  * Then (2,2) 'L' fits into (2,3) 'J'
+  * Then (2,3) 'J' fits into (1,3) {'7', 'F'} (both)
+
+hm... OK, does not seem like a good strategy to trace options like that? Or...
+
 ## 20261226
 
 I have now slept on it and believe I have gained some insights?
