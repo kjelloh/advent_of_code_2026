@@ -1027,7 +1027,24 @@ std::map<Edge,vec_t> DIR_OF_EDGE{
   * And I suppose the 'other edge' is then begin()+1?
   * But it just feel to CONVOLUTED and fiddly?
 
+I fed my reasoning to Claude and got code just as convoluted!
 
+* So this is to its nature a fiddly task?
+* I am not even sure Claude understood why I needed a full path.
+
+WAIT!
+
+* I am recursing!
+* So the 'path' is implicit in the call stack!
+* I only need 'where I am' and 'where next'
+
+I have wondering if I could somehow provide the Edge to exit/enter next though?
+
+* And Claude also suggested code that did that.
+* Like, I am 'here with this shape' and exit to next through this edge.
+* Then in next call I can check current shape connects in that direction?
+
+I need a BREAK!
 
 ## 20261226
 
