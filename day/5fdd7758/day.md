@@ -816,8 +816,14 @@ R:6 x C:6
   * Then (1,2) 'J' fits into (2,2) {'-', 'F', 'L'} (The 'L')
   * Then (2,2) 'L' fits into (2,3) 'J'
   * Then (2,3) 'J' fits into (1,3) {'7', 'F'} (both)
+  * ...
 
 hm... OK, does not seem like a good strategy to trace options like that? Or...
+
+* Still...
+* Could it be possible to recurse this way until we are back where we started?
+
+Seems tempting?
 
 ## 20261226
 
