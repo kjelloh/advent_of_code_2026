@@ -520,7 +520,10 @@ L-J)"
                 std::print(" possible {}:{}",next_pos,next_entry_edge);
                 if (find_path(remaining-1,{next_pos,next_entry_edge},options_grid)) {
                     // Repair with this candidate
-                    std::print("\nrepair:{}:{}",next_pos,candidate);
+                    if (candidates.size()>1) {
+                        std::print("\nrepair:{}:{}",pos,candidate);
+                        candidates = {candidate};
+                    }
                     return true;
                 }
             }            
@@ -548,7 +551,7 @@ L-J)"
         std::print("\nFIND: {}:{}",path_length,start);
         print(options_grid);
         if (find_path(path_length,{START_POS,START_EDGE},options_grid)) {
-            std::print("\n{}",to_model(options_grid));
+            print(to_model(options_grid));
             return true;
         }
         return false;

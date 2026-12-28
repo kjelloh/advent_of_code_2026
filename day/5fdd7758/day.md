@@ -276,6 +276,89 @@ I wonder if we can allow the algorithm to just do brute force (all possible full
 
 YES! Now it SUCCEEDS!
 
+OK, now time to apply the repair.
+
+* Now Claude told me I currently have the wrong would-be repair?
+
+```cpp
+  if (find_path(remaining-1,{next_pos,next_entry_edge},options_grid)) {
+      // Repair with this candidate
+      std::print("\nrepair:{}:{}",next_pos,candidate);
+      return true;
+  }
+```
+
+* So lets think about this?
+
+  * I get called with a pos and edge.
+  * I try available candidates for this pos and edge.
+
+AHA! Yes, I should do the repair with the candidate that succeeded (part of full path)!
+
+* So the error is I print next_pos instead of pos.
+* But for the repair I am still to repair with the candidate ok.
+
+I now realize I only need to repair non-singletons!
+
+```cpp
+  if (find_path(remaining-1,{next_pos,next_entry_edge},options_grid)) {
+      // Repair with this candidate
+      if (candidates.size()>1) {
+          std::print("\nrepair:{}:{}",pos,candidate);
+          candidates = {candidate};
+      }
+      return true;
+  }
+```
+
+I can now see if I get the same result as the example?
+
+```text
+...
+repair:(1, 2):L
+repair:(1, 3):7
+repair:(2, 2):F
+repair:(3, 2):L
+repair:(4, 3):J
+repair:(4, 2):F
+repair:(4, 1):J
+repair:(3, 1):7
+repair:(2, 1):J
+repair:(1, 1):7
+F-7#F7
+L7L7..
+FJFJF.
+L7L7..
+FJFJ..
+L-J#LJ
+```
+
+NO, I still have not repaired tiles?!
+
+```text
+F-7#F7
+L7|FJ|
+FJLJFJ
+L7F7L7
+FJ|L7|
+L-J#LJ
+```
+
+* Do I have the path length wrong?
+
+  * No. There are two blocked and 36 total so the path shall be 34 tiles.
+
+So how can I find a path that is 34 tiles that does NOT cover all non-blocked tiles?!
+
+OH! WAIT!
+
+* My algorithm allows crossing its own path!
+* That is, I have now nothing to block repair the same tile several times!
+
+OK, so I need some kind of 'seen'.
+
+* But I need a seen that tidies up after itself when it backtracks out of dead ends?
+
 ## 20261227
 
 For some reason I dread taking the next step?
