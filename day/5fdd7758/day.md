@@ -397,7 +397,7 @@ So I added a seen that tracks positions we have visited on the current explored 
 
 ```
 
-ANd this WORKS on the example!
+And this WORKS on the example!
 
 * At least I DO repair all tiles.
 
@@ -494,6 +494,42 @@ It seems for the real input we have 19002 tiles to arrange into a single path?
 ```
 
 So we STILL needs more ingredients to break this puzzle!
+
+* If I print each millionth call i still don't get past 14 400 remaining!!
+
+```text
+...
+14403 (43, 102):RIGHT {'L'} -> L
+14426 (43, 103):LEFT {'J'} -> J
+14426 (41, 103):RIGHT {'-', 'F'} -> -
+...
+```
+
+So the crux of part 2 is NOT to travel the options?
+
+* It is to REDUCE the search space!!
+
+Now I don't even understand if I have a BFS or DFS?
+
+* I recurse right away (which should mean I am doing depth first search)?
+* But the log indicates I am in fact doing a breadth first search?
+
+  * Or do it just look that way because I hit so many dead-ends?
+
+I presented my reasoning to Claude and got some insights back.
+
+* I need to leverage that tiles are interdependent also while repairing for the path!
+* That is, I need to propagate the effects of the choices I make as a go along!
+* This will probably reduce the search space quite a lot.
+
+Problem is - I cant immediately see how I cna re-design my algorithm for this?
+
+* Maybe I should in fact amend my original propagate algorithm?
+
+Side note: I SHOULD have realized my approach will not work!
+
+* On each undecided tile I branch with a factor up to SIX (fully undecided tile).
+* On a 140x140 grid the number of permutations is just ENORMOUS!!
 
 ## 20261227
 

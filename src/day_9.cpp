@@ -350,6 +350,7 @@ const auto END_EDGE = START_EDGE;
 using seen_t = std::set<vec_t>; // avoid crossing our path
 using state_t = std::tuple<vec_t,Edge>; // pos and entry edge
 bool find_path(size_t remaining,state_t state,seen_t& seen,options_grid_t& options_grid) {
+    static size_t call_count{};
 
     auto [pos,entry_edge] = state;
 
@@ -366,7 +367,7 @@ bool find_path(size_t remaining,state_t state,seen_t& seen,options_grid_t& optio
     // Explore
     auto& candidates = options_grid[r][c]; // mutable ref
     for (auto candidate : candidates) {
-        std::print("\n{} {}:{} {} -> {}",remaining,pos,entry_edge,candidates,candidate);
+        if (call_count++ % 1000000 == 0) std::print("\n{} {}:{} {} -> {}",remaining,pos,entry_edge,candidates,candidate);
 
         auto candidate_edges = EDGES_OF[candidate];
         auto iter = std::ranges::find(
@@ -376,16 +377,13 @@ bool find_path(size_t remaining,state_t state,seen_t& seen,options_grid_t& optio
         if (iter != candidate_edges.end()) {
             // possible (candidate contains entry_edge)
             Edge exit_edge = (iter == candidate_edges.begin())?*std::next(iter):*candidate_edges.begin();
-            std::print(" {}->{}",*iter,exit_edge);
             auto [dr,dc] = DIR_OF_EDGE[exit_edge];
             vec_t next_pos{r+dr,c+dc};
             Edge next_entry_edge = ADJACENT_TO[exit_edge];
             state_t next{next_pos,next_entry_edge};
-            std::print(" possible {}:{}",next_pos,next_entry_edge);
             if (find_path(remaining-1,next,seen,options_grid)) {
                 // Repair with this candidate
                 if (candidates.size()>1) {
-                    std::print("\nrepair:{}:{}",pos,candidate);
                     candidates = {candidate};
                 }
                 return true;
