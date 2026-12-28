@@ -482,23 +482,15 @@ L-J)"
         return true;
     }
 
-    using path_t = std::vector<std::tuple<vec_t,char>>;
-    bool find_path(options_grid_t& options_grid,path_t& path,std::tuple<vec_t,size_t> const& end) {
-        std::print("\n{}:{}",path.size(),path.back());
-        auto [pos,shape] = path.back();
-        auto [r,c] = pos;
-        auto const& candidates = options_grid[r][c];
+    const vec_t START_POS{0,0};
+    const Edge START_EDGE{Edge::RIGHT};
+    const auto END_POS = START_POS;
+    const auto END_EDGE = START_EDGE;
 
-        // There?
-        if (pos == std::get<0>(end) and path.size() == std::get<1>(end)) {
-            std::print("\nEND");
+    bool find_path(size_t remaining,vec_t pos,Edge entry,options_grid_t& options_grid) {
+        // Hard coded end (problem designed to start and end here)
+        if (remaining == 0 and pos == END_POS and entry == END_EDGE) {
             return true;
-        }
-
-        auto current_shape_edges = EDGES_OF[shape];
-        for (auto candidate : candidates) {
-            auto candidate_edges = EDGES_OF[candidate];
-            // ??
         }
         return false;
     }
@@ -511,22 +503,14 @@ L-J)"
         size_t C = (R>0)?options_grid[0].size():0;
         // Find first singleton and shape count (path length)
         size_t path_length{}; 
-        std::optional<std::tuple<vec_t,char>> start_option{};
         for (uint r=0;r<R;++r) {
             auto const& row = options_grid[r];
             for (uint c=0;c<C;++c) {
                 auto const& option = row[c];
                 if (option.size() > 0) ++ path_length;
-                if (not start_option and option.size()==1) {
-                    start_option = {{r,c},*option.begin()};
-                }
             }
         }
-        path_t path{};
-        path.push_back(*start_option);
-        auto [end_pos,_] = *start_option; // end = start
-        if (find_path(options_grid,path,{end_pos,path_length})) {
-            std::print("\n{}",path);
+        if (find_path(path_length,START_POS,START_EDGE,options_grid)) {
             std::print("\n{}",to_model(options_grid));
             return true;
         }

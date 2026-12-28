@@ -2,6 +2,61 @@
 
 {% raw %}
 
+## 20261228
+
+So now it is time to refactor my recursion.
+
+* We do not need an actual path to build during recursion!
+* The 'pth' will be implicit in the call stack.
+* So we can instead pass an argument the represents the level or path length we are exploring.
+* Also, we can solve the problem of 'direction' by passing the edge we are entering through.
+* In this way we can determine the exit edge of the next shape we add (explore).
+
+OK, we still have a crux to solve.
+
+* What edge to we enter the fist position?
+* Assume we pick (0,0) to enter.
+* If this is NOT a singleton we have a problem.
+
+  * We do not know what the correct shape for this position is.
+  * So we can't pick an entry edge that fits the correct shape.
+
+So I imagine we just have to pick a singleton to start at?
+
+WAIT! We actually KNOW the corners ARE singletons!
+
+* So we can pick (0,0) and RIGHT as the start entry!
+* And this is also the path end we are looking for!
+
+I now designed a new find_path.
+
+* And I used constants to talk about start and end position and edges.
+* And with a 'remaining' I know I am done when we reach 0 (path length known at start)
+
+```cpp
+    const vec_t START_POS{0,0};
+    const Edge START_EDGE{Edge::RIGHT};
+    const auto END_POS = START_POS;
+    const auto END_EDGE = START_EDGE;
+
+    bool find_path(size_t remaining,vec_t pos,Edge entry,options_grid_t& options_grid) {
+        // Hard coded end (problem designed to start and end here)
+        if (remaining == 0 and pos == END_POS and entry == END_EDGE) {
+            return true;
+        }
+        return false;
+    }
+```
+
+* Now the first call becomes trivial.
+
+```cpp
+        if (find_path(path_length,START_POS,START_EDGE,options_grid)) {
+            std::print("\n{}",to_model(options_grid));
+            return true;
+        }
+```
+
 ## 20261227
 
 For some reason I dread taking the next step?
