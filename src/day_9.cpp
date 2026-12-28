@@ -487,9 +487,10 @@ L-J)"
     const auto END_POS = START_POS;
     const auto END_EDGE = START_EDGE;
 
-    bool find_path(size_t remaining,vec_t pos,Edge entry_edge,options_grid_t& options_grid) {
+    using state_t = std::tuple<vec_t,Edge>; // pos and entry edge
+    bool find_path(size_t remaining,state_t state,options_grid_t& options_grid) {
 
-        std::print("\n{} {}:{}",remaining,pos,entry_edge);
+        auto [pos,entry_edge] = state;
 
         // There?
         if (remaining == 0) {
@@ -501,6 +502,8 @@ L-J)"
         // Explore
         auto& candidates = options_grid[r][c]; // mutable ref
         for (auto candidate : candidates) {
+            std::print("\n{} {}:{} {} -> {}",remaining,pos,entry_edge,candidates,candidate);
+
             auto candidate_edges = EDGES_OF[candidate];
             auto iter = std::ranges::find(
                  candidate_edges
@@ -508,11 +511,14 @@ L-J)"
             );
             if (iter != candidate_edges.end()) {
                 // possible (candidate contains entry_edge)
-                Edge exit_edge = (iter == candidate_edges.begin())?*std::next(iter):*iter;
+                Edge exit_edge = (iter == candidate_edges.begin())?*std::next(iter):*candidate_edges.begin();
+                std::print(" {}->{}",*iter,exit_edge);
                 auto [dr,dc] = DIR_OF_EDGE[exit_edge];
                 vec_t next_pos{r+dr,c+dc};
                 Edge next_entry_edge = ADJACENT_TO[exit_edge];
-                if (find_path(remaining-1,next_pos,next_entry_edge,options_grid)) {
+                state_t next{next_pos,next_entry_edge};
+                std::print(" possible {}:{}",next_pos,next_entry_edge);
+                if (find_path(remaining-1,{next_pos,next_entry_edge},options_grid)) {
                     // Repair with this candidate
                     std::print("\nrepair:{}:{}",next_pos,candidate);
                     return true;
@@ -538,7 +544,10 @@ L-J)"
                 if (option.size() > 0) ++ path_length;
             }
         }
-        if (find_path(path_length,START_POS,START_EDGE,options_grid)) {
+        state_t start{START_POS,START_EDGE};
+        std::print("\nFIND: {}:{}",path_length,start);
+        print(options_grid);
+        if (find_path(path_length,{START_POS,START_EDGE},options_grid)) {
             std::print("\n{}",to_model(options_grid));
             return true;
         }

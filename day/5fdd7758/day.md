@@ -110,9 +110,171 @@ Now I implemented a first try for find_path.
     Edge exit_edge = (iter == candidate_edges.begin())?*std::next(iter):*iter;  
   ```
 
-
-
 * I made the next-logic rely on the DIR_OF_EDGE helper lookup.
+
+BUT this design does NOT find end?
+
+* I dumped the output to a log.txt abd examined it.
+* AHA! We spend a LOT of time going i circles!
+
+```text
+34 (0, 0):RIGHT
+33 (1, 0):TOP
+32 (1, 1):LEFT
+31 (1, 2):LEFT
+30 (0, 2):BOTTOM
+29 (1, 2):TOP
+28 (0, 2):BOTTOM
+27 (1, 2):TOP
+26 (0, 2):BOTTOM
+25 (1, 2):TOP
+...
+```
+
+* So I need to block re-examining the same state.
+* I need a seen that recognizes same position and entry_edge.
+* And this seen we share with all the recursions (so add as ref-argument)
+
+```cpp
+    using state_t = std::tuple<vec_t,Edge>; // pos and entry edge
+    using seen_t = std::set<state_t>;
+    bool find_path(size_t remaining,state_t state,seen_t& seen,options_grid_t& options_grid) {
+
+        if (seen.contains(state)) return false;
+        seen.insert(state);
+
+        auto [pos,entry_edge] = state;
+        // ...
+```
+
+But now my recursion gives up long before we even explore a full path length candidate?!!
+
+```text
+34 (0, 0):RIGHT
+33 (1, 0):TOP
+32 (1, 1):LEFT
+31 (1, 2):LEFT
+30 (0, 2):BOTTOM
+29 (1, 2):TOP
+28 (1, 3):LEFT
+27 (2, 3):TOP
+26 (1, 3):BOTTOM
+28 (2, 2):TOP
+27 (2, 3):LEFT
+31 (2, 1):TOP
+30 (1, 1):BOTTOM
+```
+
+WHY IS THIS SO HARD?!!
+
+* What options do we miss to explore?
+* I added logging of the options_grid so I can follow the exploration.
+
+```text
+FIND: 34:((0, 0), "RIGHT")
+[{'F'}, {'-'}, {'7'}, {}, {'F'}, {'7'}]
+[{'L'}, {'-', '7'}, {'J', 'L', '|'}, {'7', 'F'}, {'J', 'L'}, {'J', '|'}]
+[{'F'}, {'-', '7', 'J'}, {'-', 'F', 'L'}, {'J'}, {'F'}, {'7', 'J'}]
+[{'L'}, {'-', '7', 'J'}, {'-', 'F', 'L'}, {'7'}, {'L', '|'}, {'7', 'J', '|'}]
+[{'F'}, {'-', 'J'}, {'7', 'F', '|'}, {'J', 'L'}, {'7', 'F', '|'}, {'7', '|'}]
+[{'L'}, {'-'}, {'J'}, {}, {'L'}, {'J'}]
+34 (0, 0):RIGHT
+33 (1, 0):TOP
+32 (1, 1):LEFT
+31 (1, 2):LEFT
+30 (0, 2):BOTTOM
+29 (1, 2):TOP
+28 (1, 3):LEFT
+27 (2, 3):TOP
+26 (1, 3):BOTTOM
+28 (2, 2):TOP
+27 (2, 3):LEFT
+31 (2, 1):TOP
+30 (1, 1):BOTTOM
+TEST:false
+BYE!
+```
+
+* I can actually read the possible paths directly from the options_grid print.
+* Lets check we explore all possible options?
+* (1,1):LEFT shall explore  '-' (1,2):LEFT and '7' (2,1):TOP
+  * ok
+* (1,2):LEFT shall explore 'J' (0,2):BOTTOM
+  * ok
+* (2,1):TOP shall explore 'J' (2,0):RIGHT
+  * NO?
+
+I moved the logging to where we expand on options.
+
+```text
+...
+31 (2, 1):TOP {'-', '7', 'J'} -> -
+31 (2, 1):TOP {'-', '7', 'J'} -> 7
+31 (2, 1):TOP {'-', '7', 'J'} -> J possible (1, 1):BOTTOM
+...
+```
+
+* So it finds 'J' possible ok
+* But thinks it connects to  (1, 1):BOTTOM?
+* That is WRONG! (2,1):TOP -> J leads to (2,0):RIGHT!
+
+It seems the code choses to exit at the entry edge?
+
+* I added more logging
+
+```cpp
+            if (iter != candidate_edges.end()) {
+                // possible (candidate contains entry_edge)
+                Edge exit_edge = (iter == candidate_edges.begin())?*std::next(iter):*iter;
+                std::print(" {}->{}",*iter,exit_edge);
+
+```
+
+* And for some reason we select to go TOP -> TOP?
+
+  ```text
+  31 (2, 1):TOP {'-', '7', 'J'} -> -
+  31 (2, 1):TOP {'-', '7', 'J'} -> 7
+  31 (2, 1):TOP {'-', '7', 'J'} -> J TOP->TOP possible (1, 1):BOTTOM
+  ```
+
+  * So we found TOP in 'J' ok (iter != end)
+  * Then *iter is TOP ok (entry edge)
+  * Now we don't know if iter is begin() or 'the other'?
+  * If it is begin we select exit_edge as *std::next(iter).
+  * If it is NOT begin() we select *iter.
+  * That should be ok?
+
+DARN! I had to show this to Claude top understand what is wrong!
+
+* I iter IS begin I chose std::next(iter) ok.
+* But if it is NOT, then I should actually chose begin()!!
+
+I did it AGAIN! I mirror somehow twice and end up with the wrong 'other'!!
+
+Anyhow, I now get a much larger search space explored.
+
+* BUT - still fails to find a single path to end!
+
+Before I debug I think I shall make so 'seen' covers what we have expanded on?
+
+* If I implemented this with a queue I would check and update seen in the expand-part.
+* So I should be able to do the same here?
+* That is, don't even recurse on seen state?
+
+OK, that had NO EFFECT?
+
+* Kind of makes sense as we only move the check from before we call to the first in call.
+* So there is a one-to-one here when we use recursion.
+
+AHA! I consulted Claude and learned something!"
+
+* I use seen also for DEAD ENDS (Not part of solution)
+* So my seen actually hides states that we need for the correct path later!
+
+I wonder if we can allow the algorithm to just do brute force (all possible full length paths)?
+
+YES! Now it SUCCEEDS!
 
 ## 20261227
 
