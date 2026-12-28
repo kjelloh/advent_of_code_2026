@@ -487,11 +487,39 @@ L-J)"
     const auto END_POS = START_POS;
     const auto END_EDGE = START_EDGE;
 
-    bool find_path(size_t remaining,vec_t pos,Edge entry,options_grid_t& options_grid) {
-        // Hard coded end (problem designed to start and end here)
-        if (remaining == 0 and pos == END_POS and entry == END_EDGE) {
-            return true;
+    bool find_path(size_t remaining,vec_t pos,Edge entry_edge,options_grid_t& options_grid) {
+
+        std::print("\n{} {}:{}",remaining,pos,entry_edge);
+
+        // There?
+        if (remaining == 0) {
+             return (pos == END_POS and entry_edge == END_EDGE);
         }
+
+        auto [r,c] = pos;
+
+        // Explore
+        auto& candidates = options_grid[r][c]; // mutable ref
+        for (auto candidate : candidates) {
+            auto candidate_edges = EDGES_OF[candidate];
+            auto iter = std::ranges::find(
+                 candidate_edges
+                ,entry_edge
+            );
+            if (iter != candidate_edges.end()) {
+                // possible (candidate contains entry_edge)
+                Edge exit_edge = (iter == candidate_edges.begin())?*std::next(iter):*iter;
+                auto [dr,dc] = DIR_OF_EDGE[exit_edge];
+                vec_t next_pos{r+dr,c+dc};
+                Edge next_entry_edge = ADJACENT_TO[exit_edge];
+                if (find_path(remaining-1,next_pos,next_entry_edge,options_grid)) {
+                    // Repair with this candidate
+                    std::print("\nrepair:{}:{}",next_pos,candidate);
+                    return true;
+                }
+            }            
+        }
+
         return false;
     }
 
