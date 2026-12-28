@@ -398,6 +398,22 @@ LJLJL----J)"
 ,R"(F-7
 |#|
 L-J)"
+,R"(F-7#F7
+L7|FJ|
+FJLJFJ
+L7F7L7
+FJ|L7|
+L-J#LJ)"
+,R"(F7F-7F7F-7
+|||FJ||L7|
+||||FJL-J|
+|LJLJF---J
+L--7#L---7
+F--JF-7F7|
+|F7#L7||||
+|||F7|LJLJ
+|||||L---7
+LJLJL----J)"
 };
 
 
@@ -487,8 +503,9 @@ L-J)"
     const auto END_POS = START_POS;
     const auto END_EDGE = START_EDGE;
 
+    using seen_t = std::set<vec_t>; // avoid crossing our path
     using state_t = std::tuple<vec_t,Edge>; // pos and entry edge
-    bool find_path(size_t remaining,state_t state,options_grid_t& options_grid) {
+    bool find_path(size_t remaining,state_t state,seen_t& seen,options_grid_t& options_grid) {
 
         auto [pos,entry_edge] = state;
 
@@ -496,6 +513,9 @@ L-J)"
         if (remaining == 0) {
              return (pos == END_POS and entry_edge == END_EDGE);
         }
+
+        if (seen.contains(pos)) return false;
+        seen.insert(pos);
 
         auto [r,c] = pos;
 
@@ -518,7 +538,7 @@ L-J)"
                 Edge next_entry_edge = ADJACENT_TO[exit_edge];
                 state_t next{next_pos,next_entry_edge};
                 std::print(" possible {}:{}",next_pos,next_entry_edge);
-                if (find_path(remaining-1,{next_pos,next_entry_edge},options_grid)) {
+                if (find_path(remaining-1,next,seen,options_grid)) {
                     // Repair with this candidate
                     if (candidates.size()>1) {
                         std::print("\nrepair:{}:{}",pos,candidate);
@@ -527,8 +547,9 @@ L-J)"
                     return true;
                 }
             }            
-        }
+        } // explore candidates
 
+        seen.erase(pos); // back track (allow another try)
         return false;
     }
 
@@ -547,12 +568,14 @@ L-J)"
                 if (option.size() > 0) ++ path_length;
             }
         }
-        state_t start{START_POS,START_EDGE};
-        std::print("\nFIND: {}:{}",path_length,start);
+        state_t start_state{START_POS,START_EDGE};
+        std::print("\nFIND: {}:{}",path_length,start_state);
         print(options_grid);
-        if (find_path(path_length,{START_POS,START_EDGE},options_grid)) {
-            print(to_model(options_grid));
-            return true;
+        seen_t seen{};
+        if (find_path(path_length,start_state,seen,options_grid)) {
+            auto repaired = to_model(options_grid);
+            print(repaired);
+            return (repaired == tf.repaired[3]);
         }
         return false;
     }

@@ -359,6 +359,76 @@ OK, so I need some kind of 'seen'.
 
 * But I need a seen that tidies up after itself when it backtracks out of dead ends?
 
+So I added a seen that tracks positions we have visited on the current explored path.
+
+```cpp
+    using seen_t = std::set<vec_t>; // avoid crossing our path
+    using state_t = std::tuple<vec_t,Edge>; // pos and entry edge
+    bool find_path(size_t remaining,state_t state,seen_t& seen,options_grid_t& options_grid) {
+      // ...
+
+```
+
+* I had to move the seen check to after the end check!
+
+  * NED is the same as START to we WILL have seen it!
+
+```cpp
+        // There?
+        if (remaining == 0) {
+             return (pos == END_POS and entry_edge == END_EDGE);
+        }
+
+        if (seen.contains(pos)) return false;
+        seen.insert(pos);
+        // ...
+```
+
+* Then finally I have to remove the explored position if I backtrack (end of find function)
+
+```cpp
+          // ...
+
+        } // explore candidates
+
+        seen.erase(pos); // back track (allow another try)
+        return false;
+    }
+
+```
+
+ANd this WORKS on the example!
+
+* At least I DO repair all tiles.
+
+```text
+repair:(1, 2):|
+repair:(2, 2):L
+repair:(1, 3):F
+repair:(1, 4):J
+repair:(1, 5):|
+repair:(2, 5):J
+repair:(3, 4):L
+repair:(3, 5):7
+repair:(4, 5):|
+repair:(4, 4):7
+repair:(4, 3):L
+repair:(3, 2):F
+repair:(4, 2):|
+repair:(4, 1):J
+repair:(3, 1):7
+repair:(2, 1):J
+repair:(1, 1):7
+F-7#F7
+L7|FJ|
+FJLJFJ
+L7F7L7
+FJ|L7|
+L-J#LJ
+```
+
+So next I can calculate the print time to see we are in fact getting the example result!
+
 ## 20261227
 
 For some reason I dread taking the next step?
