@@ -531,6 +531,70 @@ Side note: I SHOULD have realized my approach will not work!
 * On each undecided tile I branch with a factor up to SIX (fully undecided tile).
 * On a 140x140 grid the number of permutations is just ENORMOUS!!
 
+OK so my initial fears was correct?
+
+* We DO now have a guess-and-backtrack problem with the original constraint propagation?
+
+  * In part 1 we could just propagate constraints until all singleton consequences was exhausted.
+  * Now we need to tackle the still undecided and find the permutation of these that can ALL be fulfilled simultaneously.
+
+So what are my options and unknowns?
+
+* Can I just instantiate a whole grid-of-options for each guess?
+
+  * It feels like I then have the same problem as with my find_path recursion?
+  * That is that I get a new whole option-grid for each branch?
+  * Or will the number of branches go down quickly for each guess?
+
+* Or can I find another way to 'overlay' the explored constraint propagation?
+
+What can I learn from feeding my reasoning to Claude an chatGPT?
+
+* Claude makes me realize many small loops also is a solution where all tiles 'fit'!
+
+  * So I need a separate check that they form a single loop.
+  * Claude suggest things like a flood-fill.
+
+* Claude suggests it may be the case that copying a whole options-grid may in fact work.
+
+  * Based on the hope that early guesses reduces the unconstrained tiles quickly.
+
+* Claude suggested a solve that takes a candidate and returns a std::optional option-grid.
+
+  * I like that approach.
+  * In Claude suggestion this solve is recursive.
+  * And it uses the optional to know if we found a full solution.
+  * My brain can warp around that concept!
+
+* Claude suggested to pick tiles to constrain next as a non singleton with LEAST options (closest to be singleton)
+
+  * Maybe this is a good pick to reduce the option-grid the most in each step?
+
+I think I can study this Claude suggestion and hand-roll one myself that I understand and 'talk about' in the way I like to understand it? 
+
+```cpp
+std::optional<options_grid_t> solve(options_grid_t grid, std::queue<vec_t> q) {
+    if (!propagate(grid, q)) return std::nullopt;
+    auto cell = fewest_options_above_one(grid);   // std::optional<vec_t>
+    if (!cell) return grid;                       // all decided
+
+    auto [r,c] = *cell;
+    for (auto shape : grid[r][c]) {
+        auto next = grid;                         // the "overlay" is just a copy
+        next[r][c] = {shape};
+        std::queue<vec_t> nq;
+        nq.push(*cell);
+        if (auto result = solve(std::move(next), nq)) return result;
+    }
+    return std::nullopt;
+}
+```
+
+You know what?
+
+* It actually resembles my find_path recursion!
+* But a new options-grid for each branching will gro BIG unless we can backtrack in a cheaper way?
+
 ## 20261227
 
 For some reason I dread taking the next step?
