@@ -429,6 +429,72 @@ L-J#LJ
 
 So next I can calculate the print time to see we are in fact getting the example result!
 
+```cpp
+std::string solve_for(int part,Model broken) {
+    // ...
+    if (part==1) {
+        // ...
+    }
+    else {
+        // part 2
+        auto options_grid = to_propagated(broken);
+        size_t R = options_grid.size();
+        size_t C = (R>0)?options_grid[0].size():0;
+        // Find first singleton and shape count (path length)
+        size_t path_length{}; 
+        for (uint r=0;r<R;++r) {
+            auto const& row = options_grid[r];
+            for (uint c=0;c<C;++c) {
+                auto const& option = row[c];
+                if (option.size() > 0) ++ path_length;
+            }
+        }
+        state_t start_state{START_POS,START_EDGE};
+        std::print("\nFIND: {}:{}",path_length,start_state);
+        print(options_grid);
+        seen_t seen{};
+        if (find_path(path_length,start_state,seen,options_grid)) {
+            auto repaired = to_model(options_grid);
+            print(repaired);
+            auto result = to_print_time(repaired);
+            answer = std::to_string(result);
+        }
+
+    }
+
+    std::print("\nanswer:{}",answer);
+    return answer;
+}
+
+```
+
+This WORKS for both examples ok.
+
+* BUT takes WAY TOO LONG on the real input!
+
+This puzzle REALLY goes over my head!!
+
+* When I get proud to have figured out the nitty-gritty...
+* I get CLUBBED by yet another aspect of complexity!!
+
+It seems for the real input we have 19002 tiles to arrange into a single path?
+
+```text
+19002 (0, 0):RIGHT {'F'} -> F RIGHT->BOTTOM possible (1, 0):TOP
+19001 (1, 0):TOP {'L'} -> L TOP->RIGHT possible (1, 1):LEFT
+19000 (1, 1):LEFT {'-', 'J'} -> - LEFT->RIGHT possible (1, 2):LEFT
+18999 (1, 2):LEFT {'-', 'J', 'L'} -> - LEFT->RIGHT possible (1, 3):LEFT
+18998 (1, 3):LEFT {'-', 'L'} -> - LEFT->RIGHT possible (1, 4):LEFT
+18997 (1, 4):LEFT {'7'} -> 7 LEFT->BOTTOM possible (2, 4):TOP
+18996 (2, 4):TOP {'L'} -> L TOP->RIGHT possible (2, 5):LEFT
+18995 (2, 5):LEFT {'J'} -> J LEFT->TOP possible (1, 5):BOTTOM
+18994 (1, 5):BOTTOM {'F'} -> F BOTTOM->RIGHT possible (1, 6):LEFT
+18993 (1, 6):LEFT {'7'} -> 7 LEFT->BOTTOM possible (2, 6):TOP
+...
+```
+
+So we STILL needs more ingredients to break this puzzle!
+
 ## 20261227
 
 For some reason I dread taking the next step?

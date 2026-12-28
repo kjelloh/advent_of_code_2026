@@ -226,8 +226,8 @@ shapes_t to_possible_shapes(vec_t pos,Model const& model) {
     return to_possible_shapes(to_candidate_edges({r,c},model));
 }
 
-using state_t = std::tuple<options_grid_t,std::queue<vec_t>>; // Grid of shape options
-state_t to_start(Model const& model) {
+using start_t = std::tuple<options_grid_t,std::queue<vec_t>>; // Grid of shape options
+start_t to_start(Model const& model) {
     options_grid_t options_grid{};
     std::queue<vec_t> q{};
     size_t R = model.size();
@@ -342,6 +342,61 @@ Model to_repaired(Model const& broken) {
     return result;
 } // to_repaired
 
+const vec_t START_POS{0,0};
+const Edge START_EDGE{Edge::RIGHT};
+const auto END_POS = START_POS;
+const auto END_EDGE = START_EDGE;
+
+using seen_t = std::set<vec_t>; // avoid crossing our path
+using state_t = std::tuple<vec_t,Edge>; // pos and entry edge
+bool find_path(size_t remaining,state_t state,seen_t& seen,options_grid_t& options_grid) {
+
+    auto [pos,entry_edge] = state;
+
+    // There?
+    if (remaining == 0) {
+            return (pos == END_POS and entry_edge == END_EDGE);
+    }
+
+    if (seen.contains(pos)) return false;
+    seen.insert(pos);
+
+    auto [r,c] = pos;
+
+    // Explore
+    auto& candidates = options_grid[r][c]; // mutable ref
+    for (auto candidate : candidates) {
+        std::print("\n{} {}:{} {} -> {}",remaining,pos,entry_edge,candidates,candidate);
+
+        auto candidate_edges = EDGES_OF[candidate];
+        auto iter = std::ranges::find(
+                candidate_edges
+            ,entry_edge
+        );
+        if (iter != candidate_edges.end()) {
+            // possible (candidate contains entry_edge)
+            Edge exit_edge = (iter == candidate_edges.begin())?*std::next(iter):*candidate_edges.begin();
+            std::print(" {}->{}",*iter,exit_edge);
+            auto [dr,dc] = DIR_OF_EDGE[exit_edge];
+            vec_t next_pos{r+dr,c+dc};
+            Edge next_entry_edge = ADJACENT_TO[exit_edge];
+            state_t next{next_pos,next_entry_edge};
+            std::print(" possible {}:{}",next_pos,next_entry_edge);
+            if (find_path(remaining-1,next,seen,options_grid)) {
+                // Repair with this candidate
+                if (candidates.size()>1) {
+                    std::print("\nrepair:{}:{}",pos,candidate);
+                    candidates = {candidate};
+                }
+                return true;
+            }
+        }            
+    } // explore candidates
+
+    seen.erase(pos); // back track (allow another try)
+    return false;
+} // find_path
+
 std::string solve_for(int part,Model broken) {
     std::string answer{"??,??"};
     std::print("\nsolve_for: {} x {}",broken.size(),broken[0].size());
@@ -352,6 +407,30 @@ std::string solve_for(int part,Model broken) {
         answer = std::to_string(result);
     }
     else {
+        // part 2
+        auto options_grid = to_propagated(broken);
+        size_t R = options_grid.size();
+        size_t C = (R>0)?options_grid[0].size():0;
+        // Find first singleton and shape count (path length)
+        size_t path_length{}; 
+        for (uint r=0;r<R;++r) {
+            auto const& row = options_grid[r];
+            for (uint c=0;c<C;++c) {
+                auto const& option = row[c];
+                if (option.size() > 0) ++ path_length;
+            }
+        }
+        state_t start_state{START_POS,START_EDGE};
+        std::print("\nFIND: {}:{}",path_length,start_state);
+        print(options_grid);
+        seen_t seen{};
+        if (find_path(path_length,start_state,seen,options_grid)) {
+            auto repaired = to_model(options_grid);
+            print(repaired);
+            auto result = to_print_time(repaired);
+            answer = std::to_string(result);
+        }
+
     }
 
     std::print("\nanswer:{}",answer);
@@ -498,61 +577,6 @@ LJLJL----J)"
         return true;
     }
 
-    const vec_t START_POS{0,0};
-    const Edge START_EDGE{Edge::RIGHT};
-    const auto END_POS = START_POS;
-    const auto END_EDGE = START_EDGE;
-
-    using seen_t = std::set<vec_t>; // avoid crossing our path
-    using state_t = std::tuple<vec_t,Edge>; // pos and entry edge
-    bool find_path(size_t remaining,state_t state,seen_t& seen,options_grid_t& options_grid) {
-
-        auto [pos,entry_edge] = state;
-
-        // There?
-        if (remaining == 0) {
-             return (pos == END_POS and entry_edge == END_EDGE);
-        }
-
-        if (seen.contains(pos)) return false;
-        seen.insert(pos);
-
-        auto [r,c] = pos;
-
-        // Explore
-        auto& candidates = options_grid[r][c]; // mutable ref
-        for (auto candidate : candidates) {
-            std::print("\n{} {}:{} {} -> {}",remaining,pos,entry_edge,candidates,candidate);
-
-            auto candidate_edges = EDGES_OF[candidate];
-            auto iter = std::ranges::find(
-                 candidate_edges
-                ,entry_edge
-            );
-            if (iter != candidate_edges.end()) {
-                // possible (candidate contains entry_edge)
-                Edge exit_edge = (iter == candidate_edges.begin())?*std::next(iter):*candidate_edges.begin();
-                std::print(" {}->{}",*iter,exit_edge);
-                auto [dr,dc] = DIR_OF_EDGE[exit_edge];
-                vec_t next_pos{r+dr,c+dc};
-                Edge next_entry_edge = ADJACENT_TO[exit_edge];
-                state_t next{next_pos,next_entry_edge};
-                std::print(" possible {}:{}",next_pos,next_entry_edge);
-                if (find_path(remaining-1,next,seen,options_grid)) {
-                    // Repair with this candidate
-                    if (candidates.size()>1) {
-                        std::print("\nrepair:{}:{}",pos,candidate);
-                        candidates = {candidate};
-                    }
-                    return true;
-                }
-            }            
-        } // explore candidates
-
-        seen.erase(pos); // back track (allow another try)
-        return false;
-    }
-
     bool P2Test_solve_test_in() {
         P1Test tf{};
         tf.setup();
@@ -620,6 +644,11 @@ int main(int argc,char* argv[]) {
             if (do_test) {
                 std::print("\nTEST:{}",test::run_selected_tests(2));
             }
+            std::ifstream in{argv[1]};
+            auto s = in_to_string(in);
+            auto model = parse(2,s);
+            std::print("\np2:{}",solve_for(2,model));
+
         }
     }
     catch (std::string const& s) {
