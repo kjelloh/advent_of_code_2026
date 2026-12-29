@@ -226,56 +226,64 @@ shapes_t to_possible_shapes(vec_t pos,Model const& model) {
     return to_possible_shapes(to_candidate_edges({r,c},model));
 }
 
-using start_t = std::tuple<options_grid_t,std::queue<vec_t>>; // Grid of shape options
-start_t to_start(Model const& model) {
+// map to solver domain options_grid_t
+options_grid_t to_options_grid(Model const& model) {
     options_grid_t options_grid{};
-    std::queue<vec_t> q{};
     size_t R = model.size();
     size_t C = (R>0)?model[0].size():0;
     for (size_t r=0;r<R;++r) {
         options_grid.push_back({});
         for (size_t c=0;c<C;++c) {
-            if (false) {
-                // Init to just what is given
-                auto shape = model[r][c];
-                switch (shape) {
-                    case '#': 
-                        options_grid.back().push_back({}); 
-                        break;
-                    case '.':
-                        options_grid.back().push_back(shapes_t{SHAPES.begin(),SHAPES.end()}); 
-                        break;
-                    default:
-                        options_grid.back().push_back({shape});
-                        q.push({r,c});
-                        break;
-
-                }
-            }
-            else {
-                // initiate to more initially reduced
-                auto candidates = to_possible_shapes(vec_t{r,c},model);
-                options_grid.back().push_back(candidates);
-                if (candidates.size()==1) q.push({r,c});
-            }
+            auto candidates = to_possible_shapes(vec_t{r,c},model);
+            options_grid.back().push_back(candidates);
         }
     }
+    return options_grid;
+}
+
+using vecs_t = std::vector<vec_t>;
+vecs_t pos_with_options_count(size_t count,options_grid_t const& options_grid) {
+    vecs_t result{};
+    size_t R = options_grid.size();
+    size_t C = (R>0)?options_grid[0].size():0;
+    for (size_t r=0;r<R;++r) {
+        result.push_back({});
+        for (size_t c=0;c<C;++c) {
+            auto const& options = options_grid[r][c];
+            if (options.size() == count) result.push_back(vec_t{r,c});
+        }
+    }
+    return result;
+}
+
+using start_t = std::tuple<options_grid_t,std::queue<vec_t>>; // Grid of shape options
+start_t to_start(Model const& model) {
+    options_grid_t options_grid = to_options_grid(model);
+    auto singletons = pos_with_options_count(1,options_grid);
+    std::queue<vec_t> q{singletons.begin(),singletons.end()};
     print(options_grid);
     std::print("\n{}",q);
     return {options_grid,q};
 }
 
+options_grid_t to_propagated(vec_t pos,options_grid_t options_grid) {
+    static size_t call_count{};
+    if (call_count++ % 1000 == 0) std::print("\n{}",call_count);
+    size_t R = options_grid.size();
+    size_t C = (R>0)?options_grid[0].size():0;
 
-options_grid_t to_propagated(Model const& broken) {
-    size_t R = broken.size();
-    size_t C = (R>0)?broken[0].size():0;
-    auto [options_grid,q] = to_start(broken);
+    // Propagate pos
+    std::queue<vec_t> q{};
+    q.push(pos);
     while (q.size() > 0) {
         // BFS (FIFO queue)
         auto current = q.front();
         q.pop();
         auto [r,c] = current;
         auto me = options_grid[r][c];
+
+        if (me.size() != 1) return options_grid; // Not a singleton (protection)
+
         // Explore
         for (auto [dr,dc] : DP) {
             auto nr = r+dr;
@@ -291,7 +299,7 @@ options_grid_t to_propagated(Model const& broken) {
 
             if (not (neighbor_options.size()>1)) continue; // empty or singleton already max reduced
 
-            std::print(
+            if (false) std::print(
                     "\n{}:{} explore:{}:{} {}"
                 ,current
                 ,me
@@ -311,13 +319,26 @@ options_grid_t to_propagated(Model const& broken) {
                     bool does_not_comply = we_offer_connection xor candidate_offer_connection;
                     return does_not_comply;
             });
-            if (erased_count>0) std::print(" -> reduced:{}",neighbor_options);
+            // if (erased_count>0) std::print(" -> reduced:{}",neighbor_options);
             if (erased_count>0 and neighbor_options.size()==1) {
                 q.push({nr,nc});
             }
         } // explore dp,dc
     } // while q
     return options_grid;
+}
+
+options_grid_t to_propagated(options_grid_t options_grid) {
+    // Propagate singletons
+    auto singletons = pos_with_options_count(1,options_grid);
+    for (auto const& singleton : singletons) {
+        options_grid = std::move(to_propagated(singleton,options_grid));
+    }
+    return options_grid;
+}
+
+options_grid_t to_propagated(Model const& broken) {
+    return to_propagated(to_options_grid(broken));
 }
 
 Model to_model(options_grid_t const& options_grid) {
@@ -347,6 +368,7 @@ const Edge START_EDGE{Edge::RIGHT};
 const auto END_POS = START_POS;
 const auto END_EDGE = START_EDGE;
 
+// THIS find_path APPROACH WAS NOT VIABLE (Search space TOO vast)!!
 using seen_t = std::set<vec_t>; // avoid crossing our path
 using state_t = std::tuple<vec_t,Edge>; // pos and entry edge
 bool find_path(size_t remaining,state_t state,seen_t& seen,options_grid_t& options_grid) {
@@ -395,6 +417,13 @@ bool find_path(size_t remaining,state_t state,seen_t& seen,options_grid_t& optio
     return false;
 } // find_path
 
+options_grid_t with_repair(vec_t at,char shape,options_grid_t options_grid) {
+    std::print("\nwith_repair {}:{}",at,shape);
+    auto [r,c] = at;
+    options_grid[r][c] = {shape};
+    return to_propagated(at,options_grid);
+}
+
 std::string solve_for(int part,Model broken) {
     std::string answer{"??,??"};
     std::print("\nsolve_for: {} x {}",broken.size(),broken[0].size());
@@ -407,18 +436,44 @@ std::string solve_for(int part,Model broken) {
     else {
         // part 2
         auto options_grid = to_propagated(broken);
-        size_t R = options_grid.size();
-        size_t C = (R>0)?options_grid[0].size():0;
         // Inspect what we have to deal with?
-        std::map<size_t,size_t> histogram{};
-        for (uint r=0;r<R;++r) {
-            auto const& row = options_grid[r];
-            for (uint c=0;c<C;++c) {
-                auto const& option = row[c];
-                ++histogram[option.size()];
+        using histogram_t = std::map<size_t,std::vector<vec_t>>;
+        auto to_histogram = [](options_grid_t const& options_grid) -> histogram_t {
+            size_t R = options_grid.size();
+            size_t C = (R>0)?options_grid[0].size():0;
+            histogram_t histogram{};
+            for (uint r=0;r<R;++r) {
+                auto const& row = options_grid[r];
+                for (uint c=0;c<C;++c) {
+                    auto const& option = row[c];
+                    histogram[option.size()].push_back(vec_t{r,c});
+                }
+            }
+            return histogram;
+        };
+        auto base_line = to_histogram(options_grid);
+        for (auto const& entry : base_line) {
+            std::print("\n{}:{}",entry.first,entry.second.size());
+        }
+        // Investigate how interdependent the tiles are?
+        std::vector<histogram_t> histograms{};
+        for (auto pos : base_line[2]) {
+            auto [r,c] = pos;
+            auto const& options = options_grid[r][c];
+            auto propagated = with_repair(pos,*options.begin(),options_grid);
+            histograms.push_back(to_histogram(propagated));
+        }
+        std::map<size_t,std::vector<int64_t>> diffs{};
+        for (uint i=0;i<6;++i) {
+            auto const& histogram = histograms[i];
+            for (auto const& entry : histogram) {
+                int64_t diff = (entry.second.size() - base_line[entry.first].size());
+                diffs[entry.first].push_back(diff);
             }
         }
-        std::print("\n{}",histogram);
+        for (auto const& diff : diffs) {
+            std::print("\n{}",diff);
+        }
     }
 
     std::print("\nanswer:{}",answer);
@@ -616,7 +671,7 @@ int main(int argc,char* argv[]) {
     std::print("\n-------------------------------");
     std::print("\n\n");
     try {
-        bool do_test{true};
+        bool do_test{false};
         bool do_p1{false};
         bool do_p2{true};
         if (do_p1) {

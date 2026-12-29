@@ -58,9 +58,72 @@ But still, each guess we make actually also reduces this space?
 
 But before we do this, can I investigate what happens with the options distribution for some guesses?
 
+OK, So I designed some code to investigate.
 
+* I wanted to go through and try to fix each two-option tile one at a time.
+* Then see how the histogram of options count change.
 
+```cpp
+        // part 2
+        auto options_grid = to_propagated(broken);
+        // Inspect what we have to deal with?
+        using histogram_t = std::map<size_t,std::vector<vec_t>>;
+        auto to_histogram = [](options_grid_t const& options_grid) -> histogram_t {
+            size_t R = options_grid.size();
+            size_t C = (R>0)?options_grid[0].size():0;
+            histogram_t histogram{};
+            for (uint r=0;r<R;++r) {
+                auto const& row = options_grid[r];
+                for (uint c=0;c<C;++c) {
+                    auto const& option = row[c];
+                    histogram[option.size()].push_back(vec_t{r,c});
+                }
+            }
+            return histogram;
+        };
+        auto base_line = to_histogram(options_grid);
+        for (auto const& entry : base_line) {
+            std::print("\n{}:{}",entry.first,entry.second.size());
+        }
+        // Investigate how interdependent the tiles are?
+        std::vector<histogram_t> histograms{};
+        for (auto pos : base_line[2]) {
+            auto [r,c] = pos;
+            auto const& options = options_grid[r][c];
+            auto propagated = with_repair(pos,*options.begin(),options_grid);
+            histograms.push_back(to_histogram(propagated));
+        }
+        std::map<size_t,std::vector<int64_t>> diffs{};
+        for (auto const& histogram : histograms) {
+            for (auto const& entry : histogram) {
+                int64_t diff = (entry.second.size() - base_line[entry.first].size());
+                diffs[entry.first].push_back(diff);
+            }
+        }
+        for (auto const& diff : diffs) {
+            std::print("\n{}",diff);
+        }
+```
 
+* This manages to compute on the example.
+
+  ```text
+  (0, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+  (1, [7, 3, 23, 3, 7, 7, 12, 3, 3, 12, 3, 1, 5, 5, 5, 5, 2, 2, 5, 1, 3, 8, 3, 3])
+  (2, [-5, -1, -18, -1, -5, -5, -8, -2, -2, -8, -2, 0, -3, -3, -3, -3, 0, 0, -3, 0, -2, -5, -2, -2])
+  (3, [-2, -2, -4, -2, -2, -2, -4, 0, 0, -4, 0, 0, -2, -2, -2, -2, -2, -2, -2, 0, 0, -2, 0, 0])
+  (6, [0, 0, -1, 0, 0, 0, 0, -1, -1, 0, -1, -1, 0, 0, 0, 0, 0, 0, 0, -1, -1, -1, -1, -1])
+  ```
+
+  * The singletons go up between 1 and 23 (large spread!)
+  * two-options tiles go down 0 to 18 (again a large spread!)
+  * three options go down 0 to 4
+  * The all undetermined is hardly affected
+  * Good news is that they all reduce to option count 3 or lower (no count 5 or 4 created)
+
+BUT - this fails to compute on the large input!
+
+* I realize my to_propagate takes just TOO LONG TIME to run even once over a changed changed tile!
 
 ## 20261228
 
