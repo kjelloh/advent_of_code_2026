@@ -2,6 +2,66 @@
 
 {% raw %}
 
+## 20261229
+
+So I have now slept on it and I have some thoughts.
+
+* What are the distribution of undetermined tiles?
+
+  * That is, how many not fully determined tiles are there?
+  * How many have two, three etc., options left to explore?
+
+* Can I somehow determine how inter-dependant the undetermined tiles are?
+
+  * That is, given a guess, how many more tiles gets determined?
+  * Can I leverage such knowledge?
+
+So I added code to inspect the options distribution on my real input.
+
+```cpp
+        // part 2
+        auto options_grid = to_propagated(broken);
+        size_t R = options_grid.size();
+        size_t C = (R>0)?options_grid[0].size():0;
+        // Inspect what we have to deal with?
+        std::map<size_t,size_t> histogram{};
+        for (uint r=0;r<R;++r) {
+            auto const& row = options_grid[r];
+            for (uint c=0;c<C;++c) {
+                auto const& option = row[c];
+                ++histogram[option.size()];
+            }
+        }
+        std::print("\n{}",histogram);
+```
+
+```text
+{0: 598, 1: 17093, 2: 1368, 3: 466, 6: 75}
+```
+
+* So we have 1368 tiles with two remaining options.
+* And 466 with three remaining options.
+* And 'only' 75 that is fully undetermined.
+
+So how many brute force permutations of these do we have?
+
+* WOW! 2^1368 * 3^466 * 6^75 permutations = HUGE!
+
+But still, each guess we make actually also reduces this space?
+
+* That is, we expect a tile we fixate will also fixate other tiles!
+* So one approach could be to design a search based on guess constraint propagation?
+
+  * Fixate one of the 2 option tiles.
+  * Propagate this guess.
+  * Now repeat on the new options-grid?
+
+But before we do this, can I investigate what happens with the options distribution for some guesses?
+
+
+
+
+
 ## 20261228
 
 So now it is time to refactor my recursion.

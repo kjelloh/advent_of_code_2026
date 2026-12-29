@@ -409,26 +409,16 @@ std::string solve_for(int part,Model broken) {
         auto options_grid = to_propagated(broken);
         size_t R = options_grid.size();
         size_t C = (R>0)?options_grid[0].size():0;
-        // Find first singleton and shape count (path length)
-        size_t path_length{}; 
+        // Inspect what we have to deal with?
+        std::map<size_t,size_t> histogram{};
         for (uint r=0;r<R;++r) {
             auto const& row = options_grid[r];
             for (uint c=0;c<C;++c) {
                 auto const& option = row[c];
-                if (option.size() > 0) ++ path_length;
+                ++histogram[option.size()];
             }
         }
-        state_t start_state{START_POS,START_EDGE};
-        std::print("\nFIND: {}:{}",path_length,start_state);
-        print(options_grid);
-        seen_t seen{};
-        if (find_path(path_length,start_state,seen,options_grid)) {
-            auto repaired = to_model(options_grid);
-            print(repaired);
-            auto result = to_print_time(repaired);
-            answer = std::to_string(result);
-        }
-
+        std::print("\n{}",histogram);
     }
 
     std::print("\nanswer:{}",answer);
