@@ -267,9 +267,9 @@ start_t to_start(Model const& model) {
     return {options_grid,q};
 }
 
-using seen_t = std::map<vec_t,size_t>; // pos -> seen count
+using debug_seen_t = std::map<vec_t,size_t>; // pos -> seen count
 static size_t loop_count{};
-bool propagate(vec_t pos,options_grid_t& options_grid,seen_t& seen) {
+bool propagate(vec_t pos,options_grid_t& options_grid,debug_seen_t& seen) {
     bool result{false};
     size_t R = options_grid.size();
     size_t C = (R>0)?options_grid[0].size():0;
@@ -337,7 +337,7 @@ bool propagate(vec_t pos,options_grid_t& options_grid,seen_t& seen) {
     return result;
 }
 
-bool propagate(options_grid_t& options_grid,seen_t& seen) {
+bool propagate(options_grid_t& options_grid,debug_seen_t& seen) {
     // Propagate singletons
     bool result{false};
     auto singletons = pos_with_options_count(1,options_grid);
@@ -347,7 +347,7 @@ bool propagate(options_grid_t& options_grid,seen_t& seen) {
     return result;
 }
 
-options_grid_t to_propagated(Model const& broken,seen_t& seen) {
+options_grid_t to_propagated(Model const& broken,debug_seen_t& seen) {
     auto options_grid = to_options_grid(broken);
     propagate(options_grid,seen);
     return options_grid;
@@ -404,14 +404,14 @@ size_t loop_length(options_grid_t const& options_grid) {
 } // loop_length
 
 // Recursive find_loop by searching remaining tiles to repair until fully repaired AND a single loop
-bool find_loop(size_t L,options_grid_t options_grid,seen_t& seen) {
+std::optional<options_grid_t> find_loop(size_t L,options_grid_t options_grid,debug_seen_t& seen) {
 
     // viable?
-    if (!propagate(options_grid,seen)) return false;
+    if (!propagate(options_grid,seen)) return std::nullopt;
 
     // There?
     if (loop_length(options_grid) == L) {
-        return true; // END!
+        return options_grid; // END!
     }
 
     // Helper
@@ -439,18 +439,21 @@ bool find_loop(size_t L,options_grid_t options_grid,seen_t& seen) {
 
     // Explore?
     auto maybe_pick = smallest_pick_above_1(options_grid);
-    if (not maybe_pick) return false; // dead end
+    if (not maybe_pick) return std::nullopt; // dead end
 
-    auto [r,c] = *maybe_pick;
+    auto picked_pos = *maybe_pick;
+    auto [r,c] = picked_pos;
     for (auto candidate : options_grid[r][c]) {
-        auto semi_repaired = options_grid;
+        std::print("\n{} -> {} ?",picked_pos,candidate);
+        auto semi_repaired = options_grid; // Copy
         semi_repaired[r][c] = {candidate};
         if (find_loop(L,semi_repaired,seen)) {
-            return true;
+            std::print(" END!");
+            return semi_repaired;
         }
     }
 
-    return false;
+    return std::nullopt;
 } // find_loop
 
 Model to_model(options_grid_t const& options_grid) {
@@ -466,7 +469,7 @@ Model to_model(options_grid_t const& options_grid) {
     return result;
 }
 
-Model to_repaired(Model const& broken,seen_t& seen) {
+Model to_repaired(Model const& broken,debug_seen_t& seen) {
     Model result{};
     std::print("\nto_repaired");
     auto options_grid = to_propagated(broken,seen);
@@ -480,7 +483,7 @@ const Edge START_EDGE{Edge::RIGHT};
 const auto END_POS = START_POS;
 const auto END_EDGE = START_EDGE;
 
-options_grid_t with_repair(vec_t at,char shape,options_grid_t options_grid,seen_t& seen) {
+options_grid_t with_repair(vec_t at,char shape,options_grid_t options_grid,debug_seen_t& seen) {
     auto [r,c] = at;
     options_grid[r][c] = {shape};
     propagate(at,options_grid,seen);
@@ -492,14 +495,14 @@ std::string solve_for(int part,Model broken) {
     std::print("\nsolve_for: {} x {}",broken.size(),broken[0].size());
 
     if (part==1) {
-        seen_t seen{};
+        debug_seen_t seen{};
         auto repaired = to_repaired(broken,seen);
         auto result = to_print_time(repaired);
         answer = std::to_string(result);
     }
     else {
         // part 2
-        seen_t seen{};
+        debug_seen_t seen{};
         auto options_grid = to_propagated(broken,seen);
         // Inspect what we have to deal with?
         using histogram_t = std::map<size_t,std::vector<vec_t>>; // options count -> positions
@@ -664,7 +667,7 @@ LJLJL----J)"
         expected[0][2] = '7';
         if (std::print("\n\ntest:intermediate?");to_possible_shapes(to_candidate_edges({0,1},expected)) != shapes_t{'-'}) return false;
 
-        seen_t seen{};
+        debug_seen_t seen{};
         if (std::print("\n\ntest:");to_repaired(tf.model[0],seen) != tf.repaired[0]) return false;
         if (std::print("\n\ntest:");solve_for(1,tf.model[0]) != "290521") return false;
         return true;
@@ -683,7 +686,7 @@ LJLJL----J)"
         P1Test tf{};
         tf.setup();
         // What options are left for example?
-        seen_t seen{};
+        debug_seen_t seen{};
         auto options_grid = to_propagated(tf.model[0],seen);
         print(to_model(options_grid));
         print(options_grid);
@@ -693,7 +696,8 @@ LJLJL----J)"
     bool P2Test_solve_test_in() {
         P1Test tf{};
         tf.setup();
-        seen_t seen{};
+        std::print("\nP2Test_solve_test_in");
+        debug_seen_t seen{};
         auto options_grid = to_propagated(tf.model[0],seen);
         size_t R = options_grid.size();
         size_t C = (R>0)?options_grid[0].size():0;
@@ -706,6 +710,13 @@ LJLJL----J)"
                 if (option.size() > 0) ++ path_length;
             }
         }
+        if (auto maybe_grid = find_loop(path_length,options_grid,seen)) {
+            auto repaired = to_model(*maybe_grid);
+            auto result = to_print_time(repaired);
+            print(repaired);
+            std::print("\nanswer:{}",result);
+            return (result == 2663193);
+        }
         return false;
     }
 
@@ -715,7 +726,7 @@ LJLJL----J)"
         std::print("\nP2Test_efficiency");
         // Why does to_propagated takes so long?
         auto timer = start_timer();
-        seen_t seen{};
+        debug_seen_t seen{};
         loop_count = 0;
         auto options_grid = to_propagated(model,seen);
         std::print("\ntotal inner loop count:{}",loop_count);
@@ -766,8 +777,8 @@ LJLJL----J)"
         }
         if (part == 2) {
             // if (not P2Test_test_driven_dev()) return false;
-            // if (not P2Test_solve_test_in()) return false;
-            if (not P2Test_efficiency(model)) return false;
+            if (not P2Test_solve_test_in()) return false;
+            // if (not P2Test_efficiency(model)) return false;
 
         }
         return true;      
@@ -781,7 +792,7 @@ int main(int argc,char* argv[]) {
     std::print("\n-------------------------------");
     std::print("\n\n");
     try {
-        bool do_test{false};
+        bool do_test{true};
         bool do_p1{false};
         bool do_p2{true};
         if (do_p1) {

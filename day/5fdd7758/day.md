@@ -599,6 +599,88 @@ size_t loop_length(options_grid_t const& options_grid) {
 
 MY GOD IS THIS FIDDLY!!!
 
+OK, I now tried to apply find_loop to my test for the example.
+
+* BUT I NEED TO GET BACK THE GRID!!
+
+HELL - I now officially HATE this puzzle!!
+
+Calm down now... It is my own fault to not keep the eye on the ball?!
+
+* I made find_loop return an optional options_grid_t ok.
+
+So I could define the test.
+
+```cpp
+    bool P2Test_solve_test_in() {
+        P1Test tf{};
+        tf.setup();
+        std::print("\nP2Test_solve_test_in");
+        debug_seen_t seen{};
+        auto options_grid = to_propagated(tf.model[0],seen);
+        size_t R = options_grid.size();
+        size_t C = (R>0)?options_grid[0].size():0;
+        // Find first singleton and shape count (path length)
+        size_t path_length{}; 
+        for (uint r=0;r<R;++r) {
+            auto const& row = options_grid[r];
+            for (uint c=0;c<C;++c) {
+                auto const& option = row[c];
+                if (option.size() > 0) ++ path_length;
+            }
+        }
+        if (auto maybe_grid = find_loop(path_length,options_grid,seen)) {
+            auto repaired = to_model(*maybe_grid);
+            auto result = to_print_time(repaired);
+            print(repaired);
+            std::print("\nanswer:{}",result);
+            return (result == 2663193);
+        }
+        return false;
+    }
+```
+
+But it does NOT find a solution.
+
+* And added some debug prints.
+
+```cpp
+std::optional<options_grid_t> find_loop(size_t L,options_grid_t options_grid,debug_seen_t& seen) {
+    // ...
+    for (auto candidate : options_grid[r][c]) {
+        std::print("\n{} -> {} ?",picked_pos,candidate);
+        auto semi_repaired = options_grid; // Copy
+        semi_repaired[r][c] = {candidate};
+        if (find_loop(L,semi_repaired,seen)) {
+            std::print(" END!");
+            // ...
+```
+
+It is now obvious we keep trying the same candidates over and over.
+
+```text
+...
+(4, 5) -> | ?
+(4, 4) -> J ?
+(4, 4) -> L ?
+(4, 4) -> | ?
+(4, 3) -> L ?
+(4, 5) -> J ?
+(4, 4) -> J ?
+(4, 4) -> L ?
+(4, 4) -> | ?
+(4, 5) -> | ?
+(4, 4) -> J ?
+(4, 4) -> L ?
+(4, 4) -> | ?
+TEST:false
+```
+
+In fact - I even wonder why it even terminates?
+
+* So I need to track what tiles I have currently repaired?
+* And I need to be able to back-track for dead-ends and allow same candidates again (in another context)
+
 ## 20261228
 
 So now it is time to refactor my recursion.
