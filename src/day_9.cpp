@@ -377,7 +377,6 @@ const auto END_POS = START_POS;
 const auto END_EDGE = START_EDGE;
 
 options_grid_t with_repair(vec_t at,char shape,options_grid_t options_grid,seen_t& seen) {
-    std::print("\nwith_repair {}:{}",at,shape);
     auto [r,c] = at;
     options_grid[r][c] = {shape};
     propagate(at,options_grid,seen);
@@ -399,7 +398,7 @@ std::string solve_for(int part,Model broken) {
         seen_t seen{};
         auto options_grid = to_propagated(broken,seen);
         // Inspect what we have to deal with?
-        using histogram_t = std::map<size_t,std::vector<vec_t>>;
+        using histogram_t = std::map<size_t,std::vector<vec_t>>; // options count -> positions
         auto to_histogram = [](options_grid_t const& options_grid) -> histogram_t {
             size_t R = options_grid.size();
             size_t C = (R>0)?options_grid[0].size():0;
@@ -425,12 +424,15 @@ std::string solve_for(int part,Model broken) {
             auto propagated = with_repair(pos,*options.begin(),options_grid,seen);
             histograms.push_back(to_histogram(propagated));
         }
-        std::map<size_t,std::vector<int64_t>> diffs{};
-        for (uint i=0;i<6;++i) {
-            auto const& histogram = histograms[i];
-            for (auto const& entry : histogram) {
-                int64_t diff = (entry.second.size() - base_line[entry.first].size());
-                diffs[entry.first].push_back(diff);
+        auto count = [](histogram_t const& histogram,size_t size) -> int64_t {
+            auto iter = histogram.find(size);
+            return (iter != histogram.end())?iter->second.size():0;
+        };
+        std::map<size_t,std::map<int64_t,size_t>> diffs{};
+        for (auto& histogram : histograms) {
+            for (uint i=0;i<=6;++i) {
+                auto diff = count(histogram,i) - count(base_line,i);
+                if (diff!=0) ++diffs[i][diff];
             }
         }
         for (auto const& diff : diffs) {
@@ -675,7 +677,7 @@ int main(int argc,char* argv[]) {
     std::print("\n-------------------------------");
     std::print("\n\n");
     try {
-        bool do_test{true};
+        bool do_test{false};
         bool do_p1{false};
         bool do_p2{true};
         if (do_p1) {

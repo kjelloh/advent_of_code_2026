@@ -398,6 +398,92 @@ seen:17093 acc:17233 elapsed:19282666ns
 
 * This is 019 282 666 ns (19 ms).
 
+Now I can do the investigation I initiated earlier today.
+
+I modified it to log the frequency of changes.
+
+```cpp
+        std::vector<histogram_t> histograms{};
+        for (auto pos : base_line[2]) {
+            auto [r,c] = pos;
+            auto const& options = options_grid[r][c];
+            auto propagated = with_repair(pos,*options.begin(),options_grid,seen);
+            histograms.push_back(to_histogram(propagated));
+        }
+        std::map<size_t,std::map<int64_t,size_t>> diffs{};
+        for (auto& histogram : histograms) {
+            for (uint i=0;i<=6;++i) {
+                auto positions = histogram[i];
+                if (positions.size() == 0 and base_line[i].size() == 0) continue;
+                int64_t diff = (positions.size() - base_line[i].size());
+                ++diffs[i][diff];
+            }
+        }
+        for (auto const& diff : diffs) {
+            std::print("\n{}",diff);
+        }
+
+```
+
+And can now get a rough estimate the effect of a single repair of all the twin-options.
+
+```text
+solve_for: 140 x 140
+to_options_grid elapsed:11331375ns
+0:598
+1:17093
+2:1368
+3:466
+6:75
+(0, {0: 1368})
+(1, {1: 56, 2: 164, 3: 93, 4: 550, 5: 60, 6: 107, 7: 49, 8: 75, 9: 47, 10: 17, 11: 27, 12: 27, 13: 19, 14: 5, 15: 20, 16: 8, 17: 10, 18: 3, 19: 14, 20: 2, 21: 4, 23: 9, 26: 2})
+(2, {-17: 1, -16: 2, -15: 5, -14: 12, -13: 5, -12: 3, -11: 16, -10: 24, -9: 22, -8: 71, -7: 19, -6: 35, -5: 65, -4: 548, -3: 49, -2: 168, -1: 98, 0: 180, 1: 37, 2: 5, 3: 3})
+(3, {-12: 6, -10: 6, -8: 29, -6: 55, -4: 162, -2: 444, 0: 645, 2: 21})
+(6, {-3: 8, -2: 68, -1: 272, 0: 1020})
+```
+
+OK, I think I get some surplus zeroes from diffs on non existent?
+
+I chat with Claude made me realize how I must use find to detect non-existent entries.
+
+```cpp
+        auto count = [](histogram_t const& histogram,size_t size) -> int64_t {
+            auto iter = histogram.find(size);
+            return (iter != histogram.end())?iter->second.size():0;
+        };
+        std::map<size_t,std::map<int64_t,size_t>> diffs{};
+        for (auto& histogram : histograms) {
+            for (uint i=0;i<=6;++i) {
+                auto diff = count(histogram,i) - count(base_line,i);
+                if (diff!=0) ++diffs[i][diff];
+            }
+        }
+        for (auto const& diff : diffs) {
+            std::print("\n{}",diff);
+        }
+
+```
+
+* The lambda 'count' now returns 0 without auto-creating an entry in the map (as operator[] does)
+* A diff entry is now a mapping from the change to the count of repairs that caused that diff.
+
+```text
+0:598
+1:17093
+2:1368
+3:466
+6:75
+(1, {1: 56, 2: 164, 3: 93, 4: 550, 5: 60, 6: 107, 7: 49, 8: 75, 9: 47, 10: 17, 11: 27, 12: 27, 13: 19, 14: 5, 15: 20, 16: 8, 17: 10, 18: 3, 19: 14, 20: 2, 21: 4, 23: 9, 26: 2})
+(2, {-17: 1, -16: 2, -15: 5, -14: 12, -13: 5, -12: 3, -11: 16, -10: 24, -9: 22, -8: 71, -7: 19, -6: 35, -5: 65, -4: 548, -3: 49, -2: 168, -1: 98, 1: 37, 2: 5, 3: 3})
+(3, {-12: 6, -10: 6, -8: 29, -6: 55, -4: 162, -2: 444, 2: 21})
+(6, {-3: 8, -2: 68, -1: 272})
+```
+
+* I do one repair for each twin-options tile (1368 ones)
+* So '(6, {-3: 8, -2: 68, -1: 272})' means I reduced by three for 8 repairs, by two for 68 repairs and by one for 272 repairs.
+
+My brain is now MUSH! Time for dinner!
+
 ## 20261228
 
 So now it is time to refactor my recursion.
