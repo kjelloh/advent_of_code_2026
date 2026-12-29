@@ -10,10 +10,9 @@
 #include <chrono>
 #include <format>
 
-#include <gtest/gtest.h>
-
 #include "in_to_string.cpp"
 #include "string_to_lines.cpp"
+#include "start_timer.cpp"
 
 using Model = std::vector<std::string>;
 using vec_t = std::tuple<int64_t,int64_t>;
@@ -183,7 +182,7 @@ edge_candidates_t to_candidate_edges(vec_t pos,Model const& model) {
                 possible.insert(EDGE_IN_DIR[{dr,dc}]);
             break;
             default:
-                std::print("\n{}-{} {}->{}",edge,ADJACENT_TO[edge],neighbor,EDGES_OF[neighbor]);
+                // std::print("\n{}-{} {}->{}",edge,ADJACENT_TO[edge],neighbor,EDGES_OF[neighbor]);
                 if (EDGES_OF[neighbor].contains(ADJACENT_TO[edge])) {
                     available.insert(edge);
                 }
@@ -193,7 +192,7 @@ edge_candidates_t to_candidate_edges(vec_t pos,Model const& model) {
 
     }
     edge_candidates_t result{possible,available};
-    std::print("\nto_candidate_edges: {}",result);
+    // std::print("\nto_candidate_edges: {}",result);
     return result;
 }
 
@@ -214,7 +213,7 @@ shapes_t to_possible_shapes(edge_candidates_t const& edge_candidates) {
             result.insert(shape);
         }
     }
-    std::print("\nto_possible_shapes:{}",result);
+    // std::print("\nto_possible_shapes:{}",result);
     return result;
 }
 
@@ -231,6 +230,7 @@ options_grid_t to_options_grid(Model const& model) {
     options_grid_t options_grid{};
     size_t R = model.size();
     size_t C = (R>0)?model[0].size():0;
+    auto timer = start_timer();
     for (size_t r=0;r<R;++r) {
         options_grid.push_back({});
         for (size_t c=0;c<C;++c) {
@@ -238,6 +238,7 @@ options_grid_t to_options_grid(Model const& model) {
             options_grid.back().push_back(candidates);
         }
     }
+    std::print("\nto_options_grid elapsed:{}",timer.since_started());
     return options_grid;
 }
 
@@ -266,9 +267,9 @@ start_t to_start(Model const& model) {
     return {options_grid,q};
 }
 
-options_grid_t to_propagated(vec_t pos,options_grid_t options_grid) {
-    static size_t call_count{};
-    if (call_count++ % 1000 == 0) std::print("\n{}",call_count);
+using seen_t = std::map<vec_t,size_t>; // pos -> seen count
+static size_t loop_count{};
+void propagate(vec_t pos,options_grid_t& options_grid,seen_t& seen) {
     size_t R = options_grid.size();
     size_t C = (R>0)?options_grid[0].size():0;
 
@@ -279,13 +280,20 @@ options_grid_t to_propagated(vec_t pos,options_grid_t options_grid) {
         // BFS (FIFO queue)
         auto current = q.front();
         q.pop();
+
+        // investigate / track
+        ++seen[current];
+
         auto [r,c] = current;
         auto me = options_grid[r][c];
 
-        if (me.size() != 1) return options_grid; // Not a singleton (protection)
+        if (me.size() != 1) continue; // skip for safety (should be only singletons but...)
 
         // Explore
         for (auto [dr,dc] : DP) {
+
+            ++loop_count;
+
             auto nr = r+dr;
             auto nc = c+dc;
 
@@ -308,7 +316,7 @@ options_grid_t to_propagated(vec_t pos,options_grid_t options_grid) {
                 ,neighbor_options);
 
             // Try to use 'us' to reduce candidate options
-            // 1) If current singleton needs a connection form neighbor I can reduce to shapes that does connect
+            // 1) If current singleton needs a connection from neighbor I can reduce to shapes that does connect
             // 2) If current singleton offer no edge to neighbor I can reduce to shapes that does NOT connect
             auto neighbor_edge = ADJACENT_TO[explored_edge];
             bool we_offer_connection = EDGES_OF[*me.begin()].contains(explored_edge);
@@ -325,20 +333,20 @@ options_grid_t to_propagated(vec_t pos,options_grid_t options_grid) {
             }
         } // explore dp,dc
     } // while q
-    return options_grid;
 }
 
-options_grid_t to_propagated(options_grid_t options_grid) {
+void propagate(options_grid_t& options_grid,seen_t& seen) {
     // Propagate singletons
     auto singletons = pos_with_options_count(1,options_grid);
     for (auto const& singleton : singletons) {
-        options_grid = std::move(to_propagated(singleton,options_grid));
+        propagate(singleton,options_grid,seen);
     }
-    return options_grid;
 }
 
-options_grid_t to_propagated(Model const& broken) {
-    return to_propagated(to_options_grid(broken));
+options_grid_t to_propagated(Model const& broken,seen_t& seen) {
+    auto options_grid = to_options_grid(broken);
+    propagate(options_grid,seen);
+    return options_grid;
 }
 
 Model to_model(options_grid_t const& options_grid) {
@@ -354,10 +362,10 @@ Model to_model(options_grid_t const& options_grid) {
     return result;
 }
 
-Model to_repaired(Model const& broken) {
+Model to_repaired(Model const& broken,seen_t& seen) {
     Model result{};
     std::print("\nto_repaired");
-    auto options_grid = to_propagated(broken);
+    auto options_grid = to_propagated(broken,seen);
     result = to_model(options_grid);
     print(result);
     return result;
@@ -368,60 +376,12 @@ const Edge START_EDGE{Edge::RIGHT};
 const auto END_POS = START_POS;
 const auto END_EDGE = START_EDGE;
 
-// THIS find_path APPROACH WAS NOT VIABLE (Search space TOO vast)!!
-using seen_t = std::set<vec_t>; // avoid crossing our path
-using state_t = std::tuple<vec_t,Edge>; // pos and entry edge
-bool find_path(size_t remaining,state_t state,seen_t& seen,options_grid_t& options_grid) {
-    static size_t call_count{};
-
-    auto [pos,entry_edge] = state;
-
-    // There?
-    if (remaining == 0) {
-            return (pos == END_POS and entry_edge == END_EDGE);
-    }
-
-    if (seen.contains(pos)) return false;
-    seen.insert(pos);
-
-    auto [r,c] = pos;
-
-    // Explore
-    auto& candidates = options_grid[r][c]; // mutable ref
-    for (auto candidate : candidates) {
-        if (call_count++ % 1000000 == 0) std::print("\n{} {}:{} {} -> {}",remaining,pos,entry_edge,candidates,candidate);
-
-        auto candidate_edges = EDGES_OF[candidate];
-        auto iter = std::ranges::find(
-                candidate_edges
-            ,entry_edge
-        );
-        if (iter != candidate_edges.end()) {
-            // possible (candidate contains entry_edge)
-            Edge exit_edge = (iter == candidate_edges.begin())?*std::next(iter):*candidate_edges.begin();
-            auto [dr,dc] = DIR_OF_EDGE[exit_edge];
-            vec_t next_pos{r+dr,c+dc};
-            Edge next_entry_edge = ADJACENT_TO[exit_edge];
-            state_t next{next_pos,next_entry_edge};
-            if (find_path(remaining-1,next,seen,options_grid)) {
-                // Repair with this candidate
-                if (candidates.size()>1) {
-                    candidates = {candidate};
-                }
-                return true;
-            }
-        }            
-    } // explore candidates
-
-    seen.erase(pos); // back track (allow another try)
-    return false;
-} // find_path
-
-options_grid_t with_repair(vec_t at,char shape,options_grid_t options_grid) {
+options_grid_t with_repair(vec_t at,char shape,options_grid_t options_grid,seen_t& seen) {
     std::print("\nwith_repair {}:{}",at,shape);
     auto [r,c] = at;
     options_grid[r][c] = {shape};
-    return to_propagated(at,options_grid);
+    propagate(at,options_grid,seen);
+    return options_grid;
 }
 
 std::string solve_for(int part,Model broken) {
@@ -429,13 +389,15 @@ std::string solve_for(int part,Model broken) {
     std::print("\nsolve_for: {} x {}",broken.size(),broken[0].size());
 
     if (part==1) {
-        auto repaired = to_repaired(broken);
+        seen_t seen{};
+        auto repaired = to_repaired(broken,seen);
         auto result = to_print_time(repaired);
         answer = std::to_string(result);
     }
     else {
         // part 2
-        auto options_grid = to_propagated(broken);
+        seen_t seen{};
+        auto options_grid = to_propagated(broken,seen);
         // Inspect what we have to deal with?
         using histogram_t = std::map<size_t,std::vector<vec_t>>;
         auto to_histogram = [](options_grid_t const& options_grid) -> histogram_t {
@@ -460,7 +422,7 @@ std::string solve_for(int part,Model broken) {
         for (auto pos : base_line[2]) {
             auto [r,c] = pos;
             auto const& options = options_grid[r][c];
-            auto propagated = with_repair(pos,*options.begin(),options_grid);
+            auto propagated = with_repair(pos,*options.begin(),options_grid,seen);
             histograms.push_back(to_histogram(propagated));
         }
         std::map<size_t,std::vector<int64_t>> diffs{};
@@ -596,7 +558,8 @@ LJLJL----J)"
         expected[0][2] = '7';
         if (std::print("\n\ntest:intermediate?");to_possible_shapes(to_candidate_edges({0,1},expected)) != shapes_t{'-'}) return false;
 
-        if (std::print("\n\ntest:");to_repaired(tf.model[0]) != tf.repaired[0]) return false;
+        seen_t seen{};
+        if (std::print("\n\ntest:");to_repaired(tf.model[0],seen) != tf.repaired[0]) return false;
         if (std::print("\n\ntest:");solve_for(1,tf.model[0]) != "290521") return false;
         return true;
     }
@@ -614,7 +577,8 @@ LJLJL----J)"
         P1Test tf{};
         tf.setup();
         // What options are left for example?
-        auto options_grid = to_propagated(tf.model[0]);
+        seen_t seen{};
+        auto options_grid = to_propagated(tf.model[0],seen);
         print(to_model(options_grid));
         print(options_grid);
         return true;
@@ -623,7 +587,8 @@ LJLJL----J)"
     bool P2Test_solve_test_in() {
         P1Test tf{};
         tf.setup();
-        auto options_grid = to_propagated(tf.model[0]);
+        seen_t seen{};
+        auto options_grid = to_propagated(tf.model[0],seen);
         size_t R = options_grid.size();
         size_t C = (R>0)?options_grid[0].size():0;
         // Find first singleton and shape count (path length)
@@ -635,29 +600,68 @@ LJLJL----J)"
                 if (option.size() > 0) ++ path_length;
             }
         }
-        state_t start_state{START_POS,START_EDGE};
-        std::print("\nFIND: {}:{}",path_length,start_state);
-        print(options_grid);
-        seen_t seen{};
-        if (find_path(path_length,start_state,seen,options_grid)) {
-            auto repaired = to_model(options_grid);
-            print(repaired);
-            return (repaired == tf.repaired[3]);
-        }
         return false;
     }
 
-    bool run_selected_tests(int part) {
+    bool P2Test_efficiency(Model const& model) {
+        P1Test tf{};
+        tf.setup();
+        std::print("\nP2Test_efficiency");
+        // Why does to_propagated takes so long?
+        auto timer = start_timer();
+        seen_t seen{};
+        loop_count = 0;
+        auto options_grid = to_propagated(model,seen);
+        std::print("\ntotal inner loop count:{}",loop_count);
+        auto elapsed = timer.since_started();
+
+        // Inspect what we have to deal with?
+        using histogram_t = std::map<size_t,std::vector<vec_t>>;
+        auto to_histogram = [](options_grid_t const& options_grid) -> histogram_t {
+            size_t R = options_grid.size();
+            size_t C = (R>0)?options_grid[0].size():0;
+            histogram_t histogram{};
+            for (uint r=0;r<R;++r) {
+                auto const& row = options_grid[r];
+                for (uint c=0;c<C;++c) {
+                    auto const& option = row[c];
+                    histogram[option.size()].push_back(vec_t{r,c});
+                }
+            }
+            return histogram;
+        };
+        auto base_line = to_histogram(options_grid);
+        for (auto const& entry : base_line) {
+            std::print("\n{}:{}",entry.first,entry.second.size());
+        }
+
+        auto acc_seen = std::accumulate(
+            seen.begin()
+            ,seen.end()
+            ,size_t{}
+            ,[](auto acc, auto const& entry){
+                acc += entry.second;
+                return acc;
+            }
+
+        );
+        std::print("\nseen:{} acc:{} elapsed:{}",seen.size(),acc_seen,elapsed);
+        return true;
+    }
+
+    bool run_selected_tests(int part,Model const& model = Model{}) {
 
         if (part == 1) {
             // if (not p1_parse_test_in()) return false;
             // if (not P1Test_test_driven_dev()) return false;
             // if (not P1Test_solve_test_in_0()) return false;
+            // if (not P1Test_solve_test_in_1()) return false;
             if (not P1Test_solve_test_in_1()) return false;
         }
         if (part == 2) {
             // if (not P2Test_test_driven_dev()) return false;
-            if (not P2Test_solve_test_in()) return false;
+            // if (not P2Test_solve_test_in()) return false;
+            if (not P2Test_efficiency(model)) return false;
 
         }
         return true;      
@@ -671,7 +675,7 @@ int main(int argc,char* argv[]) {
     std::print("\n-------------------------------");
     std::print("\n\n");
     try {
-        bool do_test{false};
+        bool do_test{true};
         bool do_p1{false};
         bool do_p2{true};
         if (do_p1) {
@@ -685,12 +689,17 @@ int main(int argc,char* argv[]) {
         }
         if (do_p2) {
             if (do_test) {
-                std::print("\nTEST:{}",test::run_selected_tests(2));
+                std::ifstream in{argv[1]};
+                auto s = in_to_string(in);
+                auto model = parse(2,s);
+                std::print("\nTEST:{}",test::run_selected_tests(2,model));
             }
-            std::ifstream in{argv[1]};
-            auto s = in_to_string(in);
-            auto model = parse(2,s);
-            std::print("\np2:{}",solve_for(2,model));
+            else {
+                std::ifstream in{argv[1]};
+                auto s = in_to_string(in);
+                auto model = parse(2,s);
+                std::print("\np2:{}",solve_for(2,model));
+            }
 
         }
     }

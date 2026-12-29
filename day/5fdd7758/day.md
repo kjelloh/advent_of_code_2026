@@ -125,6 +125,279 @@ BUT - this fails to compute on the large input!
 
 * I realize my to_propagate takes just TOO LONG TIME to run even once over a changed changed tile!
 
+So lets back off again and see what we can tweak to get to a better ground?
+
+* I should profile my solution to see where I spend my time.
+
+  * Do I consume to much memory?
+  * Do I spend to much time?
+
+* I want to gain some knowledge on the general structure of this kind of solution.
+
+  * Can I compare it with solving a Sudoku?
+  * Can I compare it with solving a jig-saw puzzle (with limited set of 6 pieces)? 
+
+
+Claude advices me to first turn on optimizations so I start with a best baseline.
+
+* I made my run-script do a raw compile (no cmake)
+
+  ```sh
+  clang++ -std=c++23 -O2 -g src/day_9.cpp -o build/day_9 && ./build/day_9 "$@"
+  ```
+
+Both Claude and chatGPT then advice me to use macOS Time Profiler.
+
+* GOD!! Sooo complicated, convoluted and CONFUSING?!!
+
+![alt text](image.png)
+
+I do NOT like this?!!
+
+* My app takes 8s to run (part 1)
+* But I see only 4s?
+* And what is the stack trace listing in single ms about?
+* And why is the percentage not summed on top (distributed on sub-entries)?
+
+OK, AGAIN I was disappointed with what is available and how valuable the out-if-the-box information would be?
+
+* I can't trust AI to show me a good choice?
+
+  * I have to question and try to google for an understanding of what others use and why?
+
+* Apple Time Profiler as just super confusing and cumbersome to use.
+
+  * It generates a fle (if I manage to call it correctly)
+  * I can't run twi without deleting previous output?
+  * I open the log-file with the Time Profiler (unclear as it seems to identify the log and open correct app)?
+  * I am presented with a cluttered GUI with conflicting info?
+  * WHERE IS THE INFO I WANT TO SEE?
+  * Confusing what looks like a time-line but only 4s (when my app executed in 8s)?
+  * Confusing tree listing of what looks like a stack trace?
+  * But the times shown are in single ms?
+  * The percentage 100% (top entry) is tied to a time of 7ms?
+  * What does this even mean?
+
+OK, so I am better off just timing my code in code so to speak.
+
+Am I doing too much work somewhere?
+
+```cpp
+    bool P2Test_efficiency(Model const& model) {
+        P1Test tf{};
+        tf.setup();
+        std::print("\nP2Test_efficiency");
+        // Why does to_propagated takes so long?
+        auto timer = start_timer();
+        auto options_grid = to_propagated(model);
+        std::print("\nelapsed:{}",timer.since_started());
+        return true;
+    }
+```
+
+To propagate all singletons (part 1) takes almost 8 s!
+
+```text
+elapsed:7698919583ns
+```
+
+I wonder how many tiles I end up examine (see)?
+
+```cpp
+using seen_t = std::map<vec_t,size_t>; // pos -> seen count
+options_grid_t to_propagated(vec_t pos,options_grid_t options_grid,seen_t& seen) {
+    size_t R = options_grid.size();
+    size_t C = (R>0)?options_grid[0].size():0;
+
+    // Propagate pos
+    std::queue<vec_t> q{};
+    q.push(pos);
+    while (q.size() > 0) {
+        // BFS (FIFO queue)
+        auto current = q.front();
+        q.pop();
+
+        // investigate / track
+        ++seen[current];
+
+        // ...
+
+```
+
+And I updated the test logging.
+
+```cpp
+        // Inspect what we have to deal with?
+        using histogram_t = std::map<size_t,std::vector<vec_t>>;
+        auto to_histogram = [](options_grid_t const& options_grid) -> histogram_t {
+            size_t R = options_grid.size();
+            size_t C = (R>0)?options_grid[0].size():0;
+            histogram_t histogram{};
+            for (uint r=0;r<R;++r) {
+                auto const& row = options_grid[r];
+                for (uint c=0;c<C;++c) {
+                    auto const& option = row[c];
+                    histogram[option.size()].push_back(vec_t{r,c});
+                }
+            }
+            return histogram;
+        };
+        auto base_line = to_histogram(options_grid);
+        for (auto const& entry : base_line) {
+            std::print("\n{}:{}",entry.first,entry.second.size());
+        }
+
+        auto acc_seen = std::accumulate(
+            seen.begin()
+            ,seen.end()
+            ,size_t{}
+            ,[](auto acc, auto const& entry){
+                acc += entry.second;
+                return acc;
+            }
+
+        );
+        std::print("\nseen:{} acc:{} elapsed:{}",seen.size(),acc_seen,elapsed);
+```
+
+And I can now see I visit quite some tiles!
+
+```text
+0:598
+1:17093
+2:1368
+3:466
+6:75
+seen:17093 acc:17233 elapsed:7549316625ns
+```
+
+* One key insight is that we have MANY singletons!
+* And both the net seen and the accumulated seen (revisit count included) are roughly the same
+* So we don't revisit more than we need it seems?
+
+  * Should I worry we even revisit at all?
+  * 233-93 = 140
+  * Suspicious it is the same number as the grid side?!
+  * Is there an off-by-one check somewhere?
+
+Anyhow, visiting 17093 tiles should be done quickly, should it not?
+
+* So where is the additional processing happening?
+
+How does the initial options-grid take to create?
+
+```cpp
+options_grid_t to_options_grid(Model const& model) {
+    options_grid_t options_grid{};
+    size_t R = model.size();
+    size_t C = (R>0)?model[0].size():0;
+    auto timer = start_timer();
+    for (size_t r=0;r<R;++r) {
+        options_grid.push_back({});
+        for (size_t c=0;c<C;++c) {
+            auto candidates = to_possible_shapes(vec_t{r,c},model);
+            options_grid.back().push_back(candidates);
+        }
+    }
+    std::print("\nto_options_grid elapsed:{}",timer.since_started());
+    return options_grid;
+}
+```
+
+No, that goes quickly (0,011 232 000 s)
+
+```text
+P2Test_efficiency
+to_options_grid elapsed:11232000ns
+0:598
+1:17093
+2:1368
+3:466
+6:75
+seen:17093 acc:17233 elapsed:7446660375ns
+```
+
+So where do we spend all the time?!!
+
+* I added a static counter to update in the inner loop for all propagations accumulated.
+
+```cpp
+static size_t loop_count{};
+options_grid_t to_propagated(vec_t pos,options_grid_t options_grid,seen_t& seen) {
+  // ...
+
+    while (q.size() > 0) {
+
+        // ...
+
+        for (auto [dr,dc] : DP) {
+
+            ++loop_count;
+            // ...
+
+```
+
+But this count is also reasonable?
+
+```text
+P2Test_efficiency
+to_options_grid elapsed:11145375ns
+total inner loop count:68932
+0:598
+1:17093
+2:1368
+3:466
+6:75
+seen:17093 acc:17233 elapsed:7485803791ns
+```
+
+Can Claude or chatGPT spot where I spend so much time?
+
+* So Claude suggests it is me copying the options-grid for each call!
+* I need to call 17093 times, each time copying the 140x140 options grid.
+
+  * That makes 17093 * 19600 = around 335 million cells!
+  * 8 s / 335 million gives around 23 ns per cell.
+
+So I need to go back to what I had for part 1 (mutate in place)
+
+* At least I seem to remember that was what I did initially?
+
+So I made all low-level propagate into void returning mutate-in-place functions.
+
+```cpp
+void propagate(vec_t pos,options_grid_t& options_grid,seen_t& seen) {
+  // ...
+
+void propagate(options_grid_t& options_grid,seen_t& seen) {
+    // Propagate singletons
+    auto singletons = pos_with_options_count(1,options_grid);
+    for (auto const& singleton : singletons) {
+        propagate(singleton,options_grid,seen);
+    }
+}
+
+```
+
+And BOY did this make a difference!!
+
+* I now feel STUPID!!
+* But I upgrade my C++ code 'Matrix view'!
+
+```text
+P2Test_efficiency
+to_options_grid elapsed:11759958ns
+total inner loop count:68932
+0:598
+1:17093
+2:1368
+3:466
+6:75
+seen:17093 acc:17233 elapsed:19282666ns
+```
+
+* This is 019 282 666 ns (19 ms).
+
 ## 20261228
 
 So now it is time to refactor my recursion.
