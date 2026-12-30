@@ -230,7 +230,6 @@ options_grid_t to_options_grid(Model const& model) {
     options_grid_t options_grid{};
     size_t R = model.size();
     size_t C = (R>0)?model[0].size():0;
-    auto timer = start_timer();
     for (size_t r=0;r<R;++r) {
         options_grid.push_back({});
         for (size_t c=0;c<C;++c) {
@@ -238,7 +237,6 @@ options_grid_t to_options_grid(Model const& model) {
             options_grid.back().push_back(candidates);
         }
     }
-    std::print("\nto_options_grid elapsed:{}",timer.since_started());
     return options_grid;
 }
 
@@ -367,7 +365,8 @@ options_grid_t to_propagated(Model const& broken,seen_repair_t& seen) {
     return options_grid;
 }
 
-std::optional<std::tuple<vecs_t,bool>> to_path(vec_t at,options_grid_t const& options_grid) {
+using path_descriptor_t = std::tuple<vecs_t,bool>;
+std::optional<path_descriptor_t> to_path(vec_t at,options_grid_t const& options_grid) {
 
     std::deque<vec_t> q{}; // build path in both directions
 
@@ -386,7 +385,7 @@ std::optional<std::tuple<vecs_t,bool>> to_path(vec_t at,options_grid_t const& op
         auto [at,exit_edge] = current;
         auto [r,c] = at;
         auto [dr,dc] = DIR_OF_EDGE[exit_edge];
-        auto entry_edge = ADJACENT_TO[exit_edge];
+        auto next_entry_edge = ADJACENT_TO[exit_edge];
         auto nr = r+dr;
         auto nc = c+dc;        
         auto const& options = options_grid[nr][nc];
@@ -395,14 +394,13 @@ std::optional<std::tuple<vecs_t,bool>> to_path(vec_t at,options_grid_t const& op
 
         auto shape = *options.begin();
         auto shape_edges = EDGES_OF[shape];
-        auto iter = std::ranges::find(shape_edges,entry_edge);
+        auto iter = std::ranges::find(shape_edges,next_entry_edge);
         if (iter == shape_edges.end()) std::runtime_error(
             std::format(
                  "to_path::to_next ERROR - detected constraint violation (unconnected singleton at {}:{})"
                 ,vec_t{nr,nc}
                 ,shape)
         );
-        // 'Other' end
         auto next_exit_edge = (iter == shape_edges.begin())?*std::next(iter):*shape_edges.begin();
         return std::make_tuple(vec_t{nr,nc},next_exit_edge);
     }; // to_next
@@ -428,12 +426,8 @@ std::optional<std::tuple<vecs_t,bool>> to_path(vec_t at,options_grid_t const& op
     } while ((std::get<0>(lhs_walker) != std::get<0>(rhs_walker)));
 
     // assemble result
-    if (q.size()==1) return std::nullopt; // single tile = no path
-    bool is_loop{};
-    if (q.front() == q.back()) {
-        is_loop = true;
-        q.pop_back();
-    }
+    bool is_loop = (q.size() > 1) and ((q.front() == q.back())); 
+    if  (is_loop) q.pop_back();
     vecs_t path{q.begin(),q.end()};
     return std::make_tuple(path,is_loop);
 
@@ -871,6 +865,48 @@ LJLJL----J)"
 
     } // P2Test_to_path
 
+    bool P2Test_to_partitioned(Model const& model) {
+        P1Test tf{};
+        tf.setup();
+        std::print("\nP2Test_to_partitioned");
+
+        auto to_sub_paths = [](Model const& model) {
+            // test path sub_paths
+            seen_repair_t seen{};
+            auto options_grid = to_propagated(model,seen);
+            print(to_model(options_grid));
+            size_t R = options_grid.size();
+            size_t C = (R>0)?options_grid[0].size():0;
+            auto determined = pos_with_options_count(1,options_grid);
+            std::set<vec_t> unvisited{determined.begin(),determined.end()};
+            std::set<path_descriptor_t> sub_paths{};
+            while (unvisited.size()>0) {
+                auto picked = *unvisited.begin();
+                if (auto maybe_path = to_path(picked,options_grid)) {
+                    auto [path,is_loop] = *maybe_path;
+                    sub_paths.insert(*maybe_path);
+                    for (auto pos : path) {
+                        unvisited.erase(pos);
+                    }
+                }
+                else {
+                    std::print("\nERROR: All should be consumed");
+                    break;
+                }
+            }
+            std::print("\npartitions:{}",sub_paths.size());
+            return sub_paths;
+        };
+
+        if (auto sub_paths = to_sub_paths(tf.model[0]);sub_paths.size() != 8) return false;
+        {
+            auto model_sub_paths = to_sub_paths(model);
+            std::print("\nmodel sub paths:{}",model_sub_paths.size());
+
+        }
+
+        return true;
+    }
 
     bool P2Test_attack_undetermined_in(Model const& model) {
         std::print("\nP2Test_attack_undetermined_in");
@@ -893,7 +929,8 @@ LJLJL----J)"
             // if (not P2Test_solve_test_in()) return false;
             // if (not P2Test_efficiency(model)) return false;
             // P2Test_to_path
-            if (not P2Test_to_path()) return false;
+            // if (not P2Test_to_path()) return false;
+            if (not P2Test_to_partitioned(model)) return false;
             // if (not P2Test_attack_undetermined_in(model)) return false;
         }
         return true;      

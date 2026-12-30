@@ -467,6 +467,110 @@ NO - I have done my classic 'mirror' error!
 
 ```
 
+Now I am equipped to partition an options-grid by 'milking' it for paths.
+
+```cpp
+    bool P2Test_to_partitioned(Model const& model) {
+        P1Test tf{};
+        tf.setup();
+        std::print("\nP2Test_to_partitioned");
+
+        {
+            // test path partitions
+            seen_repair_t seen{};
+            auto options_grid = to_propagated(tf.model[0],seen);
+            print(to_model(options_grid));
+            size_t R = options_grid.size();
+            size_t C = (R>0)?options_grid[0].size():0;
+            auto determined = pos_with_options_count(1,options_grid);
+            std::set<vec_t> unvisited{determined.begin(),determined.end()};
+            std::set<path_descriptor_t> partitions{};
+            while (unvisited.size()>0) {
+                auto picked = *unvisited.begin();
+                if (auto maybe_path = to_path(picked,options_grid)) {
+                    auto [path,is_loop] = *maybe_path;
+                    partitions.insert(*maybe_path);
+                    for (auto pos : path) {
+                        unvisited.erase(pos);
+                    }
+                }
+                else {
+                    std::print("\nERROR: All should be consumed");
+                    break;
+                }
+            }
+            std::print("\npartitions:{}",partitions.size());
+
+
+        }
+        return true;
+    }
+
+```
+
+The log seems promising.
+
+```text
+P2Test_to_partitioned
+to_options_grid elapsed:24958ns
+F-7#F7
+L.....
+F..JF.
+L..7..
+F.....
+L-J#LJ
+R:6 x C:6
+ERROR: All should be consumed
+partitions:3
+```
+
+* So it seems I would like to allow for single element paths?
+
+```cpp
+// to_path
+
+    // ...
+
+    // assemble result
+    bool is_loop = (q.size() > 1) and ((q.front() == q.back())); 
+    if  (is_loop) q.pop_back();
+    vecs_t path{q.begin(),q.end()};
+    return std::make_tuple(path,is_loop);
+
+} // to_path
+
+```
+
+Now I get a full partion (including single element paths)
+
+```text
+P2Test_to_partitioned
+to_options_grid elapsed:54208ns
+F-7#F7
+L.....
+F..JF.
+L..7..
+F.....
+L-J#LJ
+R:6 x C:6
+partitions:8
+```
+
+I now extended the test to apply it to input model.
+
+* So I ran it on the real input!
+
+Great news!
+
+```text
+...
+R:140 x C:140
+partitions:816
+model sub paths:816
+```
+
+There are 'only' 816 sub paths!!
+
 ## 20261229
 
 So I have now slept on it and I have some thoughts.
