@@ -173,6 +173,101 @@ So now we are BACK at the problem of NOT pruning on seen guesses.
 * It now SOLVES both examples ok.
 * But it fails to get anywhere on the real input as it keeps trying the same repair over and over.
 
+OK, so NO - I fail to make pruning on seen repairs mak any difference?
+
+* We still have to explore the same guess in new contexts!
+* So pruning only on pos,shape only shortens a single dfs down the permutations.
+* Once we hit a dead end we backtrack, make a new guess and down we go again.
+
+```cpp
+    // ...
+    for (auto candidate : options_grid[r][c]) {
+        std::print("\n{} -> {} ?",picked_pos,candidate);
+        auto semi_repaired = options_grid; // Copy
+        semi_repaired[r][c] = {candidate};
+
+        repair_t repair{picked_pos,candidate};
+        if (seen.contains(repair)) continue;
+        ++seen[repair];
+        
+        if (!propagate(picked_pos,semi_repaired,seen)) {
+            // backtrack
+            seen.erase(repair);
+            continue;
+        }
+
+        if (auto maybe_grid = find_loop(L,semi_repaired,seen)) {
+            std::print(" END!");
+            print(to_model(*maybe_grid));
+            --call_depth;
+            return maybe_grid;
+        }
+        else {
+            // backtrack
+            seen.erase(repair);
+        }
+    }
+    // ...
+```
+
+I added some debugging to see what is going on
+
+```cpp
+static size_t call_depth{};
+std::optional<options_grid_t> find_loop(size_t L,options_grid_t options_grid,seen_repair_t& seen) {
+
+    ++call_depth;
+    std::print("\nfind_loop:{} {}",call_depth,seen.size());
+
+    // --call_depth on every return below...
+```
+
+And it becomes clear we are unable to prune enough.
+
+```text
+...
+find_loop:402 401
+(138, 25) -> - ?
+find_loop:403 402
+(138, 36) -> L ?
+find_loop:404 403
+(138, 71) -> - ?
+find_loop:405 404
+(138, 111) -> L ?
+find_loop:406 405
+(138, 111) -> | ?
+find_loop:406 405
+(138, 71) -> 7 ?
+find_loop:405 404
+(138, 111) -> L ?
+find_loop:406 405
+(138, 111) -> | ?
+find_loop:406 405
+(138, 36) -> | ?
+find_loop:404 403
+(138, 71) -> - ?
+find_loop:405 404
+(138, 111) -> L ?
+find_loop:406 405
+(138, 111) -> | ?
+find_loop:406 405
+(138, 71) -> 7 ?
+find_loop:405 404
+(138, 111) -> L ?
+find_loop:406 405
+(138, 111) -> | ?
+...
+```
+
+* I also don't like how clumsy and cumbersome this design becomes!
+
+  * I have to identify backtracking at several locations.
+
+* My debugging is also cumbersome with having to track the call depth separately.
+
+
+
+
 ## 20261229
 
 So I have now slept on it and I have some thoughts.

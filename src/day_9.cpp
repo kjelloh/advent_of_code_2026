@@ -281,9 +281,10 @@ start_t to_start(Model const& model) {
     return {options_grid,q};
 }
 
-using debug_seen_t = std::map<vec_t,size_t>; // pos -> seen count
+using repair_t = std::tuple<vec_t,char>;
+using seen_repair_t = std::map<repair_t,size_t>; // pos + shape
 static size_t loop_count{};
-bool propagate(vec_t pos,options_grid_t& options_grid,debug_seen_t& seen) {
+bool propagate(vec_t pos,options_grid_t& options_grid,seen_repair_t& seen) {
     if (false) std::print("\npropagate {} seen:{}",pos,seen.size());
     bool result{false};
     size_t R = options_grid.size();
@@ -296,9 +297,6 @@ bool propagate(vec_t pos,options_grid_t& options_grid,debug_seen_t& seen) {
         // BFS (FIFO queue)
         auto current = q.front();
         q.pop();
-
-        // investigate / track
-        ++seen[current];
 
         auto [r,c] = current;
         auto me = options_grid[r][c];
@@ -352,7 +350,7 @@ bool propagate(vec_t pos,options_grid_t& options_grid,debug_seen_t& seen) {
     return result;
 }
 
-bool propagate(options_grid_t& options_grid,debug_seen_t& seen) {
+bool propagate(options_grid_t& options_grid,seen_repair_t& seen) {
     // Propagate singletons
     bool result{false};
     auto singletons = pos_with_options_count(1,options_grid);
@@ -363,7 +361,7 @@ bool propagate(options_grid_t& options_grid,debug_seen_t& seen) {
     return result;
 }
 
-options_grid_t to_propagated(Model const& broken,debug_seen_t& seen) {
+options_grid_t to_propagated(Model const& broken,seen_repair_t& seen) {
     auto options_grid = to_options_grid(broken);
     propagate(options_grid,seen);
     return options_grid;
@@ -420,12 +418,15 @@ size_t loop_length(options_grid_t const& options_grid) {
 } // loop_length
 
 // Recursive find_loop by searching remaining tiles to repair until fully repaired AND a single loop
-std::optional<options_grid_t> find_loop(size_t L,options_grid_t options_grid,debug_seen_t& seen) {
+static size_t call_depth{};
+std::optional<options_grid_t> find_loop(size_t L,options_grid_t options_grid,seen_repair_t& seen) {
 
-    std::print("\nfind_loop:{}",seen.size());
+    ++call_depth;
+    std::print("\nfind_loop:{} {}",call_depth,seen.size());
 
     // There?
     if (loop_length(options_grid) == L) {
+        --call_depth;
         return options_grid; // END!
     }
 
@@ -454,7 +455,10 @@ std::optional<options_grid_t> find_loop(size_t L,options_grid_t options_grid,deb
 
     // Explore?
     auto maybe_pick = smallest_pick_above_1(options_grid);
-    if (not maybe_pick) return std::nullopt; // dead end
+    if (not maybe_pick) {
+        --call_depth;
+        return std::nullopt; // dead end
+    }
 
     auto picked_pos = *maybe_pick;
     auto [r,c] = picked_pos;
@@ -462,18 +466,33 @@ std::optional<options_grid_t> find_loop(size_t L,options_grid_t options_grid,deb
         std::print("\n{} -> {} ?",picked_pos,candidate);
         auto semi_repaired = options_grid; // Copy
         semi_repaired[r][c] = {candidate};
-        if (!propagate(picked_pos,semi_repaired,seen)) continue;
+
+        repair_t repair{picked_pos,candidate};
+        if (seen.contains(repair)) continue;
+        ++seen[repair];
+        
+        if (!propagate(picked_pos,semi_repaired,seen)) {
+            // backtrack
+            seen.erase(repair);
+            continue;
+        }
+
         if (auto maybe_grid = find_loop(L,semi_repaired,seen)) {
             std::print(" END!");
             print(to_model(*maybe_grid));
+            --call_depth;
             return maybe_grid;
         }
+        else {
+            // backtrack
+            seen.erase(repair);
+        }
     }
-
+    --call_depth;
     return std::nullopt;
 } // find_loop
 
-Model to_repaired(Model const& broken,debug_seen_t& seen) {
+Model to_repaired(Model const& broken,seen_repair_t& seen) {
     Model result{};
     std::print("\nto_repaired");
     auto options_grid = to_propagated(broken,seen);
@@ -487,7 +506,7 @@ const Edge START_EDGE{Edge::RIGHT};
 const auto END_POS = START_POS;
 const auto END_EDGE = START_EDGE;
 
-options_grid_t with_repair(vec_t at,char shape,options_grid_t options_grid,debug_seen_t& seen) {
+options_grid_t with_repair(vec_t at,char shape,options_grid_t options_grid,seen_repair_t& seen) {
     auto [r,c] = at;
     options_grid[r][c] = {shape};
     propagate(at,options_grid,seen);
@@ -499,14 +518,14 @@ std::string solve_for(int part,Model broken) {
     std::print("\nsolve_for: {} x {}",broken.size(),broken[0].size());
 
     if (part==1) {
-        debug_seen_t seen{};
+        seen_repair_t seen{};
         auto repaired = to_repaired(broken,seen);
         auto result = to_print_time(repaired);
         answer = std::to_string(result);
     }
     else {
         // part 2
-        debug_seen_t seen{};
+        seen_repair_t seen{};
         auto options_grid = to_propagated(broken,seen);
         size_t R = options_grid.size();
         size_t C = (R>0)?options_grid[0].size():0;
@@ -647,7 +666,7 @@ LJLJL----J)"
         expected[0][2] = '7';
         if (std::print("\n\ntest:intermediate?");to_possible_shapes(to_candidate_edges({0,1},expected)) != shapes_t{'-'}) return false;
 
-        debug_seen_t seen{};
+        seen_repair_t seen{};
         if (std::print("\n\ntest:");to_repaired(tf.model[0],seen) != tf.repaired[0]) return false;
         if (std::print("\n\ntest:");solve_for(1,tf.model[0]) != "290521") return false;
         return true;
@@ -666,7 +685,7 @@ LJLJL----J)"
         P1Test tf{};
         tf.setup();
         // What options are left for example?
-        debug_seen_t seen{};
+        seen_repair_t seen{};
         auto options_grid = to_propagated(tf.model[0],seen);
         print(to_model(options_grid));
         print(options_grid);
@@ -692,7 +711,7 @@ LJLJL----J)"
         std::print("\nP2Test_efficiency");
         // Why does to_propagated takes so long?
         auto timer = start_timer();
-        debug_seen_t seen{};
+        seen_repair_t seen{};
         loop_count = 0;
         auto options_grid = to_propagated(model,seen);
         std::print("\ntotal inner loop count:{}",loop_count);
@@ -780,7 +799,7 @@ int main(int argc,char* argv[]) {
     std::print("\n-------------------------------");
     std::print("\n\n");
     try {
-        bool do_test{true};
+        bool do_test{false};
         bool do_p1{false};
         bool do_p2{true};
         if (do_p1) {
