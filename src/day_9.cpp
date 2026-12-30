@@ -192,7 +192,7 @@ edge_candidates_t to_candidate_edges(vec_t pos,Model const& model) {
 
     }
     edge_candidates_t result{possible,available};
-    // std::print("\nto_candidate_edges: {}",result);
+    if (false) std::print("\nto_candidate_edges: {}",result);
     return result;
 }
 
@@ -213,7 +213,7 @@ shapes_t to_possible_shapes(edge_candidates_t const& edge_candidates) {
             result.insert(shape);
         }
     }
-    // std::print("\nto_possible_shapes:{}",result);
+    if (false) std::print("\nto_possible_shapes:{}",result);
     return result;
 }
 
@@ -242,6 +242,19 @@ options_grid_t to_options_grid(Model const& model) {
     return options_grid;
 }
 
+Model to_model(options_grid_t const& options_grid) {
+    Model result{};
+    for (auto const& row : options_grid) {
+        result.push_back({});
+        for (auto const& options : row) {
+            if (options.size() == 0) result.back().push_back('#');
+            else if (options.size()==1) result.back().push_back(*options.begin());
+            else result.back().push_back('.');
+        }
+    }
+    return result;
+}
+
 using vecs_t = std::vector<vec_t>;
 vecs_t pos_with_options_count(size_t count,options_grid_t const& options_grid) {
     vecs_t result{};
@@ -254,7 +267,7 @@ vecs_t pos_with_options_count(size_t count,options_grid_t const& options_grid) {
             if (options.size() == count) result.push_back(vec_t{r,c});
         }
     }
-    std::print("\npos_with_options_count: {} = {}",count,result.size());
+    if (false) std::print("\npos_with_options_count: {} = {}",count,result.size());
     return result;
 }
 
@@ -271,7 +284,7 @@ start_t to_start(Model const& model) {
 using debug_seen_t = std::map<vec_t,size_t>; // pos -> seen count
 static size_t loop_count{};
 bool propagate(vec_t pos,options_grid_t& options_grid,debug_seen_t& seen) {
-    std::print("\npropagate {} seen:{}",pos,seen.size());
+    if (false) std::print("\npropagate {} seen:{}",pos,seen.size());
     bool result{false};
     size_t R = options_grid.size();
     size_t C = (R>0)?options_grid[0].size():0;
@@ -409,8 +422,7 @@ size_t loop_length(options_grid_t const& options_grid) {
 // Recursive find_loop by searching remaining tiles to repair until fully repaired AND a single loop
 std::optional<options_grid_t> find_loop(size_t L,options_grid_t options_grid,debug_seen_t& seen) {
 
-    // viable?
-    if (!propagate(options_grid,seen)) return std::nullopt;
+    std::print("\nfind_loop:{}",seen.size());
 
     // There?
     if (loop_length(options_grid) == L) {
@@ -450,27 +462,16 @@ std::optional<options_grid_t> find_loop(size_t L,options_grid_t options_grid,deb
         std::print("\n{} -> {} ?",picked_pos,candidate);
         auto semi_repaired = options_grid; // Copy
         semi_repaired[r][c] = {candidate};
-        if (find_loop(L,semi_repaired,seen)) {
+        if (!propagate(picked_pos,semi_repaired,seen)) continue;
+        if (auto maybe_grid = find_loop(L,semi_repaired,seen)) {
             std::print(" END!");
-            return semi_repaired;
+            print(to_model(*maybe_grid));
+            return maybe_grid;
         }
     }
 
     return std::nullopt;
 } // find_loop
-
-Model to_model(options_grid_t const& options_grid) {
-    Model result{};
-    for (auto const& row : options_grid) {
-        result.push_back({});
-        for (auto const& options : row) {
-            if (options.size() == 0) result.back().push_back('#');
-            else if (options.size()==1) result.back().push_back(*options.begin());
-            else result.back().push_back('.');
-        }
-    }
-    return result;
-}
 
 Model to_repaired(Model const& broken,debug_seen_t& seen) {
     Model result{};
@@ -505,49 +506,6 @@ std::string solve_for(int part,Model broken) {
     }
     else {
         // part 2
-        debug_seen_t seen{};
-        auto options_grid = to_propagated(broken,seen);
-        // Inspect what we have to deal with?
-        using histogram_t = std::map<size_t,std::vector<vec_t>>; // options count -> positions
-        auto to_histogram = [](options_grid_t const& options_grid) -> histogram_t {
-            size_t R = options_grid.size();
-            size_t C = (R>0)?options_grid[0].size():0;
-            histogram_t histogram{};
-            for (uint r=0;r<R;++r) {
-                auto const& row = options_grid[r];
-                for (uint c=0;c<C;++c) {
-                    auto const& option = row[c];
-                    histogram[option.size()].push_back(vec_t{r,c});
-                }
-            }
-            return histogram;
-        };
-        auto base_line = to_histogram(options_grid);
-        for (auto const& entry : base_line) {
-            std::print("\n{}:{}",entry.first,entry.second.size());
-        }
-        // Investigate how interdependent the tiles are?
-        std::vector<histogram_t> histograms{};
-        for (auto pos : base_line[2]) {
-            auto [r,c] = pos;
-            auto const& options = options_grid[r][c];
-            auto propagated = with_repair(pos,*options.begin(),options_grid,seen);
-            histograms.push_back(to_histogram(propagated));
-        }
-        auto count = [](histogram_t const& histogram,size_t size) -> int64_t {
-            auto iter = histogram.find(size);
-            return (iter != histogram.end())?iter->second.size():0;
-        };
-        std::map<size_t,std::map<int64_t,size_t>> diffs{};
-        for (auto& histogram : histograms) {
-            for (uint i=0;i<=6;++i) {
-                auto diff = count(histogram,i) - count(base_line,i);
-                if (diff!=0) ++diffs[i][diff];
-            }
-        }
-        for (auto const& diff : diffs) {
-            std::print("\n{}",diff);
-        }
     }
 
     std::print("\nanswer:{}",answer);
@@ -802,8 +760,8 @@ LJLJL----J)"
         }
         if (part == 2) {
             // if (not P2Test_test_driven_dev()) return false;
-            // if (not P2Test_solve_test_in()) return false;
-            if (not P2Test_efficiency(model)) return false;
+            if (not P2Test_solve_test_in()) return false;
+            // if (not P2Test_efficiency(model)) return false;
 
         }
         return true;      

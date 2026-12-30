@@ -74,6 +74,87 @@ bool propagate(options_grid_t& options_grid,debug_seen_t& seen) {
 }
 ```
 
+So now we are back with quite a few remaining tiles to repair.
+
+```text
+P2Test_efficiency
+to_options_grid elapsed:11990583ns
+total inner loop count:68932
+0:598
+1:17093
+2:1368
+3:466
+6:75
+(1, {1: 56, 2: 164, 3: 93, 4: 550, 5: 60, 6: 107, 7: 49, 8: 75, 9: 47, 10: 17, 11: 27, 12: 27, 13: 19, 14: 5, 15: 20, 16: 8, 17: 10, 18: 3, 19: 14, 20: 2, 21: 4, 23: 9, 26: 2})
+(2, {-17: 1, -16: 2, -15: 5, -14: 12, -13: 5, -12: 3, -11: 16, -10: 24, -9: 22, -8: 71, -7: 19, -6: 35, -5: 65, -4: 548, -3: 49, -2: 168, -1: 98, 1: 37, 2: 5, 3: 3})
+(3, {-12: 6, -10: 6, -8: 29, -6: 55, -4: 162, -2: 444, 2: 21})
+(6, {-3: 8, -2: 68, -1: 272})
+seen:18865 acc:24813 elapsed:18549291ns
+```
+
+Just a quick check - Does my solution work now?
+
+Well, It actually now finds a solution for the example!
+
+```cpp
+    for (auto candidate : options_grid[r][c]) {
+        std::print("\n{} -> {} ?",picked_pos,candidate);
+        auto semi_repaired = options_grid; // Copy
+        semi_repaired[r][c] = {candidate};
+        if (!propagate(picked_pos,semi_repaired,seen)) continue;
+        if (find_loop(L,semi_repaired,seen)) {
+            std::print(" END!");
+            print(to_model(semi_repaired));
+            return semi_repaired;
+        }
+    }
+```
+
+```text
+find_loop:34 END!
+F-7#F7
+L7|FJ|
+FJLJFJ
+L7F7L7
+FJ|L7|
+L-J#LJ
+```
+
+BUT it fails to propagate up the call stack?
+
+```text
+find_loop:34 END!
+F-7#F7
+L7|FJ|
+FJLJFJ
+L7F7L7
+FJ|L7|
+L-J#LJ
+R:6 x C:6 END!
+F-7#F7
+L7|FJ|
+FJLJFJ
+L..7L7
+F..L7|
+L-J#LJ
+R:6 x C:6 END!
+F-7#F7
+L7....
+FJ.JF.
+L..7..
+F.....
+L-J#LJ
+R:6 x C:6
+to_print_time:310574
+```
+
+Where do I backtrack on the actual solved grid?
+
+DARN! I forgot that I recurse on a COPY.
+
+* So I need to return the actual solution, not the one I passed down!
+
+
 
 ## 20261229
 
