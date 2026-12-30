@@ -376,6 +376,97 @@ std::optional<std::tuple<vecs_t,bool>> to_path(vec_t at,options_grid_t const& op
 
 ```
 
+ANd it WORKED on first try!!
+
+```cpp
+    bool P2Test_to_path() {
+        P1Test tf{};
+        tf.setup();
+        std::print("\nP2Test_to_path");
+        auto test = [&tf](uint ix,size_t expected) -> bool {
+            print(tf.repaired[ix]);
+            auto solved = to_options_grid(tf.repaired[ix]);
+            auto maybe_path = to_path({0,0},solved);
+            if (!maybe_path) return false;
+            auto [path,is_loop] = *maybe_path;
+            std::print("\n{} {}",is_loop,path);
+            return (path.size() == expected);
+        };
+        
+        if (not test(2,8)) return false;
+        if (not test(3,34)) return false;
+        if (not test(4,98)) return false;
+
+        return true;
+
+    } // P2Test_to_path
+```
+
+* Holy moses!
+
+I adjusted it though to NOT include the same pos at start and end for loops.
+
+```cpp
+std::optional<std::tuple<vecs_t,bool>> to_path(vec_t at,options_grid_t const& options_grid) {
+
+    // ... magic ...
+
+    bool is_loop{};
+    if (q.front() == q.back()) {
+        is_loop = true;
+        q.pop_back();
+    }
+    vecs_t path{q.begin(),q.end()};
+    return std::make_tuple(path,is_loop);
+} // to_path
+
+```
+
+I ran this by Claude and it thought I had a bug.
+
+* It says I check unconnected tile to late.
+* That is, I check if the entry edge exists.
+* But the thing is if it is a singleton it MUST connect?
+
+  * Otherwise we have allowed an invalid repair?!
+
+NO - I have done my classic 'mirror' error!
+
+* I started the design so the q contains 'already walked' positions.
+* So when I start I have already walked start.
+* Thus to_next must walk ADJACENT tile (if possible)
+
+  * And adjacent tile may be undetermined and to_next shall them nullopt.
+
+```cpp
+    // Helper - walks adjacent shape is possible
+    auto to_next = [&options_grid](walker_t current) -> std::optional<walker_t> {
+        auto [at,exit_edge] = current;
+        auto [r,c] = at;
+        auto [dr,dc] = DIR_OF_EDGE[exit_edge];
+        auto entry_edge = ADJACENT_TO[exit_edge];
+        auto nr = r+dr;
+        auto nc = c+dc;        
+        auto const& options = options_grid[nr][nc];
+
+        if (options.size()!=1) return std::nullopt; // can't walk into undetermined
+
+        auto shape = *options.begin();
+        auto shape_edges = EDGES_OF[shape];
+        auto iter = std::ranges::find(shape_edges,entry_edge);
+        if (iter == shape_edges.end()) std::runtime_error(
+            std::format(
+                 "to_path::to_next ERROR - detected constraint violation (unconnected singleton at {}:{})"
+                ,vec_t{nr,nc}
+                ,shape)
+        );
+        // 'Other' end
+        auto next_exit_edge = (iter == shape_edges.begin())?*std::next(iter):*shape_edges.begin();
+        return std::make_tuple(vec_t{nr,nc},next_exit_edge);
+    }; // to_next
+
+```
+
 ## 20261229
 
 So I have now slept on it and I have some thoughts.

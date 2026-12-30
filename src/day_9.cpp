@@ -379,27 +379,32 @@ std::optional<std::tuple<vecs_t,bool>> to_path(vec_t at,options_grid_t const& op
     auto shape = *option.begin();
     auto edges = EDGES_OF[shape];
 
-    using walker_t = std::tuple<vec_t,Edge>;
+    using walker_t = std::tuple<vec_t,Edge>; // pos + exit edge
 
-    // Helper - walks from entry_edge to 'other end' of shape at pos
+    // Helper - walks adjacent shape is possible
     auto to_next = [&options_grid](walker_t current) -> std::optional<walker_t> {
-        auto [at,entry_edge] = current;
+        auto [at,exit_edge] = current;
         auto [r,c] = at;
-        auto const& options = options_grid[r][c];
+        auto [dr,dc] = DIR_OF_EDGE[exit_edge];
+        auto entry_edge = ADJACENT_TO[exit_edge];
+        auto nr = r+dr;
+        auto nc = c+dc;        
+        auto const& options = options_grid[nr][nc];
 
-        if (options.size()!=1) return std::nullopt; // end of determined
+        if (options.size()!=1) return std::nullopt; // can't walk into undetermined
 
         auto shape = *options.begin();
         auto shape_edges = EDGES_OF[shape];
         auto iter = std::ranges::find(shape_edges,entry_edge);
-        if (iter == shape_edges.end()) return std::nullopt; // dead end
+        if (iter == shape_edges.end()) std::runtime_error(
+            std::format(
+                 "to_path::to_next ERROR - detected constraint violation (unconnected singleton at {}:{})"
+                ,vec_t{nr,nc}
+                ,shape)
+        );
         // 'Other' end
-        auto exit_edge = (iter == shape_edges.begin())?*std::next(iter):*shape_edges.begin();
-        auto [dr,dc] = DIR_OF_EDGE[exit_edge];
-        auto next_edge = ADJACENT_TO[exit_edge];
-        auto nr = r+dr;
-        auto nc = c+dc;        
-        return std::make_tuple(vec_t{nr,nc},next_edge);
+        auto next_exit_edge = (iter == shape_edges.begin())?*std::next(iter):*shape_edges.begin();
+        return std::make_tuple(vec_t{nr,nc},next_exit_edge);
     }; // to_next
 
     walker_t lhs_walker{at,*edges.begin()};
