@@ -367,6 +367,74 @@ options_grid_t to_propagated(Model const& broken,seen_repair_t& seen) {
     return options_grid;
 }
 
+std::optional<std::tuple<vecs_t,bool>> to_path(vec_t at,options_grid_t const& options_grid) {
+
+    std::deque<vec_t> q{}; // build path in both directions
+
+    auto [r,c] = at;
+    auto const& option = options_grid[r][c];
+
+    if (option.size() != 1) return std::nullopt; // not even a start
+
+    auto shape = *option.begin();
+    auto edges = EDGES_OF[shape];
+
+    using walker_t = std::tuple<vec_t,Edge>;
+
+    // Helper - walks from entry_edge to 'other end' of shape at pos
+    auto to_next = [&options_grid](walker_t current) -> std::optional<walker_t> {
+        auto [at,entry_edge] = current;
+        auto [r,c] = at;
+        auto const& options = options_grid[r][c];
+
+        if (options.size()!=1) return std::nullopt; // end of determined
+
+        auto shape = *options.begin();
+        auto shape_edges = EDGES_OF[shape];
+        auto iter = std::ranges::find(shape_edges,entry_edge);
+        if (iter == shape_edges.end()) return std::nullopt; // dead end
+        // 'Other' end
+        auto exit_edge = (iter == shape_edges.begin())?*std::next(iter):*shape_edges.begin();
+        auto [dr,dc] = DIR_OF_EDGE[exit_edge];
+        auto next_edge = ADJACENT_TO[exit_edge];
+        auto nr = r+dr;
+        auto nc = c+dc;        
+        return std::make_tuple(vec_t{nr,nc},next_edge);
+    }; // to_next
+
+    walker_t lhs_walker{at,*edges.begin()};
+    walker_t rhs_walker{at,*edges.rbegin()};
+
+    q.push_back(at);
+    do  {
+        auto maybe_next_lhs = to_next(lhs_walker);
+        auto maybe_next_rhs = to_next(rhs_walker);
+
+        if (!maybe_next_lhs and !maybe_next_rhs) break; // exhausted
+
+        if (maybe_next_lhs) {
+            lhs_walker = *maybe_next_lhs;
+            q.push_front(std::get<0>(lhs_walker));
+        }
+        if (maybe_next_rhs) {
+            rhs_walker = *maybe_next_rhs;
+            q.push_back(std::get<0>(rhs_walker));
+        }
+    } while ((std::get<0>(lhs_walker) != std::get<0>(rhs_walker)));
+
+    // assemble result
+    if (q.size()==1) return std::nullopt; // single tile = no path
+    bool is_loop{};
+    if (q.front() == q.back()) {
+        is_loop = true;
+        q.pop_back();
+    }
+    vecs_t path{q.begin(),q.end()};
+    return std::make_tuple(path,is_loop);
+
+} // to_path
+
+
 size_t loop_length(options_grid_t const& options_grid) {
     size_t result{};
 
@@ -542,11 +610,12 @@ std::string solve_for(int part,Model broken) {
             auto repaired = to_model(*maybe_grid);
             auto result = to_print_time(repaired);
             print(repaired);
+            answer = std::to_string(result);
             std::print("\nanswer:{}",result);
         }
     }
 
-    std::print("\nanswer:{}",answer);
+    std::print("\np{} answer:{}",part,answer);
     return answer;
 }
 
@@ -698,11 +767,13 @@ LJLJL----J)"
         std::print("\nP2Test_solve_test_in");
         {
             auto answer = solve_for(2,tf.model[0]);
+            if (answer != "662985") return false;
         }
         {
             auto answer = solve_for(2,tf.model[1]);
+            if (answer != "2663193") return false;
         }
-        return false;
+        return true;
     }
 
     bool P2Test_efficiency(Model const& model) {
@@ -773,6 +844,36 @@ LJLJL----J)"
         return true;
     }
 
+    bool P2Test_to_path() {
+        P1Test tf{};
+        tf.setup();
+        std::print("\nP2Test_to_path");
+        auto test = [&tf](uint ix,size_t expected) -> bool {
+            print(tf.repaired[ix]);
+            auto solved = to_options_grid(tf.repaired[ix]);
+            auto maybe_path = to_path({0,0},solved);
+            if (!maybe_path) return false;
+            auto [path,is_loop] = *maybe_path;
+            std::print("\n{} {}",is_loop,path);
+            return (path.size() == expected);
+        };
+        
+        if (not test(2,8)) return false;
+        if (not test(3,34)) return false;
+        if (not test(4,98)) return false;
+
+        return true;
+
+    } // P2Test_to_path
+
+
+    bool P2Test_attack_undetermined_in(Model const& model) {
+        std::print("\nP2Test_attack_undetermined_in");
+        seen_repair_t seen{};
+        auto options_grid = to_propagated(model,seen);
+        return true;
+    }
+
     bool run_selected_tests(int part,Model const& model = Model{}) {
 
         if (part == 1) {
@@ -784,9 +885,11 @@ LJLJL----J)"
         }
         if (part == 2) {
             // if (not P2Test_test_driven_dev()) return false;
-            if (not P2Test_solve_test_in()) return false;
+            // if (not P2Test_solve_test_in()) return false;
             // if (not P2Test_efficiency(model)) return false;
-
+            // P2Test_to_path
+            if (not P2Test_to_path()) return false;
+            // if (not P2Test_attack_undetermined_in(model)) return false;
         }
         return true;      
     }
@@ -799,7 +902,7 @@ int main(int argc,char* argv[]) {
     std::print("\n-------------------------------");
     std::print("\n\n");
     try {
-        bool do_test{false};
+        bool do_test{true};
         bool do_p1{false};
         bool do_p2{true};
         if (do_p1) {

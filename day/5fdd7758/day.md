@@ -265,8 +265,116 @@ find_loop:406 405
 
 * My debugging is also cumbersome with having to track the call depth separately.
 
+No, I now want to explore the idea I actually had!
 
+```text
+P2Test_efficiency
+to_options_grid elapsed:11990583ns
+total inner loop count:68932
+0:598
+1:17093
+2:1368
+3:466
+6:75
+(1, {1: 56, 2: 164, 3: 93, 4: 550, 5: 60, 6: 107, 7: 49, 8: 75, 9: 47, 10: 17, 11: 27, 12: 27, 13: 19, 14: 5, 15: 20, 16: 8, 17: 10, 18: 3, 19: 14, 20: 2, 21: 4, 23: 9, 26: 2})
+(2, {-17: 1, -16: 2, -15: 5, -14: 12, -13: 5, -12: 3, -11: 16, -10: 24, -9: 22, -8: 71, -7: 19, -6: 35, -5: 65, -4: 548, -3: 49, -2: 168, -1: 98, 1: 37, 2: 5, 3: 3})
+(3, {-12: 6, -10: 6, -8: 29, -6: 55, -4: 162, -2: 444, 2: 21})
+(6, {-3: 8, -2: 68, -1: 272})
+seen:18865 acc:24813 elapsed:18549291ns
+```
 
+* We should have 17093 already connected into N disjoint paths!
+* And we have at most 2x1368 + 3x466 + 6x76 picks to connect them. 
+* Only, many, many of them just lead to nowhere!
+
+How can we leverage this?
+
+First I wonder if we can discover two facts.
+
+* How many breaks are there to the already connected?
+* And how large are the islands of unconnected tiles?
+
+I started on a to_path function but this was not so easy as I imagined?
+
+* I want to 'walk' in both directions.
+* So ite seems I want an lhs and rhs that sets off along the path backwards and forwards?
+* The 'backward' inserts to the path in the front.
+* The 'forward' inserts to the path at the end.
+* I shall exhaust both backward and forward.
+* And it shall detect backward and forward joining (found a loop).
+
+So I imagine I want to return the path plus a flag telling if it was a loop or not?
+
+* I suppose a loop can also be detected with *begin() == *rbegin()?
+* But maybe it is more convenient to have the flag served ready to consume by the caller? 
+
+I came up with this to_path (GOD how fiddly this puzzle is!)
+
+```cpp
+std::optional<std::tuple<vecs_t,bool>> to_path(vec_t at,options_grid_t const& options_grid) {
+
+    std::deque<vec_t> q{}; // build path in both directions
+
+    auto [r,c] = at;
+    auto const& option = options_grid[r][c];
+
+    if (option.size() != 1) return std::nullopt; // not even a start
+
+    auto shape = *option.begin();
+    auto edges = EDGES_OF[shape];
+
+    using walker_t = std::tuple<vec_t,Edge>;
+
+    // Helper - walks from entry_edge to 'other end' of shape at pos
+    auto to_next = [&options_grid](walker_t current) -> std::optional<walker_t> {
+        auto [at,entry_edge] = current;
+        auto [r,c] = at;
+        auto const& options = options_grid[r][c];
+
+        if (options.size()!=1) return std::nullopt; // end of determined
+
+        auto shape = *options.begin();
+        auto shape_edges = EDGES_OF[shape];
+        auto iter = std::ranges::find(shape_edges,entry_edge);
+        if (iter == shape_edges.end()) return std::nullopt; // dead end
+        // 'Other' end
+        auto exit_edge = (iter == shape_edges.begin())?*std::next(iter):*shape_edges.begin();
+        auto [dr,dc] = DIR_OF_EDGE[exit_edge];
+        auto next_edge = ADJACENT_TO[exit_edge];
+        auto nr = r+dr;
+        auto nc = c+dc;        
+        return std::make_tuple(vec_t{nr,nc},next_edge);
+    }; // to_next
+
+    walker_t lhs_walker{at,*edges.begin()};
+    walker_t rhs_walker{at,*edges.rbegin()};
+
+    q.push_back(at);
+    do  {
+        auto maybe_next_lhs = to_next(lhs_walker);
+        auto maybe_next_rhs = to_next(rhs_walker);
+
+        if (!maybe_next_lhs and !maybe_next_rhs) break; // exhausted
+
+        if (maybe_next_lhs) {
+            lhs_walker = *maybe_next_lhs;
+            q.push_front(std::get<0>(lhs_walker));
+        }
+        if (maybe_next_rhs) {
+            rhs_walker = *maybe_next_rhs;
+            q.push_back(std::get<0>(rhs_walker));
+        }
+    } while ((std::get<0>(lhs_walker) != std::get<0>(rhs_walker)));
+
+    // assemble result
+    if (q.size()==1) return std::nullopt; // single tile = no path
+    vecs_t path{q.begin(),q.end()};
+    bool is_loop = path[0] == path.back();
+    return std::make_tuple(path,is_loop);
+
+} // to_path
+
+```
 
 ## 20261229
 
