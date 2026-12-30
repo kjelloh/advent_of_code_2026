@@ -254,6 +254,7 @@ vecs_t pos_with_options_count(size_t count,options_grid_t const& options_grid) {
             if (options.size() == count) result.push_back(vec_t{r,c});
         }
     }
+    std::print("\npos_with_options_count: {} = {}",count,result.size());
     return result;
 }
 
@@ -270,6 +271,7 @@ start_t to_start(Model const& model) {
 using debug_seen_t = std::map<vec_t,size_t>; // pos -> seen count
 static size_t loop_count{};
 bool propagate(vec_t pos,options_grid_t& options_grid,debug_seen_t& seen) {
+    std::print("\npropagate {} seen:{}",pos,seen.size());
     bool result{false};
     size_t R = options_grid.size();
     size_t C = (R>0)?options_grid[0].size():0;
@@ -342,7 +344,8 @@ bool propagate(options_grid_t& options_grid,debug_seen_t& seen) {
     bool result{false};
     auto singletons = pos_with_options_count(1,options_grid);
     for (auto const& singleton : singletons) {
-        result = result or propagate(singleton,options_grid,seen);
+        bool did_propagate = propagate(singleton,options_grid,seen);
+        result = result or did_propagate;
     }
     return result;
 }
@@ -751,6 +754,28 @@ LJLJL----J)"
         for (auto const& entry : base_line) {
             std::print("\n{}:{}",entry.first,entry.second.size());
         }
+        // Investigate how interdependent the tiles are?
+        std::vector<histogram_t> histograms{};
+        for (auto pos : base_line[2]) {
+            auto [r,c] = pos;
+            auto const& options = options_grid[r][c];
+            auto propagated = with_repair(pos,*options.begin(),options_grid,seen);
+            histograms.push_back(to_histogram(propagated));
+        }
+        auto count = [](histogram_t const& histogram,size_t size) -> int64_t {
+            auto iter = histogram.find(size);
+            return (iter != histogram.end())?iter->second.size():0;
+        };
+        std::map<size_t,std::map<int64_t,size_t>> diffs{};
+        for (auto& histogram : histograms) {
+            for (uint i=0;i<=6;++i) {
+                auto diff = count(histogram,i) - count(base_line,i);
+                if (diff!=0) ++diffs[i][diff];
+            }
+        }
+        for (auto const& diff : diffs) {
+            std::print("\n{}",diff);
+        }
 
         auto acc_seen = std::accumulate(
             seen.begin()
@@ -777,8 +802,8 @@ LJLJL----J)"
         }
         if (part == 2) {
             // if (not P2Test_test_driven_dev()) return false;
-            if (not P2Test_solve_test_in()) return false;
-            // if (not P2Test_efficiency(model)) return false;
+            // if (not P2Test_solve_test_in()) return false;
+            if (not P2Test_efficiency(model)) return false;
 
         }
         return true;      

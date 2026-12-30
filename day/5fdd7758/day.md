@@ -2,6 +2,79 @@
 
 {% raw %}
 
+## 20261230
+
+I now have yet another approach to this puzzle!
+
+* Look at the undetermined tiles!
+* Look at how they are interdependent.
+
+```text
+P2Test_efficiency
+to_options_grid elapsed:12229167ns
+total inner loop count:4
+0:598
+1:10282
+2:2576
+3:4400
+6:1744
+(1, {1: 1107, 2: 501, 3: 379, 4: 204, 5: 108, 6: 87, 7: 66, 8: 43, 9: 16, 10: 18, 11: 24, 12: 9, 13: 5, 15: 1, 16: 4, 18: 3, 24: 1})
+(2, {-8: 1, -7: 1, -6: 9, -5: 19, -4: 57, -3: 148, -2: 276, -1: 917, 1: 323, 2: 35, 3: 4})
+(3, {-13: 1, -12: 3, -11: 2, -10: 3, -9: 5, -8: 20, -7: 19, -6: 39, -5: 75, -4: 115, -3: 187, -2: 489, -1: 486, 1: 242, 2: 318})
+(6, {-9: 1, -6: 1, -5: 2, -4: 20, -3: 65, -2: 499, -1: 995})
+seen:4245 acc:6849 elapsed:12542625ns
+```
+
+Oh NO! My code is broken?
+
+* I used to get a much more collapsed initial options grid?
+* We have only seen 4245 when we should have seen at least ALL singletons?
+
+DARN!
+
+```cpp
+    for (auto const& singleton : singletons) {
+        std::print(" ! ");
+        result = result or propagate(singleton,options_grid,seen);
+    }
+```
+
+See it?
+
+* The compiler optimizes this code so that if result is true there is NO NEED to call propagate!!
+
+*SIGH* - I still loos my C++ matrix vision again and again!
+
+If I do 'or equals' operator I will get propagate called for all iterations.
+
+```cpp
+    for (auto const& singleton : singletons) {
+        result |= propagate(singleton,options_grid,seen);
+    }
+```
+
+I don't fully understand why the second one does not short-cut the call to propagate when result is true? 
+
+* AHA! operator '|=' is bitwise in-place or-ing!
+* And it is NOT the same as boolean '||' or-ing.
+* Also - C++ REQUIRES the expression to be short-circuited!
+
+I think the wise thing to do is to make result update and call separate (to avoid confusion)
+
+```cpp
+bool propagate(options_grid_t& options_grid,debug_seen_t& seen) {
+    // Propagate singletons
+    bool result{false};
+    auto singletons = pos_with_options_count(1,options_grid);
+    for (auto const& singleton : singletons) {
+        bool did_propagate = propagate(singleton,options_grid,seen);
+        result = result or did_propagate;
+    }
+    return result;
+}
+```
+
+
 ## 20261229
 
 So I have now slept on it and I have some thoughts.
