@@ -506,6 +506,25 @@ std::string solve_for(int part,Model broken) {
     }
     else {
         // part 2
+        debug_seen_t seen{};
+        auto options_grid = to_propagated(broken,seen);
+        size_t R = options_grid.size();
+        size_t C = (R>0)?options_grid[0].size():0;
+        // Find first singleton and shape count (path length)
+        size_t path_length{}; 
+        for (uint r=0;r<R;++r) {
+            auto const& row = options_grid[r];
+            for (uint c=0;c<C;++c) {
+                auto const& option = row[c];
+                if (option.size() > 0) ++ path_length;
+            }
+        }
+        if (auto maybe_grid = find_loop(path_length,options_grid,seen)) {
+            auto repaired = to_model(*maybe_grid);
+            auto result = to_print_time(repaired);
+            print(repaired);
+            std::print("\nanswer:{}",result);
+        }
     }
 
     std::print("\nanswer:{}",answer);
@@ -658,25 +677,11 @@ LJLJL----J)"
         P1Test tf{};
         tf.setup();
         std::print("\nP2Test_solve_test_in");
-        debug_seen_t seen{};
-        auto options_grid = to_propagated(tf.model[0],seen);
-        size_t R = options_grid.size();
-        size_t C = (R>0)?options_grid[0].size():0;
-        // Find first singleton and shape count (path length)
-        size_t path_length{}; 
-        for (uint r=0;r<R;++r) {
-            auto const& row = options_grid[r];
-            for (uint c=0;c<C;++c) {
-                auto const& option = row[c];
-                if (option.size() > 0) ++ path_length;
-            }
+        {
+            auto answer = solve_for(2,tf.model[0]);
         }
-        if (auto maybe_grid = find_loop(path_length,options_grid,seen)) {
-            auto repaired = to_model(*maybe_grid);
-            auto result = to_print_time(repaired);
-            print(repaired);
-            std::print("\nanswer:{}",result);
-            return (result == 2663193);
+        {
+            auto answer = solve_for(2,tf.model[1]);
         }
         return false;
     }

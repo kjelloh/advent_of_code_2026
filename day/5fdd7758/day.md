@@ -154,7 +154,24 @@ DARN! I forgot that I recurse on a COPY.
 
 * So I need to return the actual solution, not the one I passed down!
 
+```cpp
+    for (auto candidate : options_grid[r][c]) {
+        std::print("\n{} -> {} ?",picked_pos,candidate);
+        auto semi_repaired = options_grid; // Copy
+        semi_repaired[r][c] = {candidate};
+        if (!propagate(picked_pos,semi_repaired,seen)) continue;
+        if (auto maybe_grid = find_loop(L,semi_repaired,seen)) {
+            std::print(" END!");
+            print(to_model(*maybe_grid));
+            return maybe_grid;
+        }
+    }
+```
 
+So now we are BACK at the problem of NOT pruning on seen guesses.
+
+* It now SOLVES both examples ok.
+* But it fails to get anywhere on the real input as it keeps trying the same repair over and over.
 
 ## 20261229
 
