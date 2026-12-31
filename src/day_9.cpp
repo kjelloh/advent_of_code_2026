@@ -863,6 +863,10 @@ LJLJL----J)"
             std::print("\nmodel sub paths:{}",grid_sub_paths.size());
         }
 
+        auto to_undetermined_island = [](vec_t at,options_grid_t const& options_grid) -> vecs_t{
+            return {};
+        };
+
         {
             // Find islands of undetermined tiles
             std::set<vec_t> undetermineds{};
@@ -872,6 +876,17 @@ LJLJL----J)"
                 std::print("\nundetermined {}:{} acc:{}",i,undetermined.size(),undetermineds.size());
             }
             std::print("\nundetermineds:{}",undetermineds.size());
+            using islands_t = std::set<vecs_t>;
+            islands_t islands{};
+            while (undetermineds.size()>0) {
+                vec_t at = *undetermineds.begin();
+                auto island = to_undetermined_island(at,options_grid);
+                islands.insert(island);
+                for (auto pos : island) {
+                    undetermineds.erase(pos);
+                }
+                break; // until to_undetermined_island to prevent eternal loop
+            }
         }
 
         return true;
