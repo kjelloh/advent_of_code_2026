@@ -181,6 +181,128 @@ So I now designed a prototype.
 
 * Where I imagine to_undetermined_island could be some form of flood fill?
 
+So how di we write a flood fill again?
+
+```cpp
+        auto to_undetermined_island = [](vec_t at,options_grid_t const& options_grid) -> vecs_t {
+            size_t R = options_grid.size();
+            size_t C = (R>0)?options_grid[0].size():0;
+            std::set<vec_t> seen{};
+            std::queue<vec_t> frontier{};
+            frontier.push(at);
+
+            while (frontier.size()>0) {
+                auto current = frontier.front();
+                frontier.pop();
+                auto [r,c] = current;
+                auto const& options = options_grid[r][c];
+
+                if (options.size() <= 1) continue; // guard against invalid start
+
+                seen.insert(current);
+
+                for (auto [dr,dc] : DP) {
+                    auto nr = r+dr;
+                    auto nc = c+dc;
+
+                    if ((nr < 0) or (nc<0) or (nr>=R) or (nc>=C)) continue;
+
+                    vec_t neighbor_pos{nr,nc};
+                    if (seen.contains(neighbor_pos)) continue;
+                    auto neighbor_options = options_grid[nr][nc];
+                    if (neighbor_options.size() <= 1) continue;
+                    frontier.push(neighbor_pos);
+                }
+            }
+
+            return {seen.begin(),seen.end()};
+        };
+
+```
+
+* It seems to do its job on the first try?!!
+
+```cpp
+            // Find islands of undetermined tiles
+            std::set<vec_t> undetermineds{};
+            for (uint i=2;i<=6; ++i) {
+                auto undetermined = pos_with_options_count(i,options_grid);
+                undetermineds.insert(undetermined.begin(),undetermined.end());
+            }
+            std::print("\nundetermineds:{}",undetermineds.size());
+            using islands_t = std::set<vecs_t>;
+            islands_t islands{};
+            while (undetermineds.size()>0) {
+                vec_t at = *undetermineds.begin();
+                auto island = to_undetermined_island(at,options_grid);
+                std::print("\nat:{} island:{}",at,island.size());
+                islands.insert(island);
+                for (auto pos : island) {
+                    undetermineds.erase(pos);
+                }
+                // break; // until to_undetermined_island to prevent eternal loop
+            }
+            std::print("\nislands:{}",islands.size());
+```
+
+It seems to find the two islands in the propagated example?
+
+```text
+P2Test_to_partitioned
+F7F-.....7
+|||F..|L..
+..||FJL-..
+...LJF-..J
+L..7#L..-7
+F..JF-.F7|
+|F7#L..|||
+|||F...JLJ
+||||..---7
+LJLJL----J
+R:10 x C:10
+0:2
+1:66
+2:24
+3:6
+6:2
+partitions:14
+model sub paths:14
+undetermineds:32
+at:(0, 4) island:23
+at:(2, 0) island:9
+islands:2
+```
+
+And on the real input I can now get to grips what we are dealing with?
+
+```text
+R:140 x C:140
+0:598
+1:17093
+2:1368
+3:466
+6:75
+partitions:816
+model sub paths:816
+undetermineds:1909
+at:(0, 1) island:6
+at:(0, 104) island:4
+at:(1, 49) island:4
+at:(1, 98) island:7
+at:(2, 8) island:20
+...
+at:(135, 103) island:4
+at:(136, 3) island:8
+at:(138, 36) island:4
+at:(138, 71) island:4
+at:(138, 111) island:4
+islands:220
+```
+
+REALLY god news!
+
+* We have undetermineds:1909 distributed onto 'Only' 220 islands!
+
 ## 20261230
 
 I now have yet another approach to this puzzle!

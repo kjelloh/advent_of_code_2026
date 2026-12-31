@@ -863,8 +863,38 @@ LJLJL----J)"
             std::print("\nmodel sub paths:{}",grid_sub_paths.size());
         }
 
-        auto to_undetermined_island = [](vec_t at,options_grid_t const& options_grid) -> vecs_t{
-            return {};
+        auto to_undetermined_island = [](vec_t at,options_grid_t const& options_grid) -> vecs_t {
+            size_t R = options_grid.size();
+            size_t C = (R>0)?options_grid[0].size():0;
+            std::set<vec_t> seen{};
+            std::queue<vec_t> frontier{};
+            frontier.push(at);
+
+            while (frontier.size()>0) {
+                auto current = frontier.front();
+                frontier.pop();
+                auto [r,c] = current;
+                auto const& options = options_grid[r][c];
+
+                if (options.size() <= 1) continue; // guard against invalid start
+
+                seen.insert(current);
+
+                for (auto [dr,dc] : DP) {
+                    auto nr = r+dr;
+                    auto nc = c+dc;
+
+                    if ((nr < 0) or (nc<0) or (nr>=R) or (nc>=C)) continue;
+
+                    vec_t neighbor_pos{nr,nc};
+                    if (seen.contains(neighbor_pos)) continue;
+                    auto neighbor_options = options_grid[nr][nc];
+                    if (neighbor_options.size() <= 1) continue;
+                    frontier.push(neighbor_pos);
+                }
+            }
+
+            return {seen.begin(),seen.end()};
         };
 
         {
@@ -873,7 +903,6 @@ LJLJL----J)"
             for (uint i=2;i<=6; ++i) {
                 auto undetermined = pos_with_options_count(i,options_grid);
                 undetermineds.insert(undetermined.begin(),undetermined.end());
-                std::print("\nundetermined {}:{} acc:{}",i,undetermined.size(),undetermineds.size());
             }
             std::print("\nundetermineds:{}",undetermineds.size());
             using islands_t = std::set<vecs_t>;
@@ -881,12 +910,14 @@ LJLJL----J)"
             while (undetermineds.size()>0) {
                 vec_t at = *undetermineds.begin();
                 auto island = to_undetermined_island(at,options_grid);
+                std::print("\nat:{} island:{}",at,island.size());
                 islands.insert(island);
                 for (auto pos : island) {
                     undetermineds.erase(pos);
                 }
-                break; // until to_undetermined_island to prevent eternal loop
+                // break; // until to_undetermined_island to prevent eternal loop
             }
+            std::print("\nislands:{}",islands.size());
         }
 
         return true;
