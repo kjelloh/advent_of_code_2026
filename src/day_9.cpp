@@ -225,7 +225,7 @@ shapes_t to_possible_shapes(vec_t pos,Model const& model) {
     return to_possible_shapes(to_candidate_edges({r,c},model));
 }
 
-// map to solver domain options_grid_t
+// Turn model to options grid (the problem solve domain)
 options_grid_t to_options_grid(Model const& model) {
     options_grid_t options_grid{};
     size_t R = model.size();
@@ -338,9 +338,13 @@ bool propagate(vec_t pos,options_grid_t& options_grid,seen_repair_t& seen) {
                     bool does_not_comply = we_offer_connection xor candidate_offer_connection;
                     return does_not_comply;
             });
-            result = result or (erased_count>0);
-            if (erased_count>0 and neighbor_options.size()==1) {
-                q.push({nr,nc});
+            if (erased_count > 0) {
+                // Changes
+                if (neighbor_options.size() == 0) return false; // invalid
+                if (neighbor_options.size()==1) {
+                    q.push({nr,nc}); // propagate
+                }                
+                result = true;
             }
         } // explore dp,dc
     } // while q

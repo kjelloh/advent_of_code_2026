@@ -496,6 +496,151 @@ Running this by Claude gave me som valuable insights.
   * It seems Claude suggests I can design the search to always move towards better solutions?
   * Then 'seen' is not needed to prune (we prune early on invalid repairs instead)
 
+I suddenly realized that I can detect a propagation that leads to a cell becoming 'blank'!
+
+* If this happen we can make propagate fail with false!
+* Signal that the repair could not work!
+
+I ran this by Claude and I STILL don't get this problem!
+
+* I should make propagate return false on CONTRADICTION (invalid result)!
+
+  * I now for some reason return false also for a valid but unchanged grid!
+
+* I am still stuck on propagating only on singletons!
+
+  * But I should make it able to propagate any change!
+  * And be able to reduce options also on impact of multiple neighbor options!
+  * I DID do that for the initial grid (like the corners)!
+  * Where did that code go?
+
+The code that could reduce options for a cell was forgotten in the 'init from model' code!
+
+```cpp
+using edge_candidates_t = std::tuple<edges_t,edges_t>; // possible,available
+edge_candidates_t to_candidate_edges(vec_t pos,Model const& model) {
+    edges_t possible{};
+    edges_t available{};
+    auto const R = model.size();
+    auto const C = (model.size()>0)?model[0].size():0; 
+    auto [r,c] = pos;
+
+    if (model[r][c] == '#') return {};
+
+    for (auto [dr,dc] : DP) {
+        auto nr = r+dr;
+        auto nc = c+dc;
+
+        if (nr<0) continue;
+        if (nc<0) continue;
+        if (nr>=R) continue;
+        if (nc>=C) continue;
+        char neighbor = model[nr][nc];
+
+        // auto edge = EDGE_AT[{nr,nc}]; WRONG
+        auto edge = EDGE_IN_DIR[{dr,dc}];
+        switch (neighbor) {
+            case '#': continue;
+            case '.': 
+                possible.insert(EDGE_IN_DIR[{dr,dc}]);
+            break;
+            default:
+                // std::print("\n{}-{} {}->{}",edge,ADJACENT_TO[edge],neighbor,EDGES_OF[neighbor]);
+                if (EDGES_OF[neighbor].contains(ADJACENT_TO[edge])) {
+                    available.insert(edge);
+                }
+            break;
+            // ...
+        }
+
+    }
+    edge_candidates_t result{possible,available};
+    if (false) std::print("\nto_candidate_edges: {}",result);
+    return result;
+}
+
+shapes_t to_possible_shapes(edge_candidates_t const& edge_candidates) {
+    shapes_t result{};
+    auto const& [possible,available] = edge_candidates;
+
+    for (auto shape : SHAPES) {
+        auto const& shape_edges = EDGES_OF.at(shape);
+        bool connects_all_available = std::ranges::includes(shape_edges,available);
+        bool fits_union = std::ranges::all_of(
+                shape_edges
+            ,[&possible,&available](Edge edge){
+                return possible.contains(edge) or available.contains(edge);
+            }
+        );
+        if (connects_all_available and fits_union) {
+            result.insert(shape);
+        }
+    }
+    if (false) std::print("\nto_possible_shapes:{}",result);
+    return result;
+}
+
+shapes_t to_possible_shapes(vec_t pos,Model const& model) {
+    auto [r,c] = pos;
+    auto shape = model[r][c];
+    if (shape == '#') return {};
+    if (shape != '.') return {shape};
+    return to_possible_shapes(to_candidate_edges({r,c},model));
+}
+
+// Turn model to options grid (the problem solve domain)
+options_grid_t to_options_grid(Model const& model) {
+    options_grid_t options_grid{};
+    size_t R = model.size();
+    size_t C = (R>0)?model[0].size():0;
+    for (size_t r=0;r<R;++r) {
+        options_grid.push_back({});
+        for (size_t c=0;c<C;++c) {
+            auto candidates = to_possible_shapes(vec_t{r,c},model);
+            options_grid.back().push_back(candidates);
+        }
+    }
+    return options_grid;
+}
+```
+
+So how do I refactor this so I can apply it also in the actual propagation?
+
+* First - it operates on the original model (NOT our options grid).
+* It also seems to work FROM neighbors TO a cell (Not propagate FROM a cell TO its neighbors)?
+
+DARN! Nothing I do to solve this turns out to FIT TOGETHER?!!
+
+Claude now tells me I was in fact right all along.
+
+* It seems I CAN use my old code (but refactored)
+* My old code asks 'what edges opens to me' and what options connects with those edges?
+* Claude informs me a shape 'fits' if any of the neighbor options provide required edges.
+
+  * And I actually HAVE that code!
+  * It is 'hidden' in the to_possible_shapes function
+
+```cpp
+        bool connects_all_available = std::ranges::includes(shape_edges,available);
+        bool fits_union = std::ranges::all_of(
+                shape_edges
+            ,[&possible,&available](Edge edge){
+                return possible.contains(edge) or available.contains(edge);
+            }
+        );
+        if (connects_all_available and fits_union) {
+            result.insert(shape);
+        }
+
+```
+
+BUT - My brain still FAILS to grasp the core insight?!
+
+* Do I constrain a cell based on its neighbors?
+* Or do I constrain neighbors based on a cell?
+
+It seems I have done one ot the other in different locations in the code?
+
 ## 20261230
 
 I now have yet another approach to this puzzle!
@@ -3735,7 +3880,7 @@ YES, It works on my tests so far!
 
 * I wrapped my head around this with my own naming!
 
-  * connects_all_available is true is available is fully in shape edges
+  * connects_all_available is true if available is fully in shape edges
   * Shape fits if all its edges is either in available or in possible.
 
 With one final optimization from Claude to use 'shape_edges' as const ref (to avoid copying)!
