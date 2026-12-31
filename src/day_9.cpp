@@ -920,25 +920,6 @@ LJLJL----J)"
                 for (auto pos : members) {
                     undetermineds.erase(pos);
                 }
-                // break; // until to_undetermined_island to prevent eternal loop
-            }
-        }
-        std::print("\nislands:{}",islands.size());
-        {
-            using island_terminators_t = std::map<size_t,vecs_t>; // island index -> neighbor path terminators
-            island_terminators_t island_terminators{};
-            for (auto const& sub_path : grid_sub_paths) {
-                auto const& [path,is_loop] = sub_path;
-                auto lhs = path.front();
-                auto rhs = path.back();
-                for (uint i=0;i<islands.size();++i) {
-                    auto const& [members,perimeter] = islands[i];
-                    if (perimeter.contains(lhs)) island_terminators[i].push_back(lhs);
-                    if (perimeter.contains(rhs)) island_terminators[i].push_back(rhs);
-                }
-            }
-            for (uint i=0;i<island_terminators.size();++i) {
-                std::print("\nisland:{}:{} terminators:{}",i,std::get<0>(islands[i]).size(),island_terminators[i].size());
             }
         }
 

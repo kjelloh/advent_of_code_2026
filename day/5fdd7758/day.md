@@ -437,6 +437,64 @@ OK, so Claude helped me spot my error.
 OK, so this puzzle REALLY MESSES with my brain!
 
 Anyhow, I can now rest assure any solver I design will correctly act on offered edges.
+I have now removed the sub-path and island pairing.
+
+* Now I need to wrap my head around how to use my islands to get me a solution?
+* What tools do I have so far?
+* I have to_path to search any position and get back a path and is_loop flag.
+
+```cpp
+using path_descriptor_t = std::tuple<vecs_t,bool>; // path + is_loop
+std::optional<path_descriptor_t> to_path(vec_t at,options_grid_t const& options_grid) {
+    // ...
+
+```
+
+* This should serve as a prune-tool when I guess repairs?
+* An island-repair most NOT result in an internal loop in the island
+* Now a loop through sub-paths with a length that does not consume all path (non blocking) tiles.
+* I have propagate the whole grid form a repaired position.
+
+```cpp
+bool propagate(vec_t pos,options_grid_t& options_grid,seen_repair_t& seen) {
+    if (false) std::print("\npropagate {} seen:{}",pos,seen.size());
+    bool result{false};
+    size_t R = options_grid.size();
+    size_t C = (R>0)?options_grid[0].size():0;
+    // ...
+
+```
+* Where I still have my DEBUG seen_repair_t that I am not sure if I need?
+
+  * It turned out to do very little (to nothing) of pruning?
+
+Running this by Claude gave me som valuable insights.
+
+* I can design a repair-picker that consumes one island at a time.
+*  It should also pick off those with few options first.
+
+  * The rational is that few options gains higher chance of correct guess.
+  * In this way we keep the branching as low as we can early.
+  * The hope is that low-branching-factor guesses will kill-of many-options cell though constraint propagation.
+
+* I need to prune off invalid guesses early.
+
+  * It is invalid if it propagates to cells with no options.
+  * The puzzle constraints does not allow additional blank (blocking) cells.
+  * It is invalid if it creates a to short loop
+  * The loop must consume all non-blocking tiles.
+
+* We are done when we detect a loop that consumes all non-blocking tiles.
+
+* We can get 'backtracking' by doing recursion of a copy.
+
+  * Then if a recursion fails we just try a new repair on a new copy.
+  * That is, we never mutate 'current' grid.
+
+* I should not need 'seen' if I design the search to always move towards 'better'.
+
+  * It seems Claude suggests I can design the search to always move towards better solutions?
+  * Then 'seen' is not needed to prune (we prune early on invalid repairs instead)
 
 ## 20261230
 
