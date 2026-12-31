@@ -2,6 +2,152 @@
 
 {% raw %}
 
+## 20261231
+
+So now it is time to identify the areas of undetermined.
+
+* We have 816 sub (unconnected) paths.
+* This means we have an unknown number of areas of undetermined tiles.
+
+Should be easy enough to partition up?
+
+* My insight is that each such area of undetermined tiles are independent!
+* That is, each area is to connect one or more pairs of sub-paths adjacent to it.
+* And I imagine each area may thus have a very limited set of options to do that?
+
+Anyhow, lets design a flood-fill to identify the undetermined areas?
+
+```cpp
+        {
+            // Find islands of undetermined tiles
+            std::set<vec_t> undetermineds{};
+            for (uint i=2;i<=6; ++i) {
+                auto undetermined = pos_with_options_count(i,options_grid);
+                undetermineds.insert(undetermined.begin(),undetermined.end());
+                std::print("\nundetermined {}:{} acc:{}",i,undetermined.size(),undetermineds.size());
+            }
+            std::print("\nundetermineds:{}",undetermineds.size());
+        }
+```
+
+I now discover a BUG in my pos_with_options_count!
+
+```text
+undetermined 2:34 acc:25
+undetermined 3:16 acc:31
+undetermined 4:10 acc:31
+undetermined 5:10 acc:31
+undetermined 6:12 acc:33
+undetermineds:33
+```
+
+* I already know from the histogram what each count should be!
+
+```cpp
+    bool P2Test_to_partitioned(Model const& model) {
+        std::print("\nP2Test_to_partitioned");
+        seen_repair_t seen{};
+        auto options_grid = to_propagated(model,seen);
+        print(to_model(options_grid));
+        auto histogram = to_histogram(options_grid);
+        for (auto const& entry : histogram) {
+            std::print("\n{}:{}",entry.first,entry.second.size());
+        }
+        // ...
+
+```
+
+```text
+0:2
+1:66
+2:24
+3:6
+6:2
+```
+
+So where do pos_with_options_count go wrong?
+
+* I suspect I cerate 'voids' by calling operator[] on invalid cells?
+* Actually no - it looks legit?
+
+```cpp
+using vecs_t = std::vector<vec_t>;
+vecs_t pos_with_options_count(size_t count,options_grid_t const& options_grid) {
+    vecs_t result{};
+    size_t R = options_grid.size();
+    size_t C = (R>0)?options_grid[0].size():0;
+    for (size_t r=0;r<R;++r) {
+        result.push_back({});
+        for (size_t c=0;c<C;++c) {
+            auto const& options = options_grid[r][c];
+            if (options.size() == count) result.push_back(vec_t{r,c});
+        }
+    }
+    if (true) std::print("\npos_with_options_count: {} = {}",count,result.size());
+    return result;
+}
+```
+
+* But my code seems to indicate I find overlapping positions?
+
+```text
+0:2
+1:66
+2:24
+3:6
+6:2
+pos_with_options_count: 1 = 76
+partitions:14
+model sub paths:14
+pos_with_options_count: 2 = 34
+undetermined 2:34 acc:25
+pos_with_options_count: 3 = 16
+undetermined 3:16 acc:31
+pos_with_options_count: 4 = 10
+undetermined 4:10 acc:31
+pos_with_options_count: 5 = 10
+undetermined 5:10 acc:31
+pos_with_options_count: 6 = 12
+undetermined 6:12 acc:33
+undetermineds:33
+```
+
+What is going on?!! Why does histogram and pos_with_options_count disagree?
+
+```cpp
+    // map options count to positions 
+    using histogram_t = std::map<size_t,std::vector<vec_t>>;
+    auto to_histogram = [](options_grid_t const& options_grid) -> histogram_t {
+        size_t R = options_grid.size();
+        size_t C = (R>0)?options_grid[0].size():0;
+        histogram_t histogram{};
+        for (uint r=0;r<R;++r) {
+            auto const& row = options_grid[r];
+            for (uint c=0;c<C;++c) {
+                auto const& option = row[c];
+                histogram[option.size()].push_back(vec_t{r,c});
+            }
+        }
+        return histogram;
+    }; // to_histogram
+
+```
+
+I had to consult Claude to spot it!
+
+* My pos_with_options_count had remains from a grid-building-algorithm
+
+```cpp
+// pos_with_options_count
+
+// ...
+
+for (size_t r=0;r<R;++r) {
+        // result.push_back({}); // NO. We are NOT building a grid with rows!
+        for (size_t c=0;c<C;++c) {
+
+```
+
 ## 20261230
 
 I now have yet another approach to this puzzle!

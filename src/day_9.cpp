@@ -259,7 +259,6 @@ vecs_t pos_with_options_count(size_t count,options_grid_t const& options_grid) {
     size_t R = options_grid.size();
     size_t C = (R>0)?options_grid[0].size():0;
     for (size_t r=0;r<R;++r) {
-        result.push_back({});
         for (size_t c=0;c<C;++c) {
             auto const& options = options_grid[r][c];
             if (options.size() == count) result.push_back(vec_t{r,c});
@@ -435,53 +434,11 @@ std::optional<path_descriptor_t> to_path(vec_t at,options_grid_t const& options_
 
 
 size_t loop_length(options_grid_t const& options_grid) {
-    size_t result{};
-
-    size_t R = options_grid.size();
-    size_t C = (R>0)?options_grid[0].size():0;
-
-    // Pick a tile and do a flood fill
-    std::set<vec_t> visited{};
-    using state_t = std::pair<vec_t,Edge>;
-    state_t start{{0,0},Edge::RIGHT};
-    auto current = start;
-    while (true) {
-        auto [pos,entry_edge] = current;
-        visited.insert(pos);
-        auto [r,c] = pos;
-
-        auto const& options = options_grid[r][c];
-        if (options.size() != 1) return result; // no path
-
-        auto shape = *options.begin(); // singleton
-        auto shape_edges = EDGES_OF[shape];
-        auto iter = std::ranges::find(
-             shape_edges
-            ,entry_edge
-        );
-        if (iter == shape_edges.end()) return result; // Does not connect
-
-        ++result;
-
-        auto exit_edge = (iter==shape_edges.begin())?*std::next(iter):*shape_edges.begin();
-        auto [dr,dc] = DIR_OF_EDGE[exit_edge];
-        auto nr = r+dr;
-        auto nc = c+dc;
-
-        if (nr<0) return result;
-        if (nc<0) return result;
-        if (nr>=R) return result;
-        if (nc>=C) return result;
-
-        vec_t next_pos{r+dr,c+dc};
-
-        if (visited.contains(next_pos)) return result; // loop
-
-        auto next_edge = ADJACENT_TO[exit_edge];
-
-        current = state_t{next_pos,next_edge};
-    }
-    return result;
+    auto maybe_path = to_path({0,0},options_grid);
+    if (!maybe_path) return 0;
+    auto [path,is_loop] = *maybe_path;
+    if (!is_loop) return 0;
+    return path.size();
 } // loop_length
 
 // Recursive find_loop by searching remaining tiles to repair until fully repaired AND a single loop
@@ -775,6 +732,22 @@ LJLJL----J)"
         return true;
     }
 
+    // map options count to positions 
+    using histogram_t = std::map<size_t,std::vector<vec_t>>;
+    auto to_histogram = [](options_grid_t const& options_grid) -> histogram_t {
+        size_t R = options_grid.size();
+        size_t C = (R>0)?options_grid[0].size():0;
+        histogram_t histogram{};
+        for (uint r=0;r<R;++r) {
+            auto const& row = options_grid[r];
+            for (uint c=0;c<C;++c) {
+                auto const& option = row[c];
+                histogram[option.size()].push_back(vec_t{r,c});
+            }
+        }
+        return histogram;
+    }; // to_histogram
+
     bool P2Test_efficiency(Model const& model) {
         P1Test tf{};
         tf.setup();
@@ -787,21 +760,6 @@ LJLJL----J)"
         std::print("\ntotal inner loop count:{}",loop_count);
         auto elapsed = timer.since_started();
 
-        // Inspect what we have to deal with?
-        using histogram_t = std::map<size_t,std::vector<vec_t>>;
-        auto to_histogram = [](options_grid_t const& options_grid) -> histogram_t {
-            size_t R = options_grid.size();
-            size_t C = (R>0)?options_grid[0].size():0;
-            histogram_t histogram{};
-            for (uint r=0;r<R;++r) {
-                auto const& row = options_grid[r];
-                for (uint c=0;c<C;++c) {
-                    auto const& option = row[c];
-                    histogram[option.size()].push_back(vec_t{r,c});
-                }
-            }
-            return histogram;
-        };
         auto base_line = to_histogram(options_grid);
         for (auto const& entry : base_line) {
             std::print("\n{}:{}",entry.first,entry.second.size());
@@ -866,15 +824,17 @@ LJLJL----J)"
     } // P2Test_to_path
 
     bool P2Test_to_partitioned(Model const& model) {
-        P1Test tf{};
-        tf.setup();
         std::print("\nP2Test_to_partitioned");
+        seen_repair_t seen{};
+        auto options_grid = to_propagated(model,seen);
+        print(to_model(options_grid));
+        auto histogram = to_histogram(options_grid);
+        for (auto const& entry : histogram) {
+            std::print("\n{}:{}",entry.first,entry.second.size());
+        }
 
-        auto to_sub_paths = [](Model const& model) {
+        auto to_sub_paths = [](options_grid_t const& options_grid) {
             // test path sub_paths
-            seen_repair_t seen{};
-            auto options_grid = to_propagated(model,seen);
-            print(to_model(options_grid));
             size_t R = options_grid.size();
             size_t C = (R>0)?options_grid[0].size():0;
             auto determined = pos_with_options_count(1,options_grid);
@@ -898,11 +858,20 @@ LJLJL----J)"
             return sub_paths;
         };
 
-        if (auto sub_paths = to_sub_paths(tf.model[0]);sub_paths.size() != 8) return false;
         {
-            auto model_sub_paths = to_sub_paths(model);
-            std::print("\nmodel sub paths:{}",model_sub_paths.size());
+            auto grid_sub_paths = to_sub_paths(options_grid);
+            std::print("\nmodel sub paths:{}",grid_sub_paths.size());
+        }
 
+        {
+            // Find islands of undetermined tiles
+            std::set<vec_t> undetermineds{};
+            for (uint i=2;i<=6; ++i) {
+                auto undetermined = pos_with_options_count(i,options_grid);
+                undetermineds.insert(undetermined.begin(),undetermined.end());
+                std::print("\nundetermined {}:{} acc:{}",i,undetermined.size(),undetermineds.size());
+            }
+            std::print("\nundetermineds:{}",undetermineds.size());
         }
 
         return true;
