@@ -858,15 +858,15 @@ LJLJL----J)"
             return sub_paths;
         };
 
-        {
-            auto grid_sub_paths = to_sub_paths(options_grid);
-            std::print("\nmodel sub paths:{}",grid_sub_paths.size());
-        }
+        auto grid_sub_paths = to_sub_paths(options_grid);
+        std::print("\nmodel sub paths:{}",grid_sub_paths.size());
 
-        auto to_undetermined_island = [](vec_t at,options_grid_t const& options_grid) -> vecs_t {
+        using island_t = std::tuple<std::set<vec_t>,std::set<vec_t>>;
+        auto to_undetermined_island = [](vec_t at,options_grid_t const& options_grid) -> island_t {
             size_t R = options_grid.size();
             size_t C = (R>0)?options_grid[0].size():0;
             std::set<vec_t> seen{};
+            std::set<vec_t> perimeter{}; // valid adjacent determined tile (no out-of-bounds pos included)
             std::queue<vec_t> frontier{};
             frontier.push(at);
 
@@ -884,19 +884,25 @@ LJLJL----J)"
                     auto nr = r+dr;
                     auto nc = c+dc;
 
-                    if ((nr < 0) or (nc<0) or (nr>=R) or (nc>=C)) continue;
+                    if ((nr < 0) or (nc<0) or (nr>=R) or (nc>=C)) continue; // out of bounds
 
                     vec_t neighbor_pos{nr,nc};
                     if (seen.contains(neighbor_pos)) continue;
                     auto neighbor_options = options_grid[nr][nc];
-                    if (neighbor_options.size() <= 1) continue;
+                    if (neighbor_options.size() <= 1) {
+                        // determined
+                        perimeter.insert(neighbor_pos);
+                        continue;
+                    }
                     frontier.push(neighbor_pos);
                 }
             }
 
-            return {seen.begin(),seen.end()};
+            return island_t{seen,perimeter};
         };
 
+        using islands_t = std::vector<island_t>;
+        islands_t islands{};
         {
             // Find islands of undetermined tiles
             std::set<vec_t> undetermineds{};
@@ -905,19 +911,35 @@ LJLJL----J)"
                 undetermineds.insert(undetermined.begin(),undetermined.end());
             }
             std::print("\nundetermineds:{}",undetermineds.size());
-            using islands_t = std::set<vecs_t>;
-            islands_t islands{};
             while (undetermineds.size()>0) {
                 vec_t at = *undetermineds.begin();
                 auto island = to_undetermined_island(at,options_grid);
-                std::print("\nat:{} island:{}",at,island.size());
-                islands.insert(island);
-                for (auto pos : island) {
+                auto const& [members,perimeter] = island;
+                std::print("\nisland:{} at:{} members:{} perimeter:{}",islands.size(),at,members.size(),perimeter.size());
+                islands.push_back(island);
+                for (auto pos : members) {
                     undetermineds.erase(pos);
                 }
                 // break; // until to_undetermined_island to prevent eternal loop
             }
-            std::print("\nislands:{}",islands.size());
+        }
+        std::print("\nislands:{}",islands.size());
+        {
+            using island_terminators_t = std::map<size_t,vecs_t>; // island index -> neighbor path terminators
+            island_terminators_t island_terminators{};
+            for (auto const& sub_path : grid_sub_paths) {
+                auto const& [path,is_loop] = sub_path;
+                auto lhs = path.front();
+                auto rhs = path.back();
+                for (uint i=0;i<islands.size();++i) {
+                    auto const& [members,perimeter] = islands[i];
+                    if (perimeter.contains(lhs)) island_terminators[i].push_back(lhs);
+                    if (perimeter.contains(rhs)) island_terminators[i].push_back(rhs);
+                }
+            }
+            for (uint i=0;i<island_terminators.size();++i) {
+                std::print("\nisland:{}:{} terminators:{}",i,std::get<0>(islands[i]).size(),island_terminators[i].size());
+            }
         }
 
         return true;

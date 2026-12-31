@@ -303,6 +303,141 @@ REALLY god news!
 
 * We have undetermineds:1909 distributed onto 'Only' 220 islands!
 
+Now next question is how many sub-paths that terminates in each undetermined region?
+
+To make this more convenient I made the island seeking function return also the perimeter.
+
+```cpp
+        using island_t = std::tuple<std::set<vec_t>,std::set<vec_t>>;
+        auto to_undetermined_island = [](vec_t at,options_grid_t const& options_grid) -> island_t {
+
+            while (frontier.size()>0) {
+
+                for (auto [dr,dc] : DP) {
+
+                    if (neighbor_options.size() <= 1) {
+                        // determined
+                        perimeter.insert(neighbor_pos);
+                        continue;
+                    }
+
+```
+
+I can now map island perimeters to sub path terminators.
+
+```cpp
+            using island_terminators_t = std::map<size_t,vecs_t>; // island index -> neighbor path terminators
+            island_terminators_t island_terminators{};
+            for (auto const& sub_path : grid_sub_paths) {
+                auto const& [path,is_loop] = sub_path;
+                auto lhs = path.front();
+                auto rhs = path.back();
+                for (uint i=0;i<islands.size();++i) {
+                    auto const& [members,perimeter] = islands[i];
+                    if (perimeter.contains(lhs)) island_terminators[i].push_back(lhs);
+                    if (perimeter.contains(rhs)) island_terminators[i].push_back(rhs);
+                }
+            }
+            for (uint i=0;i<island_terminators.size();++i) {
+                std::print("\nisland:{} terminators:{}",i,island_terminators[i].size());
+            }
+
+```
+
+For the example I think it does the right thing?
+
+```text
+model sub paths:14
+undetermineds:32
+at:(0, 4) members:23 perimeter:22
+at:(2, 0) members:9 perimeter:10
+islands:2
+island:0 terminators:20
+island:1 terminators:8
+```
+
+* For the example this is not so encouraging (few islands and many adjacent path terminators to connect)?
+
+For the real input it may or may not be good news?
+
+```text
+...
+island:204 terminators:12
+island:205 terminators:4
+island:206 terminators:6
+island:207 terminators:22
+island:208 terminators:4
+island:209 terminators:10
+island:210 terminators:8
+island:211 terminators:6
+island:212 terminators:4
+island:213 terminators:4
+island:214 terminators:4
+island:215 terminators:4
+island:216 terminators:8
+island:217 terminators:4
+island:218 terminators:4
+island:219 terminators:4
+```
+
+WAIT!
+
+* For each island we do not need the sub paths to determine the terminators to connect.
+* We already see that from offered connections.
+
+Question is now how we proceed from here?
+
+* We now have separate islands to solve one-by-one.
+* In best case each have only one solution that connects all terminators and internal members.
+* But more realistically there are options (alternative configurations to connect in-and-outs of islands)?
+
+We can now basically think of this as 'connect sub-paths with island options'?
+
+* Consider we per-solve each island into a set of candidate solutions?
+* Then the solution we seek is the permutation of island solutions that connects sub-paths to a single loop?
+* Is this now a brute-force as last step?
+
+  * An island with two terminators should have a single solution?
+  * And island with four terminators should have max two solutions?
+  * An island with 2N terminators should then have - what number of ways to pick pairs?
+  * I did some chatting with Claude and I think I will stop here.
+  * We get into combinatorics of connecting pairs with non-crossing paths.
+  * Which is defined by something called the 'catalan number'
+
+Anyways, I think this is out of scope for solving this puzzle.
+
+I was now hopeful all my findings would show I have an even number of terminators to connect for each island.
+
+* But I have NOT!
+* Island 32 has 9 members and 9 terminators on its perimeter!
+    * island:32 at:(19, 53) members:9 perimeter:12
+    * But from what I can see it actuallu has only 6 terminators?
+
+```text
+    5       6
+    234567890
+    |LJLJL
+19  L...-7
+    F...F
+    L...L
+    F7||FJ
+```
+
+OK, so are we chasing down a rabbit hole here?
+
+* If I implement a solver for this regions I will not use this code anyways?
+
+OK, so Claude helped me spot my error.
+
+* I count a terminator if a sub-path ends on its perimeter.
+* But a path may end on a shared perimeter of two islands.
+* ANd then add to the count for each.
+* BUT - I failed to check if the path end offers a shape with an edge into the island!
+
+OK, so this puzzle REALLY MESSES with my brain!
+
+Anyhow, I can now rest assure any solver I design will correctly act on offered edges.
+
 ## 20261230
 
 I now have yet another approach to this puzzle!
