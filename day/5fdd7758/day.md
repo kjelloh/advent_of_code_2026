@@ -639,7 +639,19 @@ BUT - My brain still FAILS to grasp the core insight?!
 * Do I constrain a cell based on its neighbors?
 * Or do I constrain neighbors based on a cell?
 
-It seems I have done one ot the other in different locations in the code?
+It seems I have done one or the other in different locations in the code?
+
+Claude confirms I do both and call it 'pull' vs 'push'.
+
+* My old code does 'pull' (reduce 'me' based on my neighbors)
+* My propagate functions does 'push' (reduce neighbors based on 'me')
+
+Claude advice me to only do 'pull' (as my init code to_candidate_edges and to_possible_shapes does).
+
+* So I need to change my propagate to do pull (reduce 'me')
+* And then queue neighbors to have them 'adapt' to my change.
+
+GOSH!
 
 ## 20261230
 
