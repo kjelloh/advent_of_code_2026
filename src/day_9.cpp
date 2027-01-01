@@ -120,6 +120,19 @@ void print(options_grid_t const& grid) {
     }
 }
 
+Model to_model(options_grid_t const& options_grid) {
+    Model result{};
+    for (auto const& row : options_grid) {
+        result.push_back({});
+        for (auto const& options : row) {
+            if (options.size() == 0) result.back().push_back('#');
+            else if (options.size()==1) result.back().push_back(*options.begin());
+            else result.back().push_back('.');
+        }
+    }
+    return result;
+}
+
 const std::array<char,6> SHAPES{'J','L','7','F','|','-'};
 
 std::map<vec_t,Edge> EDGE_IN_DIR{
@@ -155,14 +168,12 @@ std::map<char,std::set<Edge>> EDGES_OF{
 using edges_t = std::set<Edge>;
 
 using edge_candidates_t = std::tuple<edges_t,edges_t>; // possible,available
-edge_candidates_t to_candidate_edges(vec_t pos,Model const& model) {
+edge_candidates_t to_candidate_edges(vec_t pos,options_grid_t const& options_grid) {
     edges_t possible{};
     edges_t available{};
-    auto const R = model.size();
-    auto const C = (model.size()>0)?model[0].size():0; 
+    auto const R = options_grid.size();
+    auto const C = (options_grid.size()>0)?options_grid[0].size():0; 
     auto [r,c] = pos;
-
-    if (model[r][c] == '#') return {};
 
     for (auto [dr,dc] : DP) {
         auto nr = r+dr;
@@ -172,24 +183,29 @@ edge_candidates_t to_candidate_edges(vec_t pos,Model const& model) {
         if (nc<0) continue;
         if (nr>=R) continue;
         if (nc>=C) continue;
-        char neighbor = model[nr][nc];
 
-        // auto edge = EDGE_AT[{nr,nc}]; WRONG
-        auto edge = EDGE_IN_DIR[{dr,dc}];
-        switch (neighbor) {
-            case '#': continue;
-            case '.': 
-                possible.insert(EDGE_IN_DIR[{dr,dc}]);
-            break;
-            default:
-                // std::print("\n{}-{} {}->{}",edge,ADJACENT_TO[edge],neighbor,EDGES_OF[neighbor]);
-                if (EDGES_OF[neighbor].contains(ADJACENT_TO[edge])) {
-                    available.insert(edge);
-                }
-            break;
-            // ...
+        auto our_edge = EDGE_IN_DIR[{dr,dc}];
+
+        auto neighbor_options = options_grid[nr][nc];
+
+        // possible or available edge?
+        if (neighbor_options.size()==1) {
+            // Singleton = available
+            auto shape = *neighbor_options.begin();
+            auto shape_edges = EDGES_OF[shape];
+            if (shape_edges.contains(ADJACENT_TO[our_edge])) {
+                available.insert(our_edge);
+            }
         }
-
+        else {
+            // more than one option = possible
+            for (auto const& shape : neighbor_options) {
+                auto shape_edges = EDGES_OF[shape];
+                if (shape_edges.contains(ADJACENT_TO[our_edge])) {
+                    possible.insert(our_edge);
+                }
+            }
+        }
     }
     edge_candidates_t result{possible,available};
     if (false) std::print("\nto_candidate_edges: {}",result);
@@ -213,44 +229,12 @@ shapes_t to_possible_shapes(edge_candidates_t const& edge_candidates) {
             result.insert(shape);
         }
     }
-    if (false) std::print("\nto_possible_shapes:{}",result);
+    if (true) std::print("\nto_possible_shapes:{} -> {}",edge_candidates,result);
     return result;
 }
 
-shapes_t to_possible_shapes(vec_t pos,Model const& model) {
-    auto [r,c] = pos;
-    auto shape = model[r][c];
-    if (shape == '#') return {};
-    if (shape != '.') return {shape};
-    return to_possible_shapes(to_candidate_edges({r,c},model));
-}
-
-// Turn model to options grid (the problem solve domain)
-options_grid_t to_options_grid(Model const& model) {
-    options_grid_t options_grid{};
-    size_t R = model.size();
-    size_t C = (R>0)?model[0].size():0;
-    for (size_t r=0;r<R;++r) {
-        options_grid.push_back({});
-        for (size_t c=0;c<C;++c) {
-            auto candidates = to_possible_shapes(vec_t{r,c},model);
-            options_grid.back().push_back(candidates);
-        }
-    }
-    return options_grid;
-}
-
-Model to_model(options_grid_t const& options_grid) {
-    Model result{};
-    for (auto const& row : options_grid) {
-        result.push_back({});
-        for (auto const& options : row) {
-            if (options.size() == 0) result.back().push_back('#');
-            else if (options.size()==1) result.back().push_back(*options.begin());
-            else result.back().push_back('.');
-        }
-    }
-    return result;
+shapes_t to_possible_shapes(vec_t pos,options_grid_t const& options_grid) {
+    return to_possible_shapes(to_candidate_edges(pos,options_grid));
 }
 
 using vecs_t = std::vector<vec_t>;
@@ -268,26 +252,13 @@ vecs_t pos_with_options_count(size_t count,options_grid_t const& options_grid) {
     return result;
 }
 
-using start_t = std::tuple<options_grid_t,std::queue<vec_t>>; // Grid of shape options
-start_t to_start(Model const& model) {
-    options_grid_t options_grid = to_options_grid(model);
-    auto singletons = pos_with_options_count(1,options_grid);
-    std::queue<vec_t> q{singletons.begin(),singletons.end()};
-    print(options_grid);
-    std::print("\n{}",q);
-    return {options_grid,q};
-}
-
 using repair_t = std::tuple<vec_t,char>;
-using seen_repair_t = std::map<repair_t,size_t>; // pos + shape
-static size_t loop_count{};
-bool propagate(vec_t pos,options_grid_t& options_grid,seen_repair_t& seen) {
-    if (false) std::print("\npropagate {} seen:{}",pos,seen.size());
-    bool result{false};
+bool propagate(vec_t pos,options_grid_t& options_grid) {
+    if (false) std::print("\npropagate {}",pos);
     size_t R = options_grid.size();
     size_t C = (R>0)?options_grid[0].size():0;
 
-    // Propagate pos
+    // constrain pos and propagate to concerned neighbors
     std::queue<vec_t> q{};
     q.push(pos);
     while (q.size() > 0) {
@@ -296,75 +267,96 @@ bool propagate(vec_t pos,options_grid_t& options_grid,seen_repair_t& seen) {
         q.pop();
 
         auto [r,c] = current;
-        auto me = options_grid[r][c];
+        auto& me = options_grid[r][c];
+        auto possible_shapes = to_possible_shapes(current,options_grid);
 
-        if (me.size() != 1) continue; // skip for safety (should be only singletons but...)
+        if (possible_shapes.size() == 0) return false; // constraints violation
 
-        // Explore
+        // Bug?
+        if (possible_shapes.size() > me.size()) throw std::runtime_error(
+            std::format("propagate ERROR: options for {} got larger {}->{}",current,me.size(),possible_shapes.size())
+        );
+
+        // Changed?
+        bool did_change = (possible_shapes.size() < me.size());
+
+        if (not did_change) continue;
+
+        // Update
+        me = possible_shapes;
+
+        // Queue concerned neighbors
         for (auto [dr,dc] : DP) {
-
-            ++loop_count;
 
             auto nr = r+dr;
             auto nc = c+dc;
 
+            // On grid
             if (nr<0) continue;
             if (nc<0) continue;
             if (nr>=R) continue;
             if (nc>=C) continue;
 
-            auto explored_edge = EDGE_IN_DIR[{dr,dc}];
+            vec_t neighbor_pos{nr,nc};
+
             auto& neighbor_options = options_grid[nr][nc];
 
-            if (not (neighbor_options.size()>1)) continue; // empty or singleton already max reduced
-
             if (false) std::print(
-                    "\n{}:{} explore:{}:{} {}"
+                    "\n{}:{} explore:{}:{}"
                 ,current
                 ,me
-                ,explored_edge
                 ,vec_t{nr,nc}
                 ,neighbor_options);
 
-            // Try to use 'us' to reduce candidate options
-            // 1) If current singleton needs a connection from neighbor I can reduce to shapes that does connect
-            // 2) If current singleton offer no edge to neighbor I can reduce to shapes that does NOT connect
-            auto neighbor_edge = ADJACENT_TO[explored_edge];
-            bool we_offer_connection = EDGES_OF[*me.begin()].contains(explored_edge);
-            auto erased_count = std::erase_if(
-                    neighbor_options
-                ,[we_offer_connection,neighbor_edge](auto shape){
-                    bool candidate_offer_connection = EDGES_OF[shape].contains(neighbor_edge);
-                    bool does_not_comply = we_offer_connection xor candidate_offer_connection;
-                    return does_not_comply;
-            });
-            if (erased_count > 0) {
-                // Changes
-                if (neighbor_options.size() == 0) return false; // invalid
-                if (neighbor_options.size()==1) {
-                    q.push({nr,nc}); // propagate
-                }                
-                result = true;
+            if (neighbor_options.size() > 0) {
+                q.push(neighbor_pos);
             }
+
         } // explore dp,dc
     } // while q
-    return result;
+    return true;
 }
 
-bool propagate(options_grid_t& options_grid,seen_repair_t& seen) {
-    // Propagate singletons
-    bool result{false};
-    auto singletons = pos_with_options_count(1,options_grid);
-    for (auto const& singleton : singletons) {
-        bool did_propagate = propagate(singleton,options_grid,seen);
-        result = result or did_propagate;
+bool propagate(options_grid_t& options_grid) {
+    bool result{};
+    // propagate all tiles
+    size_t R = options_grid.size();
+    size_t C = (R>0)?options_grid[0].size():0;
+    for (uint r=0;r<R;++r) {
+        for (uint c=0;c<C;++c) {
+            vec_t pos{r,c};
+            if (not propagate(pos,options_grid)) return false;
+        }
     }
-    return result;
+    return true;
 }
 
-options_grid_t to_propagated(Model const& broken,seen_repair_t& seen) {
+// Turn model to options grid (the problem solve domain)
+options_grid_t to_options_grid(Model const& model) {
+    options_grid_t options_grid{};
+    size_t R = model.size();
+    size_t C = (R>0)?model[0].size():0;
+    for (size_t r=0;r<R;++r) {
+        options_grid.push_back({});
+        for (size_t c=0;c<C;++c) {
+            char tile = model[r][c];
+            shapes_t options{};
+            // Options for tile?
+            switch (tile) {
+                case '#': break;
+                case '.': options = shapes_t{SHAPES.begin(),SHAPES.end()}; break;
+                default: options = shapes_t{tile};
+            }
+            options_grid.back().push_back(options);
+        }
+    }
+    return options_grid;
+}
+
+options_grid_t to_propagated(Model const& broken) {
     auto options_grid = to_options_grid(broken);
-    propagate(options_grid,seen);
+    print(options_grid);
+    propagate(options_grid);
     return options_grid;
 }
 
@@ -447,10 +439,10 @@ size_t loop_length(options_grid_t const& options_grid) {
 
 // Recursive find_loop by searching remaining tiles to repair until fully repaired AND a single loop
 static size_t call_depth{};
-std::optional<options_grid_t> find_loop(size_t L,options_grid_t options_grid,seen_repair_t& seen) {
+std::optional<options_grid_t> find_loop(size_t L,options_grid_t options_grid) {
 
     ++call_depth;
-    std::print("\nfind_loop:{} {}",call_depth,seen.size());
+    std::print("\nfind_loop:{}",call_depth);
 
     // There?
     if (loop_length(options_grid) == L) {
@@ -496,34 +488,24 @@ std::optional<options_grid_t> find_loop(size_t L,options_grid_t options_grid,see
         semi_repaired[r][c] = {candidate};
 
         repair_t repair{picked_pos,candidate};
-        if (seen.contains(repair)) continue;
-        ++seen[repair];
         
-        if (!propagate(picked_pos,semi_repaired,seen)) {
-            // backtrack
-            seen.erase(repair);
-            continue;
-        }
+        if (!propagate(picked_pos,semi_repaired)) continue;
 
-        if (auto maybe_grid = find_loop(L,semi_repaired,seen)) {
+        if (auto maybe_grid = find_loop(L,semi_repaired)) {
             std::print(" END!");
             print(to_model(*maybe_grid));
             --call_depth;
             return maybe_grid;
-        }
-        else {
-            // backtrack
-            seen.erase(repair);
         }
     }
     --call_depth;
     return std::nullopt;
 } // find_loop
 
-Model to_repaired(Model const& broken,seen_repair_t& seen) {
+Model to_repaired(Model const& broken) {
     Model result{};
     std::print("\nto_repaired");
-    auto options_grid = to_propagated(broken,seen);
+    auto options_grid = to_propagated(broken);
     result = to_model(options_grid);
     print(result);
     return result;
@@ -534,10 +516,10 @@ const Edge START_EDGE{Edge::RIGHT};
 const auto END_POS = START_POS;
 const auto END_EDGE = START_EDGE;
 
-options_grid_t with_repair(vec_t at,char shape,options_grid_t options_grid,seen_repair_t& seen) {
+options_grid_t with_repair(vec_t at,char shape,options_grid_t options_grid) {
     auto [r,c] = at;
     options_grid[r][c] = {shape};
-    propagate(at,options_grid,seen);
+    propagate(at,options_grid);
     return options_grid;
 }
 
@@ -546,15 +528,13 @@ std::string solve_for(int part,Model broken) {
     std::print("\nsolve_for: {} x {}",broken.size(),broken[0].size());
 
     if (part==1) {
-        seen_repair_t seen{};
-        auto repaired = to_repaired(broken,seen);
+        auto repaired = to_repaired(broken);
         auto result = to_print_time(repaired);
         answer = std::to_string(result);
     }
     else {
         // part 2
-        seen_repair_t seen{};
-        auto options_grid = to_propagated(broken,seen);
+        auto options_grid = to_propagated(broken);
         size_t R = options_grid.size();
         size_t C = (R>0)?options_grid[0].size():0;
         // Find first singleton and shape count (path length)
@@ -566,7 +546,7 @@ std::string solve_for(int part,Model broken) {
                 if (option.size() > 0) ++ path_length;
             }
         }
-        if (auto maybe_grid = find_loop(path_length,options_grid,seen)) {
+        if (auto maybe_grid = find_loop(path_length,options_grid)) {
             auto repaired = to_model(*maybe_grid);
             auto result = to_print_time(repaired);
             print(repaired);
@@ -684,20 +664,28 @@ LJLJL----J)"
     }
 
     bool P1Test_solve_test_in_0() {
+        std::string caption{"P1Test_solve_test_in_0"};
+        std::print("\n{}",caption);
         P1Test tf{};
         tf.setup();
-        if (std::print("\n\ntest:");to_candidate_edges({0,0},tf.model[0]) != edge_candidates_t{{Edge::BOTTOM,Edge::RIGHT},{}}) return false;
-        if (std::print("\n\ntest:");to_possible_shapes(to_candidate_edges({0,0},tf.model[0])) != shapes_t{'F'}) return false;
-        if (std::print("\n\ntest:");to_possible_shapes(to_candidate_edges({0,2},tf.model[0])) != shapes_t{'7'}) return false;
+        {
+            auto options_grid = to_options_grid(tf.model[0]);
+            if (std::print("\n\ntest:");to_candidate_edges({0,0},options_grid) != edge_candidates_t{{Edge::BOTTOM,Edge::RIGHT},{}}) return false;
+            if (std::print("\n\ntest:");to_possible_shapes(to_candidate_edges({0,0},options_grid)) != shapes_t{'F'}) return false;
+            if (std::print("\n\ntest:");to_possible_shapes(to_candidate_edges({0,2},options_grid)) != shapes_t{'7'}) return false;
+        }
+        {
+            auto expected = tf.model[0];
+            expected[0][0] = 'F';
+            expected[0][2] = '7';
+            auto options_grid = to_options_grid(expected);
+            if (std::print("\n\ntest:intermediate?");to_possible_shapes(to_candidate_edges({0,1},options_grid)) != shapes_t{'-'}) return false;
 
-        auto expected = tf.model[0];
-        expected[0][0] = 'F';
-        expected[0][2] = '7';
-        if (std::print("\n\ntest:intermediate?");to_possible_shapes(to_candidate_edges({0,1},expected)) != shapes_t{'-'}) return false;
+        }
 
-        seen_repair_t seen{};
-        if (std::print("\n\ntest:");to_repaired(tf.model[0],seen) != tf.repaired[0]) return false;
+        if (std::print("\n\ntest:");to_repaired(tf.model[0]) != tf.repaired[0]) return false;
         if (std::print("\n\ntest:");solve_for(1,tf.model[0]) != "290521") return false;
+
         return true;
     }
 
@@ -714,8 +702,7 @@ LJLJL----J)"
         P1Test tf{};
         tf.setup();
         // What options are left for example?
-        seen_repair_t seen{};
-        auto options_grid = to_propagated(tf.model[0],seen);
+        auto options_grid = to_propagated(tf.model[0]);
         print(to_model(options_grid));
         print(options_grid);
         return true;
@@ -758,10 +745,7 @@ LJLJL----J)"
         std::print("\nP2Test_efficiency");
         // Why does to_propagated takes so long?
         auto timer = start_timer();
-        seen_repair_t seen{};
-        loop_count = 0;
-        auto options_grid = to_propagated(model,seen);
-        std::print("\ntotal inner loop count:{}",loop_count);
+        auto options_grid = to_propagated(model);
         auto elapsed = timer.since_started();
 
         auto base_line = to_histogram(options_grid);
@@ -773,7 +757,7 @@ LJLJL----J)"
         for (auto pos : base_line[2]) {
             auto [r,c] = pos;
             auto const& options = options_grid[r][c];
-            auto propagated = with_repair(pos,*options.begin(),options_grid,seen);
+            auto propagated = with_repair(pos,*options.begin(),options_grid);
             histograms.push_back(to_histogram(propagated));
         }
         auto count = [](histogram_t const& histogram,size_t size) -> int64_t {
@@ -791,17 +775,7 @@ LJLJL----J)"
             std::print("\n{}",diff);
         }
 
-        auto acc_seen = std::accumulate(
-            seen.begin()
-            ,seen.end()
-            ,size_t{}
-            ,[](auto acc, auto const& entry){
-                acc += entry.second;
-                return acc;
-            }
-
-        );
-        std::print("\nseen:{} acc:{} elapsed:{}",seen.size(),acc_seen,elapsed);
+        std::print("\nelapsed:{}",elapsed);
         return true;
     }
 
@@ -829,8 +803,7 @@ LJLJL----J)"
 
     bool P2Test_to_partitioned(Model const& model) {
         std::print("\nP2Test_to_partitioned");
-        seen_repair_t seen{};
-        auto options_grid = to_propagated(model,seen);
+        auto options_grid = to_propagated(model);
         print(to_model(options_grid));
         auto histogram = to_histogram(options_grid);
         for (auto const& entry : histogram) {
@@ -869,7 +842,7 @@ LJLJL----J)"
         auto to_undetermined_island = [](vec_t at,options_grid_t const& options_grid) -> island_t {
             size_t R = options_grid.size();
             size_t C = (R>0)?options_grid[0].size():0;
-            std::set<vec_t> seen{};
+            std::set<vec_t> member{};
             std::set<vec_t> perimeter{}; // valid adjacent determined tile (no out-of-bounds pos included)
             std::queue<vec_t> frontier{};
             frontier.push(at);
@@ -882,7 +855,7 @@ LJLJL----J)"
 
                 if (options.size() <= 1) continue; // guard against invalid start
 
-                seen.insert(current);
+                member.insert(current);
 
                 for (auto [dr,dc] : DP) {
                     auto nr = r+dr;
@@ -891,7 +864,7 @@ LJLJL----J)"
                     if ((nr < 0) or (nc<0) or (nr>=R) or (nc>=C)) continue; // out of bounds
 
                     vec_t neighbor_pos{nr,nc};
-                    if (seen.contains(neighbor_pos)) continue;
+                    if (member.contains(neighbor_pos)) continue;
                     auto neighbor_options = options_grid[nr][nc];
                     if (neighbor_options.size() <= 1) {
                         // determined
@@ -902,7 +875,7 @@ LJLJL----J)"
                 }
             }
 
-            return island_t{seen,perimeter};
+            return island_t{member,perimeter};
         };
 
         using islands_t = std::vector<island_t>;
@@ -932,8 +905,7 @@ LJLJL----J)"
 
     bool P2Test_attack_undetermined_in(Model const& model) {
         std::print("\nP2Test_attack_undetermined_in");
-        seen_repair_t seen{};
-        auto options_grid = to_propagated(model,seen);
+        auto options_grid = to_propagated(model);
         return true;
     }
 
@@ -942,9 +914,8 @@ LJLJL----J)"
         if (part == 1) {
             // if (not p1_parse_test_in()) return false;
             // if (not P1Test_test_driven_dev()) return false;
-            // if (not P1Test_solve_test_in_0()) return false;
+            if (not P1Test_solve_test_in_0()) return false;
             // if (not P1Test_solve_test_in_1()) return false;
-            if (not P1Test_solve_test_in_1()) return false;
         }
         if (part == 2) {
             // if (not P2Test_test_driven_dev()) return false;
@@ -952,7 +923,7 @@ LJLJL----J)"
             // if (not P2Test_efficiency(model)) return false;
             // P2Test_to_path
             // if (not P2Test_to_path()) return false;
-            if (not P2Test_to_partitioned(model)) return false;
+            // if (not P2Test_to_partitioned(model)) return false;
             // if (not P2Test_attack_undetermined_in(model)) return false;
         }
         return true;      
@@ -967,16 +938,18 @@ int main(int argc,char* argv[]) {
     std::print("\n\n");
     try {
         bool do_test{true};
-        bool do_p1{false};
-        bool do_p2{true};
+        bool do_p1{true};
+        bool do_p2{false};
         if (do_p1) {
             if (do_test) {
                 std::print("\nTEST:{}",test::run_selected_tests(1));
-            }            
-            std::ifstream in{argv[1]};
-            auto s = in_to_string(in);
-            auto model = parse(1,s);
-            std::print("\np1:{}",solve_for(1,model));
+            }
+            else {
+                std::ifstream in{argv[1]};
+                auto s = in_to_string(in);
+                auto model = parse(1,s);
+                std::print("\np1:{}",solve_for(1,model));
+            }       
         }
         if (do_p2) {
             if (do_test) {
@@ -996,6 +969,9 @@ int main(int argc,char* argv[]) {
     }
     catch (std::string const& s) {
         std::print("\n{}",s);
+    }
+    catch (std::exception const& e) {
+        std::print("Exception:{}",e.what());
     }
     catch (...) {
         std::print("ERROR: General Exception caught");

@@ -2,6 +2,138 @@
 
 {% raw %}
 
+## 20260101
+
+Well, HAPPY NEW YEAR!
+
+I am still stuck on this puzzle. And damn it if I am not going to break it?!
+
+* First I shall now refactor my actual constraining function and use that in propagate.
+
+I have now made a HUGE overhaul!
+
+* All solve related functions not operate on options_grid_t.
+* propagate now constrains current pos based on neighbors.
+
+I Activated older tests to check that my code still works.
+
+* And it does NOT
+* I test for part 1 repaired.
+* And my bug detector in propagate discovers a tile where the number of options grow!
+
+What is going on?
+
+```cpp
+bool propagate(vec_t pos,options_grid_t& options_grid) {
+    if (false) std::print("\npropagate {}",pos);
+    size_t R = options_grid.size();
+    size_t C = (R>0)?options_grid[0].size():0;
+
+    // constrain pos and propagate to concerned neighbors
+    std::queue<vec_t> q{};
+    q.push(pos);
+    while (q.size() > 0) {
+        // BFS (FIFO queue)
+        auto current = q.front();
+        q.pop();
+
+        auto [r,c] = current;
+        auto& me = options_grid[r][c];
+        auto possible_shapes = to_possible_shapes(current,options_grid);
+
+        if (possible_shapes.size() == 0) return false; // constraints violation
+
+        // Bug?
+        if (possible_shapes.size() > me.size()) throw std::runtime_error(
+            std::format("propagate ERROR: options for {} got larger {}->{}",current,me.size(),possible_shapes.size())
+        );
+
+        // Changed?
+        bool did_change = (possible_shapes.size() < me.size());
+
+        if (not did_change) continue;
+
+        // Update
+        me = possible_shapes;
+
+        // Queue concerned neighbors
+        for (auto [dr,dc] : DP) {
+
+            auto nr = r+dr;
+            auto nc = c+dc;
+
+            // On grid
+            if (nr<0) continue;
+            if (nc<0) continue;
+            if (nr>=R) continue;
+            if (nc>=C) continue;
+
+            vec_t neighbor_pos{nr,nc};
+
+            auto& neighbor_options = options_grid[nr][nc];
+
+            if (false) std::print(
+                    "\n{}:{} explore:{}:{}"
+                ,current
+                ,me
+                ,vec_t{nr,nc}
+                ,neighbor_options);
+
+            if (neighbor_options.size() > 0) {
+                q.push(neighbor_pos);
+            }
+
+        } // explore dp,dc
+    } // while q
+    return true;
+}
+```
+
+It seems I try to constrain a singleton?
+
+```text
+to_possible_shapes:({"RIGHT", "BOTTOM"}, {"TOP"}) -> {'L', '|'}Exception:propagate ERROR: options for (3, 0) got larger 1->2
+```
+
+* Now, should I even do this?
+* And if so, is my debug code actually a a signal of an invalid grid?
+* BUT - My test is on the initial grid exhaust of reduction.
+* Also, I think this IS a bug as our algorithm should be designed to always reduce or leave unchanged?
+
+So how do I find my bug?
+
+AHA! It is my to_possible_shapes?
+
+```cpp
+shapes_t to_possible_shapes(edge_candidates_t const& edge_candidates) {
+    shapes_t result{};
+    auto const& [possible,available] = edge_candidates;
+
+    for (auto shape : SHAPES) {
+        auto const& shape_edges = EDGES_OF.at(shape);
+        bool connects_all_available = std::ranges::includes(shape_edges,available);
+        bool fits_union = std::ranges::all_of(
+                shape_edges
+            ,[&possible,&available](Edge edge){
+                return possible.contains(edge) or available.contains(edge);
+            }
+        );
+        if (connects_all_available and fits_union) {
+            result.insert(shape);
+        }
+    }
+    if (true) std::print("\nto_possible_shapes:{} -> {}",edge_candidates,result);
+    return result;
+}
+```
+
+* It ignores what the current options are!
+* That is, it only looks at provided edge candidates and returns what is possible.
+
+So my code is still skewed away from what I actually need for the solver?
+
+* Maybe it should take available options and return constrained options?
+
 ## 20261231
 
 So now it is time to identify the areas of undetermined.
