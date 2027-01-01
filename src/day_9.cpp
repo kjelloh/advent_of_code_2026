@@ -212,11 +212,11 @@ edge_candidates_t to_candidate_edges(vec_t pos,options_grid_t const& options_gri
     return result;
 }
 
-shapes_t to_possible_shapes(edge_candidates_t const& edge_candidates) {
+shapes_t to_possible_shapes(shapes_t const& provided,edge_candidates_t const& edge_candidates) {
     shapes_t result{};
     auto const& [possible,available] = edge_candidates;
 
-    for (auto shape : SHAPES) {
+    for (auto shape : provided) {
         auto const& shape_edges = EDGES_OF.at(shape);
         bool connects_all_available = std::ranges::includes(shape_edges,available);
         bool fits_union = std::ranges::all_of(
@@ -229,12 +229,14 @@ shapes_t to_possible_shapes(edge_candidates_t const& edge_candidates) {
             result.insert(shape);
         }
     }
-    if (true) std::print("\nto_possible_shapes:{} -> {}",edge_candidates,result);
+    if (false) std::print("\nto_possible_shapes:{} -> {}",edge_candidates,result);
     return result;
 }
 
 shapes_t to_possible_shapes(vec_t pos,options_grid_t const& options_grid) {
-    return to_possible_shapes(to_candidate_edges(pos,options_grid));
+    auto [r,c] = pos;
+    auto const& options = options_grid[r][c];
+    return to_possible_shapes(options,to_candidate_edges(pos,options_grid));
 }
 
 using vecs_t = std::vector<vec_t>;
@@ -268,7 +270,12 @@ bool propagate(vec_t pos,options_grid_t& options_grid) {
 
         auto [r,c] = current;
         auto& me = options_grid[r][c];
+
+        if (me.size()==0) continue; // blocking tile
+
         auto possible_shapes = to_possible_shapes(current,options_grid);
+
+        if (false) std::print("\n{}:{} -> {}",current,me,possible_shapes);
 
         if (possible_shapes.size() == 0) return false; // constraints violation
 
@@ -277,10 +284,17 @@ bool propagate(vec_t pos,options_grid_t& options_grid) {
             std::format("propagate ERROR: options for {} got larger {}->{}",current,me.size(),possible_shapes.size())
         );
 
-        // Changed?
-        bool did_change = (possible_shapes.size() < me.size());
+        // Notify neighbors?
+        // If we 'changed' we need propagate this constraint change to our neighbors,
+        // Also, the start position 'pos' is most likely set to a 'guess'
+        // Thus we can NOT detect a change to pos (it is already there)
+        // So make notify_neighbors be true if we are at start position
+        // What about an eternal loop neighbor changed, pos examined again ...
+        // I think not? 'we' actually dont change. So this limits neighbor to change due to us.
+        // So any ripple effects should die out as we always constrains to smaller option set.
+        bool notify_neighbors = (current == pos) or (possible_shapes.size() < me.size());
 
-        if (not did_change) continue;
+        if (not notify_neighbors) continue;
 
         // Update
         me = possible_shapes;
@@ -318,6 +332,7 @@ bool propagate(vec_t pos,options_grid_t& options_grid) {
 }
 
 bool propagate(options_grid_t& options_grid) {
+    print(to_model(options_grid));
     bool result{};
     // propagate all tiles
     size_t R = options_grid.size();
@@ -345,18 +360,20 @@ options_grid_t to_options_grid(Model const& model) {
             switch (tile) {
                 case '#': break;
                 case '.': options = shapes_t{SHAPES.begin(),SHAPES.end()}; break;
-                default: options = shapes_t{tile};
+                default: options = shapes_t{tile}; break;
             }
             options_grid.back().push_back(options);
         }
     }
+    if (false) print(to_model(options_grid));
     return options_grid;
 }
 
 options_grid_t to_propagated(Model const& broken) {
     auto options_grid = to_options_grid(broken);
-    print(options_grid);
-    propagate(options_grid);
+    if (!propagate(options_grid)) throw std::runtime_error(
+        std::format("ERROR: to_propagated failed to propagate grid")
+    );
     return options_grid;
 }
 
@@ -504,7 +521,6 @@ std::optional<options_grid_t> find_loop(size_t L,options_grid_t options_grid) {
 
 Model to_repaired(Model const& broken) {
     Model result{};
-    std::print("\nto_repaired");
     auto options_grid = to_propagated(broken);
     result = to_model(options_grid);
     print(result);
@@ -670,21 +686,21 @@ LJLJL----J)"
         tf.setup();
         {
             auto options_grid = to_options_grid(tf.model[0]);
-            if (std::print("\n\ntest:");to_candidate_edges({0,0},options_grid) != edge_candidates_t{{Edge::BOTTOM,Edge::RIGHT},{}}) return false;
-            if (std::print("\n\ntest:");to_possible_shapes(to_candidate_edges({0,0},options_grid)) != shapes_t{'F'}) return false;
-            if (std::print("\n\ntest:");to_possible_shapes(to_candidate_edges({0,2},options_grid)) != shapes_t{'7'}) return false;
+            if (std::print("\n\n0:");to_candidate_edges({0,0},options_grid) != edge_candidates_t{{Edge::BOTTOM,Edge::RIGHT},{}}) return false;
+            if (std::print("\n\n1:");to_possible_shapes(options_grid[0][0],to_candidate_edges({0,0},options_grid)) != shapes_t{'F'}) return false;
+            if (std::print("\n\n2:");to_possible_shapes(options_grid[0][2],to_candidate_edges({0,2},options_grid)) != shapes_t{'7'}) return false;
         }
         {
             auto expected = tf.model[0];
             expected[0][0] = 'F';
             expected[0][2] = '7';
             auto options_grid = to_options_grid(expected);
-            if (std::print("\n\ntest:intermediate?");to_possible_shapes(to_candidate_edges({0,1},options_grid)) != shapes_t{'-'}) return false;
+            if (std::print("\n\ntest:3?");to_possible_shapes(options_grid[0][1],to_candidate_edges({0,1},options_grid)) != shapes_t{'-'}) return false;
 
         }
 
-        if (std::print("\n\ntest:");to_repaired(tf.model[0]) != tf.repaired[0]) return false;
-        if (std::print("\n\ntest:");solve_for(1,tf.model[0]) != "290521") return false;
+        if (std::print("\n\n4:");to_repaired(tf.model[0]) != tf.repaired[0]) return false;
+        if (std::print("\n\n5:");solve_for(1,tf.model[0]) != "290521") return false;
 
         return true;
     }
@@ -937,7 +953,7 @@ int main(int argc,char* argv[]) {
     std::print("\n-------------------------------");
     std::print("\n\n");
     try {
-        bool do_test{true};
+        bool do_test{false};
         bool do_p1{true};
         bool do_p2{false};
         if (do_p1) {

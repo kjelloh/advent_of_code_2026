@@ -134,6 +134,121 @@ So my code is still skewed away from what I actually need for the solver?
 
 * Maybe it should take available options and return constrained options?
 
+What is it that propagate asks for?
+
+```cpp
+    while (q.size() > 0) {
+        // BFS (FIFO queue)
+        auto current = q.front();
+        q.pop();
+
+        auto [r,c] = current;
+        auto& me = options_grid[r][c];
+        auto possible_shapes = to_possible_shapes(current,options_grid);
+
+        if (possible_shapes.size() == 0) return false; // constraints violation
+
+        // Bug?
+        if (possible_shapes.size() > me.size()) throw std::runtime_error(
+            std::format("propagate ERROR: options for {} got larger {}->{}",current,me.size(),possible_shapes.size())
+        );
+
+        // Changed?
+        bool did_change = (possible_shapes.size() < me.size());
+
+        if (not did_change) continue;
+
+        // Update
+        me = possible_shapes;
+
+        // ...
+
+```
+
+YES - It asks for what is possible at position on current grid.
+
+* Now, what trips me off is that I can't understand why it thinks more options that are currently there are possible?
+
+WAIT! The original grid contains singletons from the beginning!
+
+* And we must NOT mutate those!
+* Instead, any singleton must be left alone and used to further constrains its neighbors!
+* So either I filter to NOT further constrain a singleton?
+* Or, I make to_possible_shapes into a to_constrained_options?
+
+  * It then takes current options at a cell.
+  * And see what still fits with neighbors?
+
+I have now made to_shape_options take options to reduce.
+
+```cpp
+shapes_t to_possible_shapes(shapes_t const& provided,edge_candidates_t const& edge_candidates) {
+    shapes_t result{};
+    auto const& [possible,available] = edge_candidates;
+
+    for (auto shape : provided) {
+        auto const& shape_edges = EDGES_OF.at(shape);
+        bool connects_all_available = std::ranges::includes(shape_edges,available);
+        bool fits_union = std::ranges::all_of(
+                shape_edges
+            ,[&possible,&available](Edge edge){
+                return possible.contains(edge) or available.contains(edge);
+            }
+        );
+        if (connects_all_available and fits_union) {
+            result.insert(shape);
+        }
+    }
+    if (false) std::print("\nto_possible_shapes:{} -> {}",edge_candidates,result);
+    return result;
+}
+```
+
+* So I should in fact rename it to something like to_reduced_options?
+
+Anyhow, I now get another debug error.
+
+```text
+to_possible_shapes:({}, {}) -> {}
+(0, 3):{} -> {}Exception:ERROR: to_propagated failed to propagate grid
+```
+
+* I try to reduce a void (blocking) tile?!
+
+I added an ignore to reduce (propagate on) a void (empty options) tile.
+
+```cpp
+bool propagate(vec_t pos,options_grid_t& options_grid) {
+    // ...
+    while (q.size() > 0) {
+
+        // ...
+
+        auto [r,c] = current;
+        auto& me = options_grid[r][c];
+
+        if (me.size()==0) continue; // blocking tile
+
+```
+
+* Now I was tempted to ignore also singleton tiles?!
+* But then I imagined I needed to try to constrain also singletons?
+* Because if they disappear when constraints are propagated I have an invalid grid?
+
+  * That is, I need to propagate constraints to ALL tiles to see that they hold up?
+
+Yes, Claude agrees.
+
+* I need to propagate constraints to ALL tiles (including singletons)
+* I no shape satisfy its neighbors the grid violates the constraints and must be rejected.
+
+But Claude also alerted me to another bug in my code.
+
+* I currently apply a 'guess' (repair) before calling propagate.
+* This means propagate can NOT detect that change.
+* So it must always expand on the start position!
+
+
 ## 20261231
 
 So now it is time to identify the areas of undetermined.
