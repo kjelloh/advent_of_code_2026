@@ -339,6 +339,58 @@ Claude noted me I should add some OK test cases to
 
 ```
 
+While I'm at it and have a fresh understanding i tweaked to_possible_shapes to mirror it semantically.
+
+* It is now 'to_constrained'
+
+```cpp
+// constrain current shapes by edge candidates (possible and available)
+shapes_t to_constrained(shapes_t const& current,edge_candidates_t const& edge_candidates) {
+    shapes_t result{};
+    auto const& [possible,available] = edge_candidates;
+
+    for (auto shape : current) {
+        auto const& shape_edges = EDGES_OF[shape];
+        // Must connect all available (incoming connection)
+        bool connects_all_available = std::ranges::includes(shape_edges,available);
+        // Must fit the union of possible and available connections
+        bool fits_union = std::ranges::all_of(
+             shape_edges
+            ,[&possible,&available](Edge edge){
+                return possible.contains(edge) or available.contains(edge);
+            }
+        );
+        if (connects_all_available and fits_union) {
+            result.insert(shape);
+        }
+    }
+    if (false) std::print("\nto_possible_shapes:{} -> {}",edge_candidates,result);
+    return result;
+} // to_constrained
+
+```
+
+* Which matches what propagation needs (it need to propagate the 'constraints') 
+
+```cpp
+bool propagate(vec_t pos,options_grid_t& options_grid) {
+    // ...
+
+std::queue<vec_t> q{};
+
+    while (q.size() > 0) {
+
+        auto [r,c] = at;
+        auto& me = options_grid[r][c];
+
+        if (me.size()==0) continue; // Ignore blocking tile
+
+        // Propagate the constraints to 'me'
+        auto possible_shapes = to_constrained(at,options_grid);
+
+        // ...
+
+```
 
 ## 20261231
 

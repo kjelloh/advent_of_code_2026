@@ -212,15 +212,18 @@ edge_candidates_t to_candidate_edges(vec_t pos,options_grid_t const& options_gri
     return result;
 }
 
-shapes_t to_possible_shapes(shapes_t const& provided,edge_candidates_t const& edge_candidates) {
+// constrain current shapes by edge candidates (possible and available)
+shapes_t to_constrained(shapes_t const& current,edge_candidates_t const& edge_candidates) {
     shapes_t result{};
     auto const& [possible,available] = edge_candidates;
 
-    for (auto shape : provided) {
-        auto const& shape_edges = EDGES_OF.at(shape);
+    for (auto shape : current) {
+        auto const& shape_edges = EDGES_OF[shape];
+        // Must connect all available (incoming connection)
         bool connects_all_available = std::ranges::includes(shape_edges,available);
+        // Must fit the union of possible and available connections
         bool fits_union = std::ranges::all_of(
-                shape_edges
+             shape_edges
             ,[&possible,&available](Edge edge){
                 return possible.contains(edge) or available.contains(edge);
             }
@@ -231,12 +234,12 @@ shapes_t to_possible_shapes(shapes_t const& provided,edge_candidates_t const& ed
     }
     if (false) std::print("\nto_possible_shapes:{} -> {}",edge_candidates,result);
     return result;
-}
+} // to_constrained
 
-shapes_t to_possible_shapes(vec_t pos,options_grid_t const& options_grid) {
+shapes_t to_constrained(vec_t pos,options_grid_t const& options_grid) {
     auto [r,c] = pos;
     auto const& options = options_grid[r][c];
-    return to_possible_shapes(options,to_candidate_edges(pos,options_grid));
+    return to_constrained(options,to_candidate_edges(pos,options_grid));
 }
 
 using vecs_t = std::vector<vec_t>;
@@ -254,7 +257,6 @@ vecs_t pos_with_options_count(size_t count,options_grid_t const& options_grid) {
     return result;
 }
 
-using repair_t = std::tuple<vec_t,char>;
 bool propagate(vec_t pos,options_grid_t& options_grid) {
     if (false) std::print("\npropagate {}",pos);
     size_t R = options_grid.size();
@@ -265,26 +267,27 @@ bool propagate(vec_t pos,options_grid_t& options_grid) {
     q.push(pos);
     while (q.size() > 0) {
         // BFS (FIFO queue)
-        auto current = q.front();
+        auto at = q.front();
         q.pop();
 
-        auto [r,c] = current;
+        auto [r,c] = at;
         auto& me = options_grid[r][c];
 
-        if (me.size()==0) continue; // blocking tile
+        if (me.size()==0) continue; // Ignore blocking tile
 
-        auto possible_shapes = to_possible_shapes(current,options_grid);
+        // Propagate the constraints to 'me'
+        auto possible_shapes = to_constrained(at,options_grid);
 
-        if (false) std::print("\n{}:{} -> {}",current,me,possible_shapes);
+        if (false) std::print("\n{}:{} -> {}",at,me,possible_shapes);
 
         if (possible_shapes.size() == 0) {
-            if (true) std::print(" propagate: Detected INVALID:{}:{} -> {}",current,me,possible_shapes);
+            if (true) std::print(" propagate: Detected INVALID:{}:{} -> {}",at,me,possible_shapes);
             return false; // constraints violation
         }
 
         // Bug?
         if (possible_shapes.size() > me.size()) throw std::runtime_error(
-            std::format("propagate ERROR: options for {} got larger {}->{}",current,me.size(),possible_shapes.size())
+            std::format("propagate ERROR: options for {} got larger {}->{}",at,me.size(),possible_shapes.size())
         );
 
         // Notify neighbors?
@@ -295,11 +298,11 @@ bool propagate(vec_t pos,options_grid_t& options_grid) {
         // What about an eternal loop neighbor changed, pos examined again ...
         // I think not? 'we' actually dont change. So this limits neighbor to change due to us.
         // So any ripple effects should die out as we always constrains to smaller option set.
-        bool notify_neighbors = (current == pos) or (possible_shapes.size() < me.size());
+        bool notify_neighbors = (at == pos) or (possible_shapes.size() < me.size());
 
         if (not notify_neighbors) continue;
 
-        // Update
+        // Constrain (propagate) in-place
         me = possible_shapes;
 
         // Queue concerned neighbors
@@ -308,7 +311,7 @@ bool propagate(vec_t pos,options_grid_t& options_grid) {
             auto nr = r+dr;
             auto nc = c+dc;
 
-            // On grid
+            // On grid?
             if (nr<0) continue;
             if (nc<0) continue;
             if (nr>=R) continue;
@@ -319,8 +322,8 @@ bool propagate(vec_t pos,options_grid_t& options_grid) {
             auto& neighbor_options = options_grid[nr][nc];
 
             if (false) std::print(
-                    "\n{}:{} explore:{}:{}"
-                ,current
+                 "\nat {}:{} explore:{}:{}"
+                ,at
                 ,me
                 ,vec_t{nr,nc}
                 ,neighbor_options);
@@ -458,15 +461,11 @@ size_t loop_length(options_grid_t const& options_grid) {
 } // loop_length
 
 // Recursive find_loop by searching remaining tiles to repair until fully repaired AND a single loop
-static size_t call_depth{};
+using repair_t = std::tuple<vec_t,char>;
 std::optional<options_grid_t> find_loop(size_t L,options_grid_t options_grid) {
-
-    ++call_depth;
-    std::print("\nfind_loop:{}",call_depth);
 
     // There?
     if (loop_length(options_grid) == L) {
-        --call_depth;
         return options_grid; // END!
     }
 
@@ -496,7 +495,6 @@ std::optional<options_grid_t> find_loop(size_t L,options_grid_t options_grid) {
     // Explore?
     auto maybe_pick = smallest_pick_above_1(options_grid);
     if (not maybe_pick) {
-        --call_depth;
         return std::nullopt; // dead end
     }
 
@@ -514,11 +512,9 @@ std::optional<options_grid_t> find_loop(size_t L,options_grid_t options_grid) {
         if (auto maybe_grid = find_loop(L,semi_repaired)) {
             std::print(" END!");
             print(to_model(*maybe_grid));
-            --call_depth;
             return maybe_grid;
         }
     }
-    --call_depth;
     return std::nullopt;
 } // find_loop
 
@@ -690,15 +686,15 @@ LJLJL----J)"
         {
             auto options_grid = to_options_grid(tf.model[0]);
             if (std::print("\n\n0:");to_candidate_edges({0,0},options_grid) != edge_candidates_t{{Edge::BOTTOM,Edge::RIGHT},{}}) return false;
-            if (std::print("\n\n1:");to_possible_shapes(options_grid[0][0],to_candidate_edges({0,0},options_grid)) != shapes_t{'F'}) return false;
-            if (std::print("\n\n2:");to_possible_shapes(options_grid[0][2],to_candidate_edges({0,2},options_grid)) != shapes_t{'7'}) return false;
+            if (std::print("\n\n1:");to_constrained(options_grid[0][0],to_candidate_edges({0,0},options_grid)) != shapes_t{'F'}) return false;
+            if (std::print("\n\n2:");to_constrained(options_grid[0][2],to_candidate_edges({0,2},options_grid)) != shapes_t{'7'}) return false;
         }
         {
             auto expected = tf.model[0];
             expected[0][0] = 'F';
             expected[0][2] = '7';
             auto options_grid = to_options_grid(expected);
-            if (std::print("\n\ntest:3?");to_possible_shapes(options_grid[0][1],to_candidate_edges({0,1},options_grid)) != shapes_t{'-'}) return false;
+            if (std::print("\n\ntest:3?");to_constrained(options_grid[0][1],to_candidate_edges({0,1},options_grid)) != shapes_t{'-'}) return false;
 
         }
 
