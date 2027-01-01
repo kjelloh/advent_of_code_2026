@@ -248,6 +248,26 @@ But Claude also alerted me to another bug in my code.
 * This means propagate can NOT detect that change.
 * So it must always expand on the start position!
 
+I added this change by changing the did_change flag (renamed to )
+
+```cpp
+        // Notify neighbors?
+        // If we 'changed' we need propagate this constraint change to our neighbors,
+        // Also, the start position 'pos' is most likely set to a 'guess'
+        // Thus we can NOT detect a change to pos (it is already there)
+        // So make notify_neighbors be true if we are at start position
+        // What about an eternal loop neighbor changed, pos examined again ...
+        // I think not? 'we' actually dont change. So this limits neighbor to change due to us.
+        // So any ripple effects should die out as we always constrains to smaller option set.
+        bool notify_neighbors = (current == pos) or (possible_shapes.size() < me.size());
+
+        if (not notify_neighbors) continue;
+
+```
+
+That should take care of that for now?!
+
+Nos I should perhaps test that an invalid repair makes propagate fail?
 
 ## 20261231
 

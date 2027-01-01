@@ -277,7 +277,10 @@ bool propagate(vec_t pos,options_grid_t& options_grid) {
 
         if (false) std::print("\n{}:{} -> {}",current,me,possible_shapes);
 
-        if (possible_shapes.size() == 0) return false; // constraints violation
+        if (possible_shapes.size() == 0) {
+            if (true) std::print(" propagate: Detected INVALID:{}:{} -> {}",current,me,possible_shapes);
+            return false; // constraints violation
+        }
 
         // Bug?
         if (possible_shapes.size() > me.size()) throw std::runtime_error(
@@ -795,6 +798,34 @@ LJLJL----J)"
         return true;
     }
 
+    bool P2Test_propagation_fail() {
+        P1Test tf{};
+        tf.setup();
+        {
+            // ...#..
+            // ......
+            // F...F.
+            // L..7..
+            // ......
+            // ...#..            
+            for (repair_t invalid_repair : std::vector<repair_t>{
+                 {{3,0},'7'}
+                ,{{3,0},'-'}
+                ,{{1,3},'|'}
+                ,{{0,0},'J'}
+                ,{{2,0},'L'}}) {
+                auto invalid = tf.model[0];
+                auto [pos,repair] = invalid_repair;
+                auto [r,c] = pos;
+                invalid[r][c] = repair; 
+                auto options_grid = to_options_grid(invalid);
+                if (std::print("\ntest invalid repair:{}",invalid_repair);propagate(pos,options_grid)) return false;
+            }
+        }
+
+        return true;
+    }
+
     bool P2Test_to_path() {
         P1Test tf{};
         tf.setup();
@@ -928,16 +959,16 @@ LJLJL----J)"
     bool run_selected_tests(int part,Model const& model = Model{}) {
 
         if (part == 1) {
-            // if (not p1_parse_test_in()) return false;
-            // if (not P1Test_test_driven_dev()) return false;
+            if (not p1_parse_test_in()) return false;
+            if (not P1Test_test_driven_dev()) return false;
             if (not P1Test_solve_test_in_0()) return false;
-            // if (not P1Test_solve_test_in_1()) return false;
+            if (not P1Test_solve_test_in_1()) return false;
         }
         if (part == 2) {
             // if (not P2Test_test_driven_dev()) return false;
             // if (not P2Test_solve_test_in()) return false;
             // if (not P2Test_efficiency(model)) return false;
-            // P2Test_to_path
+            if (std::print("P2Test_propagation_fail");not P2Test_propagation_fail()) return false;
             // if (not P2Test_to_path()) return false;
             // if (not P2Test_to_partitioned(model)) return false;
             // if (not P2Test_attack_undetermined_in(model)) return false;
@@ -953,9 +984,9 @@ int main(int argc,char* argv[]) {
     std::print("\n-------------------------------");
     std::print("\n\n");
     try {
-        bool do_test{false};
-        bool do_p1{true};
-        bool do_p2{false};
+        bool do_test{true};
+        bool do_p1{false};
+        bool do_p2{true};
         if (do_p1) {
             if (do_test) {
                 std::print("\nTEST:{}",test::run_selected_tests(1));
