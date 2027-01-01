@@ -267,7 +267,78 @@ I added this change by changing the did_change flag (renamed to )
 
 That should take care of that for now?!
 
-Nos I should perhaps test that an invalid repair makes propagate fail?
+Now I should perhaps test that an invalid repair makes propagate fail?
+
+* YES, I did,
+
+```cpp
+        {
+            // start
+            // ...#..
+            // ......
+            // F...F.
+            // L..7..
+            // ......
+            // ...#..
+
+            // propagated
+            // F-7#F7
+            // L.....
+            // F..JF.
+            // L..7..
+            // F.....
+            // L-J#LJ            
+            for (repair_t invalid_repair : std::vector<repair_t>{
+                 {{3,0},'J'} // Can't make path to outside of grid
+                ,{{2,1},'L'} // Can't ignore neighbor singleton
+                ,{{1,3},'|'} // Can't connect to blocked tile
+                ,{{0,0},'J'} // Must be correct corner
+                ,{{2,0},'L'} // Can't ignore tile below 
+                ,{{4,1},'|'} // Can't violate second order tile (4,0):'F' 
+            }) {
+                auto invalid = tf.model[0];
+                auto [pos,repair] = invalid_repair;
+                auto [r,c] = pos;
+                invalid[r][c] = repair; 
+                auto options_grid = to_options_grid(invalid);
+                if (std::print("\ntest invalid repair:{}",invalid_repair);propagate(pos,options_grid)) return false;
+            }
+        }
+```
+
+OK, I feel quite safe for now?!
+
+Claude noted me I should add some OK test cases to
+
+* To ensure propagate does not think OK repairs are invalid?
+
+```cpp
+        {
+            // Test pass
+            // propagated
+            // F-7#F7
+            // L.....
+            // F..JF.
+            // L..7..
+            // F.....
+            // L-J#LJ            
+            for (repair_t valid_repair : std::vector<repair_t>{
+                 {{0,0},'F'}
+                ,{{1,0},'L'}
+                ,{{2,3},'J'}
+                ,{{4,0},'F'}
+            }) {
+                auto valid = tf.model[0];
+                auto [pos,repair] = valid_repair;
+                auto [r,c] = pos;
+                valid[r][c] = repair;
+                auto options_grid = to_options_grid(valid);
+                if (std::print("\ntest valid repair:{}",valid_repair);not propagate(pos,options_grid)) return false;
+            }            
+        }
+
+```
+
 
 ## 20261231
 

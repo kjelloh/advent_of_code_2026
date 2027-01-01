@@ -798,22 +798,38 @@ LJLJL----J)"
         return true;
     }
 
-    bool P2Test_propagation_fail() {
+    bool P2Test_propagation() {
         P1Test tf{};
         tf.setup();
+
+
         {
+            // Test FAIL 
+
+            // start
             // ...#..
             // ......
             // F...F.
             // L..7..
             // ......
-            // ...#..            
+            // ...#..
+
+            // correct propagated
+            // F-7#F7
+            // L.....
+            // F..JF.
+            // L..7..
+            // F.....
+            // L-J#LJ            
+
             for (repair_t invalid_repair : std::vector<repair_t>{
-                 {{3,0},'7'}
-                ,{{3,0},'-'}
-                ,{{1,3},'|'}
-                ,{{0,0},'J'}
-                ,{{2,0},'L'}}) {
+                 {{3,0},'J'} // Can't make path to outside of grid
+                ,{{2,1},'L'} // Can't ignore neighbor singleton
+                ,{{1,3},'|'} // Can't connect to blocked tile
+                ,{{0,0},'J'} // Must be correct corner
+                ,{{2,0},'L'} // Can't ignore tile below 
+                ,{{4,1},'|'} // Can't violate second order tile (4,0):'F' 
+            }) {
                 auto invalid = tf.model[0];
                 auto [pos,repair] = invalid_repair;
                 auto [r,c] = pos;
@@ -821,6 +837,30 @@ LJLJL----J)"
                 auto options_grid = to_options_grid(invalid);
                 if (std::print("\ntest invalid repair:{}",invalid_repair);propagate(pos,options_grid)) return false;
             }
+        }
+        {
+            // Test pass
+
+            // correct propagated
+            // F-7#F7
+            // L.....
+            // F..JF.
+            // L..7..
+            // F.....
+            // L-J#LJ            
+            for (repair_t valid_repair : std::vector<repair_t>{
+                 {{0,0},'F'}
+                ,{{1,0},'L'}
+                ,{{2,3},'J'}
+                ,{{4,0},'F'}
+            }) {
+                auto valid = tf.model[0];
+                auto [pos,repair] = valid_repair;
+                auto [r,c] = pos;
+                valid[r][c] = repair;
+                auto options_grid = to_options_grid(valid);
+                if (std::print("\ntest valid repair:{}",valid_repair);not propagate(pos,options_grid)) return false;
+            }            
         }
 
         return true;
@@ -968,7 +1008,7 @@ LJLJL----J)"
             // if (not P2Test_test_driven_dev()) return false;
             // if (not P2Test_solve_test_in()) return false;
             // if (not P2Test_efficiency(model)) return false;
-            if (std::print("P2Test_propagation_fail");not P2Test_propagation_fail()) return false;
+            if (std::print("P2Test_propagation");not P2Test_propagation()) return false;
             // if (not P2Test_to_path()) return false;
             // if (not P2Test_to_partitioned(model)) return false;
             // if (not P2Test_attack_undetermined_in(model)) return false;
